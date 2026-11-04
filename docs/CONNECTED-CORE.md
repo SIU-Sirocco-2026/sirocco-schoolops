@@ -1,6 +1,6 @@
 # Kết nối hai checkout Core và SchoolOps
 
-Ứng viên này dùng repo Core local ở commit `b9817bac8f11749a28ee21683366c90ef3f87c91`. Core sở hữu Identity, gateway nền tảng, workflow, object storage và scanner. SchoolOps sở hữu nghiệp vụ, giao diện và database hồ sơ. Hai deployment giao tiếp qua HTTP. Gateway Core gọi API nội bộ qua alias riêng `sirocco-foundation-api` để tránh trùng tên dịch vụ giữa các project.
+Ứng viên này dùng [repo Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core) ở commit `08c7b3f3513da01810b857eeb2b8bd6262734dd1`. Core sở hữu Identity, gateway nền tảng, workflow, object storage và scanner. SchoolOps sở hữu nghiệp vụ, giao diện và database hồ sơ. Hai deployment giao tiếp qua HTTP. Gateway Core gọi API nội bộ qua alias riêng `sirocco-foundation-api` để tránh trùng tên dịch vụ giữa các project.
 
 Cài Node theo `.nvmrc`, pnpm 11.25.0 và Docker Compose 2.24.4 trở lên. Ví dụ dùng hai checkout kề nhau tên `sirocco-core-repo` và `schoolops-app-repo`.
 
@@ -12,9 +12,7 @@ $env:SIROCCO_AUTH_PORT = '18185'
 $env:SIROCCO_APP_WEB_PORT = '18096'
 $env:COMPOSE_PROJECT_NAME = 'sirocco-core-demo'
 pnpm install --frozen-lockfile
-pnpm build
-New-Item -ItemType Directory -Path ../schoolops-app-repo/vendor -Force
-pnpm pack --pack-destination ../schoolops-app-repo/vendor
+node scripts/pack-core.mjs ../schoolops-app-repo/vendor
 pnpm demo:init
 pnpm demo:core:link:init
 pnpm demo:up
@@ -36,7 +34,7 @@ pnpm demo:verify:connection
 
 Mở `http://localhost:18096` và đăng nhập qua Identity cổng 18185. Core đăng ký redirect khi chạy init lần đầu. Xem [hướng dẫn sử dụng](USER-GUIDE.md) để biết tài khoản demo. Lệnh connect:init sao chép credential connector và mật khẩu tài khoản mẫu, đồng thời sinh cấu hình database SchoolOps riêng.
 
-Gói build `@sirocco/core@0.1.0-rc.2` cung cấp thư viện dùng lúc build SchoolOps. `pnpm-lock.yaml` giữ integrity của tarball. Source Core nằm ở checkout riêng. Tarball được tạo từ source Core đúng phiên bản và đặt vào `vendor/` khi build. Git loại trừ thư mục này và các tệp cấu hình local.
+Gói build `@sirocco/core@0.1.0-rc.2` cung cấp thư viện dùng lúc build SchoolOps. Lệnh đóng gói lấy source sạch và dùng image Linux cố định trên cả Windows và Linux. SHA-256 của ứng viên là `c14cf7ba32e458da7e1f1d3490c5ca02df901476a409d27f1ee00b61ea1fc59f`. `pnpm-lock.yaml` giữ integrity của tarball. Git loại trừ `vendor/` và các tệp cấu hình local.
 
 `demo:verify:connection` kiểm runtime SchoolOps, danh tính Core, quyền connector và một G01 đi đến đóng hồ sơ. Bộ kiểm đọc lại byte bằng chứng và lịch sử workflow từ Core.
 

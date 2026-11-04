@@ -442,7 +442,7 @@ packages:
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
   '@sirocco/core@file:vendor/sirocco-core-0.1.0-rc.2.tgz':
-    resolution: {integrity: sha512-+sAC72etAwIuYJn9dsCWSj1r9HTb7/lMY0DDZHvA7mg0IW9q2p25Mz00reedClXj6Czfelth/vj2Yl0werBONg==, tarball: file:vendor/sirocco-core-0.1.0-rc.2.tgz}
+    resolution: {integrity: sha512-JcL5grWtGWBgBfSDp79lE5/Asr/BtcF7NsOvRumBuR2NtBXazNaP1x13eT4CBREsyuyfZHHrDOiTTJrD5I6deA==, tarball: file:vendor/sirocco-core-0.1.0-rc.2.tgz}
     version: 0.1.0-rc.2
     engines: {node: '>=22.16.0'}
 
