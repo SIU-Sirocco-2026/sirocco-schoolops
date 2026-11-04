@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
 import express from "express";
+import { readFileSync } from "node:fs";
 import { createApp, type AppOptions } from "./app.js";
 import { casesRouter } from "./cases.js";
 import { safetyRouter } from "./safety.js";
@@ -20,6 +21,9 @@ type SchoolOpsOptions = AppOptions & {
   g01DefinitionId?: () => string | undefined;
   enabledPacks?: readonly PackId[];
 };
+const schoolOpsVersion = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+).version as string;
 
 export function createSchoolOpsApp(options: SchoolOpsOptions) {
   const { pool, workflow, store } = options;
@@ -66,6 +70,7 @@ export function createSchoolOpsApp(options: SchoolOpsOptions) {
   );
   return createApp({
     ...options,
+    applicationVersion: options.applicationVersion || schoolOpsVersion,
     business,
     webClientId: "schoolops-web",
     largeJsonPrefixes: ["/api/packs"],
