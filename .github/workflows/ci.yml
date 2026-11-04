@@ -20,6 +20,10 @@ jobs:
         with:
           node-version: "22.16.0"
           cache: pnpm
+      - name: Verify and install the pinned Core dependency
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/prepare-core-dependency.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm security:audit
       - run: pnpm typecheck && pnpm test && pnpm build

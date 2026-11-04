@@ -17,6 +17,7 @@
     "demo:up": "node scripts/up.mjs",
     "demo:up:connected": "node scripts/up.mjs --connected",
     "demo:connect:init": "node scripts/connect-external-core.mjs",
+    "core:prepare": "node scripts/prepare-core-dependency.mjs",
     "demo:core:link:init": "node scripts/init-core-link.mjs",
     "demo:down": "docker compose down",
     "demo:logs": "docker compose logs --tail 100",

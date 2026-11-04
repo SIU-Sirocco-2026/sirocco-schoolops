@@ -1,0 +1,77 @@
+name: Connected Core and SchoolOps
+on:
+  push:
+    branches: [work/two-repo-ci]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  connected:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      COMPOSE_PROJECT_NAME: schoolops-connected-ci
+      SIROCCO_CORE_PROJECT: sirocco-core-ci
+      SIROCCO_CORE_ORIGIN: http://localhost:18095
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+      - name: Verify both Core assets and checkout its pinned source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/prepare-core-dependency.mjs
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck && pnpm test && pnpm build
+      - run: pnpm source:verify && pnpm security:audit && pnpm legal:audit
+      - name: Start independent Core
+        working-directory: .local/core-checkout
+        env:
+          COMPOSE_PROJECT_NAME: sirocco-core-ci
+          SIROCCO_WEB_PORT: "18095"
+          SIROCCO_AUTH_PORT: "18185"
+          SIROCCO_APP_WEB_PORT: "18096"
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm demo:init
+          pnpm demo:core:link:init
+          pnpm demo:up
+          pnpm demo:verify
+      - name: Connect SchoolOps to the independent Core
+        run: |
+          pnpm demo:connect:init .local/core-checkout
+          pnpm demo:up:connected
+          echo "SIROCCO_CORE_DIRECTORY=$GITHUB_WORKSPACE/.local/core-checkout" >> "$GITHUB_ENV"
+      - run: pnpm demo:verify:connection
+      - run: pnpm demo:verify:g02-history --isolated-demo
+      - run: pnpm demo:verify:phase4
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - run: pnpm demo:verify:recovery --with-g02-history
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: connected-core-test-results
+          path: |
+            test-results/
+            .local/core-checkout/test-results/core-only-integration.json
+          include-hidden-files: true
+      - name: Service diagnostics
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs --tail 60 api worker gateway
+          docker compose -f .local/core-checkout/compose.yaml -p sirocco-core-ci ps
+      - name: Stop the two deployments
+        if: always()
+        run: |
+          docker compose stop || true
+          if [ -f .local/core-checkout/.env ]; then
+            (cd .local/core-checkout && COMPOSE_PROJECT_NAME=sirocco-core-ci docker compose stop) || true
+          fi

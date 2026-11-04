@@ -1,8 +1,10 @@
 # Kết nối hai checkout Core và SchoolOps
 
-Ứng viên này dùng [repo Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core) ở commit `08c7b3f3513da01810b857eeb2b8bd6262734dd1`. Core sở hữu Identity, gateway nền tảng, workflow, object storage và scanner. SchoolOps sở hữu nghiệp vụ, giao diện và database hồ sơ. Hai deployment giao tiếp qua HTTP. Gateway Core gọi API nội bộ qua alias riêng `sirocco-foundation-api` để tránh trùng tên dịch vụ giữa các project.
+Ứng viên này dùng [repo Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core) ở commit `1ad117769defd1e6ad8022fc41483a1fa58588f3`. Core sở hữu Identity, gateway nền tảng, workflow, object storage và scanner. SchoolOps sở hữu nghiệp vụ, giao diện và database hồ sơ. Hai deployment giao tiếp qua HTTP. Gateway Core gọi API nội bộ qua alias riêng `sirocco-foundation-api` để tránh trùng tên dịch vụ giữa các project.
 
 Cài Node theo `.nvmrc`, pnpm 11.25.0 và Docker Compose 2.24.4 trở lên. Ví dụ dùng hai checkout kề nhau tên `sirocco-core-repo` và `schoolops-app-repo`.
+
+Với quyền đọc repo SchoolOps, chạy `pnpm core:prepare` trước khi cài dependency. Lệnh tải source bundle Core và tarball từ release phụ thuộc, kiểm SHA-256 theo `infra/core-dependency.json`, dựng checkout Core tại `.local/core-checkout` và đặt tarball vào `vendor/`. CI dùng cùng lệnh với token đọc của repo SchoolOps. Source gốc vẫn phát triển tại repo Core.
 
 Trong checkout Core:
 
