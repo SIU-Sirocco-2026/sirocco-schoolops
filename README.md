@@ -1,27 +1,23 @@
-# Sirocco Core + SchoolOps
+# Sirocco SchoolOps
 
-Nền tảng dịch vụ nguồn mở điều phối hồ sơ theo gói nghiệp vụ, minh họa bằng SchoolOps trong vận hành trường học. Dự án của đội SIU Sirocco, Olympic Phần mềm nguồn mở 2026.
+Ứng dụng vận hành trường học gồm ba gói nghiệp vụ, sử dụng dịch vụ của [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core). Dự án của đội SIU Sirocco, Olympic Phần mềm nguồn mở 2026.
 
 ## Tải đúng bản để thử
 
-[Nhánh develop](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/tree/develop) chứa ứng dụng tích hợp cùng giao diện mới: trang giới thiệu các không gian, báo cáo và danh sách G01, xem ảnh bằng chứng, chuyển động có giảm hiệu ứng và giao diện xác thực đồng bộ. `main` còn chờ review/merge tại [PR #50](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/pull/50). Xem [quy ước nhánh](docs/BRANCHING.md).
+Nhánh `work/two-repo-docs` là ứng viên kiến trúc hai repo. Core chạy độc lập và cung cấp Identity, workflow, kho đối tượng, scanner cùng API nền tảng. SchoolOps giữ giao diện, luật nghiệp vụ và database hồ sơ. Đọc [kiến trúc](docs/ARCHITECTURE.md) và [ranh giới ba gói](docs/BUSINESS-MODULES.md).
 
-Đây là bản để thử và ghi phản hồi, chưa phải release mới. Khi nhận lời mời review, lấy đúng SHA trong bộ hướng dẫn bàn giao; không mặc định đầu nhánh develop luôn là bản đã được reviewer thử. Kiểm tra CI của chính commit đang dùng. Bằng chứng [full CI của bản 4be87bb trước đó](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/actions/runs/40633098387) được giữ để truy vết, không tự áp dụng cho giao diện mới. Nghiệm thu người dùng thật và review đội còn chờ.
+Đây là nhánh ứng viên, chưa phải release dự thi. Lấy đúng SHA khi được giao review và kiểm tra CI của chính commit đó. `main`, `develop` và tag `v0.1.0-rc.2` có thể còn dùng cách dựng tích hợp trước khi tách repo. Review độc lập và nghiệm thu người dùng thật còn chờ.
 
 ```powershell
-git clone --branch develop --single-branch https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
+git clone --branch work/two-repo-docs --single-branch https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
 cd sirocco-schoolops
 git rev-parse HEAD
-pnpm install --frozen-lockfile
-pnpm demo:init
-pnpm demo:up
-pnpm demo:users
-pnpm demo:verify
+node scripts/prepare-core-dependency.mjs
 ```
 
-Cần Git, Node 22.16.0, pnpm 11.25.0 và Docker chạy Linux containers. Mở `http://localhost:8088`; mật khẩu demo là `DEMO_PASSWORD` trong `.env` trên máy chạy. Đọc [cài đặt](docs/INSTALL.md) trước khi nâng cấp bản đã có dữ liệu. Trên nhánh tài liệu mới, các hướng dẫn đánh giá có thể mới hơn bản RC; kết quả của RC chỉ chứng minh commit được ghi trong release.
+Cần Git, Node 22.16.0, pnpm 11.25.0, Docker Compose và GitHub CLI đã có quyền đọc repo. Lệnh trên kiểm checksum, lấy đúng source Core vào `.local/core-checkout` và tarball build vào `vendor/` trước khi cài dependency SchoolOps. Làm tiếp theo [hướng dẫn cài đặt](docs/INSTALL.md) và [quy trình khởi động hai repo](docs/CONNECTED-CORE.md). Ví dụ dùng Core cổng 18095, Identity 18185 và SchoolOps 18096.
 
-Để kiểm API nền tảng khi chưa chạy ứng dụng web, xem [chế độ Core-only](docs/CORE-ONLY.md).
+Muốn chỉ thử Core, dùng README của repo Core. [Hướng dẫn Core-only cũ](docs/CORE-ONLY.md) giữ lại để truy vết chế độ dựng cùng source trước đây.
 
 Để dựng SchoolOps với Workflow, object storage, scanner và Identity từ Core đã chạy, xem [cách kết nối hai project](docs/CONNECTED-CORE.md).
 
@@ -29,7 +25,7 @@ Ghi lại `git rev-parse HEAD` trước khi thử. Nếu reviewer được giao 
 
 Đăng nhập thử bằng `reporter`, `coordinator`, `technician`, `approver` theo [hướng dẫn vai trò](docs/USER-GUIDE.md). Mỗi bản cài riêng có database riêng; để cùng bàn giao một hồ sơ giữa các thành viên, dùng [một môi trường chung](docs/SHARED-EVALUATION.md).
 
-[Bản thử v0.1.0-rc.2](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.1.0-rc.2) vẫn nằm ở tag, gồm các bản vá của [PR #19](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/pull/19) và giao diện trước đợt chỉnh này. Muốn tái lập RC2, clone với `--branch v0.1.0-rc.2` và bỏ bước switch sang SHA mới ở trên; tag RC1 cũng được giữ để tái lập lịch sử. Metadata package hiện vẫn là 0.1.0-rc.2 trong các nhánh sau RC2; cần đối chiếu sourceRevision, không chỉ dựa vào version hoặc tên artifact CI.
+[Bản thử v0.1.0-rc.2](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.1.0-rc.2) được giữ nguyên để tái lập lịch sử. Clone đúng tag và dùng tài liệu đi kèm tag đó. Metadata package của ứng viên hiện vẫn là 0.1.0-rc.2; cần đối chiếu `sourceRevision` cùng manifest Core, không chỉ dựa vào version hoặc tên artifact CI.
 
 ## Bài toán và người sử dụng
 
@@ -41,36 +37,26 @@ Xem [giới thiệu và đối chiếu giải pháp](docs/PROJECT-OVERVIEW.md), 
 
 ## Trạng thái
 
-Nhánh develop có nền tảng và các luồng G01/G02/G03, gói phiên bản, bằng chứng/đối soát cùng các sửa lỗi nêu trên. Giai đoạn 7 có công cụ nghiệm thu, backup/restore, giấy phép và đóng gói. PR tích hợp #50 thay thế chuỗi PR cũ; `main` chưa tự cập nhật. Phản hồi người dùng thật theo vai trò còn chờ; xem [ma trận giai đoạn 7](docs/verification/phase-7-acceptance.md).
+Ứng viên có các luồng G01/G02/G03, gói phiên bản, bằng chứng gắn task, đối soát, archive dữ liệu thô G02 và backup/restore cả hai repo. [CI liên repo](.github/workflows/connected.yml) cài từ source Core đã pin, chạy kiểm kết nối, dữ liệu lịch sử, đổi phiên bản gói, browser, bật/tắt nghiệp vụ và diễn tập phục hồi. Kết quả phải đọc theo đúng SHA của từng lượt chạy. Phản hồi người dùng thật theo vai trò còn chờ; xem [ma trận giai đoạn 7](docs/verification/phase-7-acceptance.md).
 
 Bắt đầu: [cài từ source](docs/INSTALL.md), [người dùng](docs/USER-GUIDE.md), [demo xuyên suốt](docs/DEMO-SCRIPT.md), [backup/restore](docs/BACKUP-RESTORE.md), [giới hạn/bảo mật](SECURITY.md). Kỹ thuật: [giai đoạn 7](docs/PHASE-7.md), [gói v1/v2 và cách tạo gói](docs/PHASE-4.md), [G02](docs/PHASE-5.md), [G03](docs/PHASE-6.md), [bằng chứng/worker](docs/PHASE-3.md), [G01](docs/PHASE-2.md), [nền tảng](docs/PHASE-1.md), [OpenAPI](docs/openapi.yaml).
 
 Kiểm chứng và đóng gói từ Git checkout trên demo kỹ thuật riêng (có các bước chủ động gây lỗi/dừng dịch vụ):
 
 ```powershell
-pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm test
 pnpm build
-pnpm demo:init
-pnpm demo:up
-pnpm demo:users
-# Sau khi Docker/services đã sẵn sàng, mở http://localhost:8088
-pnpm demo:verify
-pnpm demo:verify:g01
-pnpm demo:verify:phase3
+pnpm demo:verify:connection
+pnpm demo:verify:g02-history --isolated-demo
 pnpm demo:verify:phase4
-pnpm demo:verify:phase5
-pnpm demo:verify:phase6
-pnpm demo:verify:boundaries --isolated-demo
-pnpm demo:verify:headless
 pnpm exec playwright install chromium
 pnpm test:e2e
-pnpm demo:verify:phase7
+pnpm demo:verify:modules --isolated-demo
+pnpm demo:verify:recovery --with-g02-history
 pnpm source:verify
 pnpm security:audit
 pnpm legal:audit
-pnpm release:prepare
 ```
 
 ## Mục tiêu
@@ -83,7 +69,9 @@ pnpm release:prepare
 
 G01 là luồng triển khai đầu tiên. G02 và G03 dùng lại API hồ sơ/nhiệm vụ/bằng chứng và giao diện chung với quyền, gói và adapter riêng. Tình huống xuyên suốt: giáo viên báo máy chiếu phòng A101 không hoạt động; điều phối xác minh/giao việc; kỹ thuật viên xử lý; người nghiệm thu phê duyệt và đóng hồ sơ.
 
-## Cấu trúc dự kiến
+Các lệnh trên yêu cầu hai deployment đã khởi động và biến kết nối theo [CONNECTED-CORE](docs/CONNECTED-CORE.md). Các bộ phase3/phase7 và `release:prepare` cũ kiểm chế độ tích hợp; không dùng riêng kết quả đó để kết luận bản hai repo đã đạt. Bản phát hành hai repo cần source và bằng chứng của cả hai phía.
+
+## Cấu trúc
 
 ```text
 apps/
@@ -92,6 +80,8 @@ apps/
   # Worker giai đoạn 3 hiện dùng apps/api/src/worker.ts và cùng Docker image API
 infra/       Cấu hình hạ tầng và môi trường chạy
 packs/       Gói nghiệp vụ G01/G02/G03
+vendor/      Tarball Core đã kiểm hash, không commit
+  # Source Core được chuẩn bị ở .local/core-checkout, không nằm trong source SchoolOps
 docs/        Kiến trúc, API và hướng dẫn
 ```
 
@@ -101,7 +91,7 @@ docs/        Kiến trúc, API và hướng dẫn
 
 | Mốc                       | Đầu ra                                                                                   |
 | ------------------------- | ---------------------------------------------------------------------------------------- |
-| Đã có trong RC 25/10/2026 | Nền tảng, G01/G02/G03, v1/v2, backup/restore, nguồn/giấy phép và bằng chứng tự động      |
+| Ứng viên hai repo | Core độc lập, SchoolOps kết nối, G01/G02/G03, v1/v2, archive G02 và backup/restore cặp deployment |
 | Chờ người thực hiện       | Review mã độc lập, thử trong đội trên một môi trường chung, phản hồi người dùng mục tiêu |
 | Đề xuất tiếp theo         | Image dựng sẵn, macOS/arm64, a11y, tải/hiệu năng và đánh giá bảo mật có phạm vi riêng    |
 | Mục tiêu trước hạn nộp    | Đối chiếu thể lệ hiện hành, khép lỗi chặn luồng, chốt bằng chứng và bản phát hành dự thi |

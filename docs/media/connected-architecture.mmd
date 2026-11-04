@@ -1,0 +1,29 @@
+flowchart TB
+    accTitle: Core và SchoolOps độc lập
+    accDescr: SchoolOps có gateway, web, API, worker và database riêng. Trình duyệt đăng nhập qua Identity Core. SchoolOps gọi connector Core cho workflow, tệp và scanner.
+    browser["Trình duyệt theo vai trò"]
+    subgraph schoolops ["Repo và deployment SchoolOps"]
+        app_gateway["Gateway SchoolOps"]
+        web["Web G01 / G02 / G03"]
+        app_api["API và worker SchoolOps"]
+        app_db[("Database nghiệp vụ")]
+        app_gateway --> web
+        app_gateway --> app_api
+        app_api --> app_db
+    end
+    subgraph core ["Repo và deployment Core"]
+        identity["Identity Keycloak"]
+        core_gateway["Gateway Core"]
+        foundation["Foundation API / connector"]
+        services["Flowable / S3 / ClamAV"]
+        core_db[("Database Core / Identity / engine")]
+        core_gateway --> foundation
+        foundation --> services
+        foundation --> core_db
+        identity --> core_db
+        services -->|"Flowable"| core_db
+    end
+    browser --> app_gateway
+    browser -->|"Đăng nhập"| identity
+    app_api -->|"Xác thực JWT"| identity
+    app_api -->|"HTTP / credential server"| core_gateway

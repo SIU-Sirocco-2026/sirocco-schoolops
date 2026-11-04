@@ -1,4 +1,4 @@
-# Đóng góp cho Sirocco Core + SchoolOps
+# Đóng góp cho Sirocco SchoolOps
 
 Đội dùng quy trình nhánh → commit theo chức năng → Pull Request → kiểm thử → review → merge. Cách làm dựa trên [GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow); ngôn ngữ commit tiếng Việt là quy ước riêng của dự án.
 
@@ -50,10 +50,11 @@ Khi dùng `git commit -m`, tự viết nội dung theo cùng quy ước.
 
 Chạy phép kiểm tra phù hợp với thay đổi. Mã TypeScript dùng `pnpm typecheck`, `pnpm test`, `pnpm build`; thay đổi luồng tích hợp chạy thêm các bộ liên quan:
 
+Ứng viên hai repo cần chuẩn bị Core trước install theo [INSTALL](docs/INSTALL.md), rồi khởi động cặp deployment theo [CONNECTED-CORE](docs/CONNECTED-CORE.md). Thay thư viện Core cần commit/phát hành asset ở repo Core, cập nhật manifest/lock SchoolOps và kiểm lại cặp phiên bản. Không đặt source Core trở lại cây source SchoolOps để bỏ qua bước này.
+
 ```powershell
-pnpm demo:up
-pnpm demo:verify
-pnpm demo:verify:g01
+pnpm demo:up:connected
+pnpm demo:verify:connection
 pnpm test:e2e
 ```
 
@@ -73,4 +74,4 @@ Merge sau khi các kiểm tra liên quan đạt và phản hồi review được
 - Không tạo số lượng Issue/PR/commit giả để làm đẹp hồ sơ thi. Lịch sử SCM là bằng chứng công việc, không phải chỉ tiêu số lượng.
 - Giữ nguồn/tác giả/thông báo giấy phép khi dùng mã bên ngoài. Không commit `.env`, token, mật khẩu, file sinh hoặc dữ liệu cá nhân thật.
 
-Mã mới dùng Apache-2.0; xem LICENSE, NOTICE, THIRD_PARTY_NOTICES.md và docs/PROVENANCE.md. Đóng góp cần có quyền phân phối theo giấy phép này, giữ thông báo nguồn của phần kế thừa. Trước phát hành chạy thêm `pnpm security:audit`, `pnpm legal:audit`, bộ restore giai đoạn 7 và checklist phản hồi theo vai trò; không dùng kiểm thử tự động thay approval/nhận xét của người thật. Bộ audit phải được tạo từ cùng Git checkout sạch và lockfile với các báo cáo nghiệm thu; `release:prepare` từ chối bằng chứng khác source hoặc thiếu kết quả.
+Mã mới dùng Apache-2.0; xem LICENSE, NOTICE, THIRD_PARTY_NOTICES.md và docs/PROVENANCE.md. Đóng góp cần có quyền phân phối theo giấy phép này, giữ thông báo nguồn của phần kế thừa. Trước phát hành chạy thêm `pnpm security:audit`, `pnpm legal:audit`, kiểm phục hồi cặp deployment và checklist phản hồi theo vai trò; không dùng kiểm thử tự động thay approval/nhận xét của người thật. Audit cần cùng checkout sạch/lockfile với báo cáo nghiệm thu. `release:prepare` cũ kiểm chế độ tích hợp; bản hai repo cần bằng chứng, source và manifest cả hai phía theo CONNECTED-CORE.

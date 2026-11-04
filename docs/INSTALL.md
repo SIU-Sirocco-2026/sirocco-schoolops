@@ -1,97 +1,100 @@
-# Cài từ source và kiểm tra hệ thống
+# Cài ứng viên Core và SchoolOps
 
-Môi trường đã kiểm chứng hướng tới Docker Engine chạy Linux containers trên Windows/WSL2 và GitHub Actions Ubuntu amd64. Node **22.16.0**, pnpm **11.25.0**, Git và Docker Compose v2 có `--wait` là công cụ của bộ nghiệm thu. Dành đủ RAM cho Java/ClamAV và đủ đĩa cho image, database, tệp cùng bản diễn tập; ClamAV có thể cần thêm RAM khi nạp lại chữ ký. Xem [upstream](https://docs.clamav.net/manual/Installing/Docker.html), không coi thông số tối thiểu của riêng ClamAV là cấu hình toàn stack. ARM và triển khai production chưa được nghiệm thu.
+Hướng dẫn này dành cho nhánh kiến trúc hai repo. Core chạy dịch vụ nền tảng; SchoolOps kết nối qua HTTP và có database nghiệp vụ riêng. Tag `v0.1.0-rc.2` và nhánh trước khi tách dùng tài liệu đi kèm chính phiên bản đó.
 
-Từ một thư mục mới:
+## Chuẩn bị công cụ
 
-Các lệnh dưới lấy nhánh `develop`, chứa toàn bộ ứng dụng và giao diện mới. Ghi SHA trước khi chạy; nếu nhận bộ hướng dẫn review có SHA cố định, fetch và checkout đúng SHA đó trước cài đặt. Kiểm tra CI của chính commit đang thử, không dùng kết quả bản cũ để chứng minh bản mới. `main` còn chờ review/merge ở PR #50. Muốn tái lập RC2 cũ, clone với `--branch v0.1.0-rc.2`; tag giữ giao diện trước đợt chỉnh UI/UX.
+| Công cụ | Phiên bản dùng kiểm chứng | Kiểm tra |
+| --- | --- | --- |
+| Node.js | 22.16.0 | `node --version` |
+| pnpm | 11.25.0 | `pnpm --version` |
+| Git | Hỗ trợ bundle | `git --version` |
+| GitHub CLI | Có quyền đọc repo SchoolOps | `gh auth status` |
+| Docker | Linux containers; Compose từ 2.24.4 | `docker info`, `docker compose version` |
+
+Nếu PowerShell báo không nhận `pnpm`, kiểm tra Node/npm rồi cài đúng phiên bản theo [cách cài bằng npm](https://pnpm.io/installation#using-npm):
 
 ```powershell
-git clone --branch develop --single-branch https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
+node --version
+npm --version
+npm install --global pnpm@11.25.0
+pnpm --version
+```
+
+Nếu vừa cài Node mà shell chưa nhận lệnh, mở lại terminal. Nếu execution policy chặn `pnpm.ps1`, dùng `pnpm.cmd` thay `pnpm`; không cần đổi policy toàn máy để thử dự án.
+
+Docker cần RAM cho Java/ClamAV và đĩa cho image, database, tệp, snapshot. Windows/WSL2 và GitHub Actions Ubuntu amd64 có bằng chứng kiểm thử. macOS, arm64 và production chưa được nghiệm thu. Xem [ClamAV](https://docs.clamav.net/manual/Installing/Docker.html) khi đánh giá tài nguyên; yêu cầu riêng của scanner chưa đại diện toàn stack.
+
+## Lấy source và dependency Core
+
+Repo hiện yêu cầu quyền đọc. Đăng nhập GitHub CLI, clone vào thư mục mới rồi chuẩn bị Core trước khi cài dependency:
+
+```powershell
+gh auth status
+git clone --branch work/two-repo-docs --single-branch https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
 cd sirocco-schoolops
 git rev-parse HEAD
+node scripts/prepare-core-dependency.mjs
 pnpm install --frozen-lockfile
-pnpm demo:init
-pnpm demo:up
-pnpm demo:users
-pnpm demo:verify
 ```
 
-Nếu cần ghim lượt review, chạy `git fetch origin SHA` và `git switch --detach SHA`, thay SHA bằng giá trị đầy đủ trong bộ bàn giao, rồi kiểm `git rev-parse HEAD`. Không dùng `git pull` giữa lượt đánh giá. Nếu máy đã có bản cài khác, làm phần cách ly bên dưới trước init/startup. Metadata version hiện còn 0.1.0-rc.2; kiểm sourceRevision để phân biệt với tag/asset RC2 cũ.
+Script lấy bundle source và tarball từ release trong `infra/core-dependency.json`, kiểm SHA-256, checkout đúng commit Core vào `.local/core-checkout`, rồi đặt tarball vào `vendor/`. Lockfile kiểm integrity khi install. Đích checkout Core phải chưa tồn tại. Khi chạy lại, giữ checkout và dữ liệu đang dùng; muốn một bản khác hãy dùng clone SchoolOps mới hoặc truyền đường dẫn Core mới cho script. Checksum sai phải đối chiếu asset/manifest, không sửa hash để bỏ qua kiểm tra.
 
-Nếu dùng source archive, kiểm tra `SHA256SUMS` của release và giải nén vào thư mục mới nằm ngoài mọi Git checkout. Chạy `pnpm install --frozen-lockfile`, `pnpm demo:init`, `pnpm demo:up` và `pnpm demo:users`. Với archive không có Git metadata, kiểm tra `GET /api/health/ready` trả `ready` và `GET /api/config` có `sourceRevision` khớp tệp `SOURCE-REVISION`, version khớp release; sau đó thử UI theo user guide.
+Nếu được giao review theo SHA, checkout đúng SHA trước bước chuẩn bị dependency và không pull giữa lượt thử. Metadata package còn `0.1.0-rc.2`; ghi SHA SchoolOps và source Core trong manifest. `.local/`, `vendor/`, `.env` và cấu hình sinh ra không được commit.
 
-Các bộ `demo:verify*`, `test:e2e`, `source:verify`, `security:audit`, `legal:audit`, backup/restore và đóng gói cần Git checkout đúng phiên bản để kiểm tra provenance. Clone nhánh hoặc tag cần kiểm chứng nếu muốn chạy đầy đủ các bộ này; tệp `SOURCE-REVISION` trong archive không tự chứng minh cây source còn sạch. `pnpm test`, typecheck và build có thể chạy từ archive. `main` còn chờ chuỗi PR merge. Node được ghi trong `.nvmrc`, pnpm được cố định ở trường `packageManager` của `package.json`.
+## Khởi động và đăng nhập
 
-Nếu dùng Codex MSIX trên Windows và có helper khởi động riêng, chạy helper trước công việc Docker:
+Làm tuần tự theo [quy trình kết nối](CONNECTED-CORE.md#khởi-động-từ-checkout-schoolops-mới). Nếu đã chuẩn bị dependency ở trên, bỏ lần chuẩn bị lặp lại. Ví dụ chạy Core 18095, Identity 18185, SchoolOps 18096 với hai tên project riêng.
 
-```powershell
-$codexProfile = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
-& (Join-Path $codexProfile 'tools/windows-docker/ensure-docker.ps1')
-```
+Mở [SchoolOps](http://localhost:18096). Tài khoản theo [hướng dẫn vai trò](USER-GUIDE.md); mật khẩu là `DEMO_PASSWORD` trong `.env` local. Để bàn giao cùng hồ sơ giữa nhiều người, dùng chung một deployment. Các bản cài có database riêng không tự đồng bộ hồ sơ.
 
-Trên máy khác, mở Docker theo cách thông thường của máy đó. Không chạy Docker Desktop trực tiếp từ shell MSIX của agent; không xóa volume/WSL để xử lý lỗi khởi động.
-
-Windows/WSL2 và Ubuntu amd64 là các môi trường đã kiểm chứng. macOS và arm64 chưa được kiểm chứng; chưa có kết luận rằng chúng không được hỗ trợ. Image dựng sẵn GHCR và triển khai production chưa nằm trong bản RC. [Thử trên môi trường dùng chung](SHARED-EVALUATION.md) dùng một stack và một database cho toàn bộ các vai trò.
-
-Mở [SchoolOps](http://localhost:8088). Identity ở `http://localhost:8180`. Hai cổng chỉ bind loopback. `.env` và `infra/generated/` chứa secret local, được sinh mới và bị ignore; đọc `DEMO_PASSWORD` tại máy để đăng nhập, không gửi giá trị lên Issue/chat. `demo:init` giữ secret đã có; `demo:users` thêm/bind các tài khoản demo cần thiết, không đặt lại mật khẩu realm đang dùng. Không trộn `.env` mới với volume cũ.
-
-Nếu đã có realm/S3 config nhưng `.env` mất hoặc thiếu/rỗng một secret, `demo:init` dừng trước khi ghi tệp và nêu tên biến cần khôi phục. Lấy lại `.env` gốc từ bản sao an toàn của đúng bản cài; không điền mật khẩu mới hoặc xóa volume. `demo:up` kiểm đủ secret, file JSON sinh ra và sự khớp DEMO_PASSWORD/S3 trước khi gọi Docker/build. Nếu thiếu file sinh ra mà `.env` gốc còn đầy đủ, kiểm lại nguồn `.env` rồi chạy `demo:init`. Kiểm này không xác thực mật khẩu database/Identity đã lưu trong volume, không tự xoay mật khẩu và không nhận biết dữ liệu cũ nếu cả `.env` lẫn config sinh ra đều đã bị xóa. Khi đó giữ volume và tìm bản sao cấu hình trước khi tiếp tục.
-
-API tự chạy migration 1–8 có khóa khi khởi động, seed danh mục/vai trò và gói mặc định nếu chưa có; không ghi đè active revision sau restart. Chạy lại `demo:up` không xóa dữ liệu. `demo:down` dừng/xóa container/network và giữ volume. Không dùng `down -v` trên dữ liệu cần giữ. Sau nâng cấp source, backup bản hiện tại, đọc migration/giới hạn, rồi chạy `demo:up`; bản RC này chưa có migration hạ cấp.
+`demo:connect:init` chỉ nhận SchoolOps chưa có cấu hình local. Nó lấy Identity/connector từ đúng Core và sinh secret database SchoolOps riêng. Không chạy `demo:init` ở SchoolOps trước connect. Core chạy migration nền tảng; SchoolOps chạy migration thư viện cùng migration nghiệp vụ khi API khởi động. Startup không xóa dữ liệu hay ghi đè active revision gói.
 
 ## Hai bản clone trên cùng máy
 
-Tên project Compose quyết định container, network và volume của bản cài. Hai thư mục clone dùng cùng tên project vẫn trỏ vào cùng tài nguyên Docker; một clone mới chưa tự chứng minh dữ liệu mới. Trước `demo:init` của bản thứ hai, thêm ba dòng sau vào `.env` của **bản thứ hai** (hoặc đặt biến môi trường trước init):
+Tên project Compose quyết định container, network và volume. Hai thư mục có cùng tên project vẫn dùng chung tài nguyên Docker. Mỗi cặp thử mới cần hai tên project chưa dùng và ba cổng trống. Trước init lần đầu, đổi các giá trị trong ví dụ kết nối:
 
-```dotenv
-COMPOSE_PROJECT_NAME=schoolops-trial
-SIROCCO_WEB_PORT=8098
-SIROCCO_AUTH_PORT=8190
-```
+| Phía | Biến | Ví dụ cặp thứ hai |
+| --- | --- | --- |
+| Core | `COMPOSE_PROJECT_NAME` | `sirocco-core-trial2` |
+| Core | `SIROCCO_WEB_PORT` | `18295` |
+| Core | `SIROCCO_AUTH_PORT` | `18385` |
+| Core | `SIROCCO_APP_WEB_PORT` | `18296` |
+| SchoolOps | `COMPOSE_PROJECT_NAME` | `schoolops-trial2` |
 
-Chọn tên chưa có trong `docker compose ls -a` và cặp cổng đang trống. Chạy `pnpm demo:init`, `pnpm demo:up`, `pnpm demo:users` trong thư mục đó. Init giữ các giá trị và sinh credential riêng; web ở `http://localhost:8098`, đăng nhập ở `http://localhost:8190`. Các bộ verify, Playwright, CLI gói và restore dùng cấu hình local này. Cổng vẫn chỉ bind loopback. Đặt tên riêng **và** cổng riêng; đổi riêng cổng không cách ly database.
+SchoolOps lấy cổng đã đăng ký từ Core khi connect. Ba biến `SIROCCO_CORE_DIRECTORY`, `SIROCCO_CORE_PROJECT`, `SIROCCO_CORE_ORIGIN` của bộ kiểm cũng phải trỏ đúng Core đó. Không trộn secret mới với volume cũ. Ví dụ cài mới không phải công cụ đổi issuer/cổng hoặc di chuyển dữ liệu của bản đã có.
 
-Nếu đổi cổng một bản cài đã có, chạy lại `demo:init`, `demo:up`, `demo:users` để đồng bộ redirect đăng nhập. Không thay secret hoặc dùng `.env` của clone khác với volume cũ. Dừng bằng `docker compose stop` trong đúng thư mục; kiểm tên project trước mọi lệnh có thể ảnh hưởng dữ liệu. Bản phục hồi giữ cổng của backup và dùng project riêng; bài diễn tập tạm dừng đúng bản nguồn để nhường cặp cổng đó.
+Dừng tạm bằng `docker compose stop` ở SchoolOps rồi Core. Giữ volume/cấu hình. Khi mở lại, chạy `pnpm demo:up` ở Core trước, rồi `pnpm demo:up:connected` ở SchoolOps. Không dùng `down -v` với dữ liệu cần giữ.
 
-Vite dev server dùng `SIROCCO_WEB_PORT` trong `.env` gốc làm đích proxy; cổng Vite vẫn là 5173. Script quay video RC1 giữ kiểm tra phiên bản RC1 và không được dùng để ghi hình bản mới.
+## Kiểm tra và phục hồi
 
-Để tạm dừng sau khi thử, chạy `docker compose stop` trong thư mục clone. Khi cần mở lại, chạy `pnpm demo:up`; dữ liệu cũ được giữ. Với lần cài mới trên máy khác, luôn chạy `demo:init` để sinh secret của chính máy đó.
-
-Kiểm tra sâu, chạy **tuần tự** trên demo riêng:
+Trong SchoolOps đã cài dependency:
 
 ```powershell
 pnpm typecheck
 pnpm test
 pnpm build
-pnpm demo:verify:g01
-pnpm demo:verify:phase3
-pnpm demo:verify:phase4
-pnpm demo:verify:phase5
-pnpm demo:verify:phase6
-pnpm demo:verify:boundaries --isolated-demo
-pnpm demo:verify:headless
-pnpm exec playwright install chromium
-pnpm test:e2e
 pnpm source:verify
 pnpm security:audit
 pnpm legal:audit
-pnpm demo:verify:phase7
-pnpm release:prepare
 ```
 
-Giai đoạn 3 chủ động gây lỗi dịch vụ; giai đoạn 7 tạm dừng nguồn để nhường cổng cho stack restore độc lập rồi khởi động lại nguồn trong `finally`. Không thao tác demo đồng thời. Bài restore giữ project/volume diễn tập và dữ liệu nguồn; xem [backup/restore](BACKUP-RESTORE.md). Ubuntu CI cài Chromium với `--with-deps`.
+Các bộ kiểm liên repo/browser/phục hồi ở [CONNECTED-CORE](CONNECTED-CORE.md#kiểm-chứng-cặp-deployment). Chạy tuần tự trên demo riêng; bộ modules đổi cấu hình API và bộ recovery tạm dừng nguồn. Không chạy cùng người đang tự test. [CI connected](../.github/workflows/connected.yml) dựng hai phía từ checkout mới theo manifest.
 
-Bộ `boundaries` tạm thay role/membership của tài khoản demo và cho hai tác vụ gửi song song, khôi phục fixture trong `finally`. Chỉ dùng dữ liệu giả trên bản cài thử riêng với `--isolated-demo`, chạy tuần tự với các suite khác; không chạy khi đồng đội/người dùng đang thao tác cùng môi trường. Token cũ không tự cấp lại quyền đã thu hồi trong membership ứng dụng. Riêng vô hiệu hóa tại Keycloak chưa có back-channel revocation; access token đã cấp có thể còn hiệu lực tới hạn nếu membership SchoolOps vẫn được bật, nên không tuyên bố tắt Keycloak là thu hồi tức thì mọi request.
+Workflow Foundation và `release:prepare` cũ kiểm chế độ tích hợp. Bản phát hành hai repo phải có source, manifest, giấy phép và bằng chứng cả hai phía. Backup một stack cũ chưa đủ thay [backup cặp deployment](CONNECTED-CORE.md#backup-và-phục-hồi).
 
-Khi lỗi: `docker compose ps`, `pnpm demo:logs`, kiểm tra `GET /api/health/ready` và report dưới `test-results/`. `429` nghĩa là chờ quota reset rồi bấm Làm mới/thử lại; UI giữ biểu mẫu và không tự gửi lại thao tác. `Chờ đối soát` nghĩa là command đã được giữ; chờ worker/engine phục hồi, không sửa database để bỏ bước. Tệp pending/error chưa được dùng làm bằng chứng. Không in `docker compose config` có secret để gửi lên mạng.
+Source archive cần `SOURCE-REVISION` và tarball khớp manifest trước install/build. Các bộ provenance, kiểm tích hợp và backup yêu cầu Git checkout. Với ứng viên hiện tại, dùng quy trình Git ở trên để kiểm đầy đủ; gói source bàn giao cuối cần kiểm riêng.
 
-Nếu đã thấy “Đã nhận tệp” nhưng danh sách bằng chứng lỗi, dùng **Làm mới bằng chứng** khi mạng phục hồi; thao tác đó chỉ đọc lại, không tải tệp lên lần nữa. Chưa đọc được kết quả hoặc JSON trả về bị ngắt thì kiểm tra hồ sơ trước khi gửi lại. Đổi sang task xử lý mới sẽ xóa lựa chọn tệp đang giữ cho task cũ; bằng chứng vòng trước vẫn ở lịch sử nhưng không đủ điều kiện thay cho vòng mới.
+## Xử lý lỗi khi tự test
 
-Nếu chưa đọc được trạng thái mới, vùng hồ sơ giữ bản nhập trong bộ nhớ và nêu rõ snapshot chưa được xác nhận; có thể tiếp tục soạn nhưng chưa gửi thao tác hoặc tệp. Khi kết nối phục hồi, chọn Làm mới hồ sơ và đọc cảnh báo bỏ nội dung trước khi chấp nhận nạp phiên bản mới. Phản hồi 401/403/404 từ server ẩn snapshot case/list/report; lỗi kiểm phiên tại client chưa nhận phản hồi server giữ bản nhập để bạn kiểm kết nối hoặc đăng nhập lại. Không lưu bản nháp G03 vào browser storage và không tự gửi lại POST.
+Kiểm `docker compose ps`, `pnpm demo:logs`, `GET /api/health/ready` và report trong `test-results/`. Ở Core dùng đúng checkout/project của Core. Không gửi `docker compose config`, `.env`, token hoặc snapshot lên Issue vì có thể chứa secret.
 
-Hợp đồng upload chưa phát hành yêu cầu `X-Task-Id` cho mọi POST bằng chứng G01/G02/G03. Lấy chính xác `item.taskId` từ hồ sơ đã sẵn sàng; không dùng case ID, process ID hay revision thay thế. Client/UI mới trong cùng nhánh đã gửi header này; client tự viết phải cập nhật cùng API. Thiếu task trả 400; task cũ với key mới trả 409 `STALE_TASK`, không ghi tệp. Khi replay một upload đã nhận, giữ task/key/tên/nội dung gốc; đổi task trên cùng key là 409 `IDEMPOTENCY_CONFLICT`. File cũ được trả về vẫn thuộc vòng cũ, không được tính lại cho vòng hiện tại. Nếu task đã đổi, làm mới và kiểm tra lại tệp trước khi chủ động tải cho vòng mới.
+Nếu mất cấu hình, giữ container/volume và khôi phục cấu hình gốc đúng deployment. Init giữ secret đã có và dừng khi phát hiện cấu hình hiện hữu thiếu secret. Nó không xoay mật khẩu database/Identity hay khôi phục secret đã mất.
 
-Khi hồ sơ đang đối soát, UI chờ lượt đọc trước hoàn tất rồi mới hẹn đọc tiếp; tab ẩn tạm ngưng vòng polling này và tab hiện tiếp tục đọc. Đây chỉ là việc cập nhật màn hình: worker vẫn giữ và xử lý command đã nhận. UI không tự gửi lại POST. Nếu quyền/phiên không còn hợp lệ, polling dừng và hiển thị hướng dẫn; làm mới hoặc đăng nhập lại sau khi đã kiểm quyền/kết nối.
+`429` yêu cầu chờ quota rồi thử lại. **Chờ đối soát** nghĩa là command đã được giữ để worker xác nhận với engine. Kiểm hồ sơ trước khi gửi lại thao tác bị mất phản hồi; UI không tự gửi lại POST.
 
-Form case và tệp đã chọn nhưng chưa gửi có cảnh báo khi điều hướng có thể bỏ nội dung. Back/Forward được bảo vệ cho các entry history do app quản lý; reload/rời document dùng `beforeunload` của trình duyệt và còn phụ thuộc hỗ trợ/user activation. Nội dung chỉ ở bộ nhớ hiện tại, không có bản nháp tự lưu trong localStorage/sessionStorage. Chấp nhận rời hoặc reload nghĩa là có thể mất nội dung chưa gửi. Nếu server có revision mới khi bạn đang sửa, UI giữ nội dung và yêu cầu chủ động **Làm mới hồ sơ** để xem thay đổi; revision/task và quyền ở server vẫn là quyết định cuối cùng. Không dùng cảnh báo này thay việc kiểm kết quả của POST bị mất phản hồi.
+Nếu thấy **Đã nhận tệp** nhưng danh sách lỗi, dùng **Làm mới bằng chứng** khi mạng phục hồi. Bằng chứng phải sạch, đúng quyền và đúng task. Client tự viết gửi `X-Task-Id`; replay giữ key/task/tên/nội dung. Task cũ hoặc đổi task trên cùng key bị từ chối; tệp vòng trước vẫn ở lịch sử.
+
+Biểu mẫu chưa gửi ở trong bộ nhớ; bản nháp G03 không lưu browser storage. Khi có revision mới, chủ động làm mới và xác nhận bỏ nội dung trước khi nạp. Reload/rời trang có thể mất phần chưa gửi tùy cảnh báo trình duyệt. Quyền/task ở server quyết định thao tác được chấp nhận.
+
+`PACK_DISABLED` nghĩa là gói đã tắt ở deployment; xem [cấu hình nghiệp vụ](BUSINESS-MODULES.md). Membership ứng dụng thu hồi quyền ở request sau; vô hiệu tại Keycloak chưa có back-channel revocation, nên token đã cấp có thể còn hiệu lực tới hạn nếu membership vẫn bật.

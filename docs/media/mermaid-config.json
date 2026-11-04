@@ -1,0 +1,7 @@
+{
+  "layout": "dagre",
+  "look": "classic",
+  "theme": "neutral",
+  "fontFamily": "Arial, sans-serif",
+  "securityLevel": "strict"
+}

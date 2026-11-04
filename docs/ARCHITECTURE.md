@@ -1,39 +1,46 @@
-# Kiến trúc SchoolOps
+# Kiến trúc Core và SchoolOps
 
-Có ba chế độ dựng từ cùng source. `compose.yaml` chạy bản SchoolOps tích hợp để tái lập bản cũ. [Core-only](CORE-ONLY.md) dựng dịch vụ Foundation và tệp độc lập. [SchoolOps kết nối Core](CONNECTED-CORE.md) dựng hai project, sử dụng connector HTTP cho Workflow, object storage và scanner cùng Identity Core. Bảng module, hợp đồng và các lệnh kiểm ranh giới nằm trong hướng dẫn kết nối.
+Ứng viên tách thành hai repo. [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core) sở hữu dịch vụ nền tảng và chạy độc lập. SchoolOps sở hữu nghiệp vụ trường học, giao diện, dữ liệu hồ sơ và worker. Hai deployment liên kết bằng Identity và HTTP connector, theo [hướng dẫn cài đặt](CONNECTED-CORE.md).
 
-Trình duyệt truy cập web và API qua gateway; đăng nhập qua Keycloak. API và worker dùng cùng database ứng dụng và cùng các adapter workflow/tệp/scanner. Sơ đồ mô tả cấu hình local trong `compose.yaml`, không phải kiến trúc HA hoặc production.
+## Ranh giới triển khai
 
-![Sơ đồ gateway, ứng dụng, identity, workflow và lưu trữ trong mạng Compose](media/architecture.svg)
+![Hai deployment Core và SchoolOps, kết nối qua Identity và HTTP connector](media/connected-architecture.svg)
 
-SVG được render bằng Mermaid 12.0.0. Mã dưới đây giữ cấu trúc để sửa cùng source; SVG và đoạn mô tả giúp đọc được trên trình xem không hỗ trợ Mermaid.
+SchoolOps gateway phục vụ web/API. Trình duyệt đăng nhập tại Identity Core; API kiểm token và quyền nghiệp vụ ở mỗi request. API/worker SchoolOps gọi Core connector cho workflow, tệp và scanner, dùng credential giữa server. Core gateway chuyển connector tới Foundation API qua alias riêng. Database nghiệp vụ ở SchoolOps, database nền tảng/Identity/engine cùng kho tệp ở Core. Sơ đồ mô tả môi trường Compose local, chưa phải HA hoặc production.
 
-```mermaid
-flowchart LR
-    accTitle: Các dịch vụ SchoolOps local
-    accDescr: Trình duyệt dùng gateway và Keycloak. API và worker truy cập PostgreSQL, Flowable, SeaweedFS và ClamAV trong mạng Compose.
-    browser["Trình duyệt theo vai trò"] --> gateway["APISIX gateway 8088"]
-    browser --> identity["Keycloak 8180"]
-    gateway --> web["Web React"]
-    gateway --> api["API hồ sơ và quyền"]
-    api --> identity
-    api --> db["PostgreSQL"]
-    api --> engine["Flowable"]
-    api --> files["SeaweedFS qua S3"]
-    worker["Worker outbox và quét tệp"] --> db
-    worker --> engine
-    worker --> files
-    worker --> scanner["ClamAV"]
-    identity --> db
-    engine --> db
-```
+Mã sơ đồ được giữ trong [connected-architecture.mmd](media/connected-architecture.mmd). SVG xuất bằng Mermaid CLI 12.0.0 với [cấu hình renderer](media/mermaid-config.json), dành cho trình xem không hỗ trợ Mermaid; các mối liên hệ cũng được mô tả bằng văn bản phía trên.
 
-PostgreSQL chứa ba database tách cho ứng dụng, Identity và Flowable. Web không đọc database hoặc kho tệp trực tiếp. API kiểm tra quyền khi đọc hồ sơ, thao tác task và tải tệp; role `admin` quản trị gói không mặc định có quyền đọc nội dung G03. SeaweedFS, ClamAV và database không mở cổng ra host trong cấu hình RC.
+| Trách nhiệm | Core | SchoolOps |
+| --- | --- | --- |
+| Danh tính | Keycloak, issuer/JWKS, tài khoản demo | Xác thực token, membership và quyền nghiệp vụ |
+| API | Gateway/API Foundation, connector | Gateway ứng dụng, API G01/G02/G03 và quản trị gói |
+| Workflow | Flowable và adapter có giới hạn | Luật/gói/BPMN được hỗ trợ, command/outbox, đối soát |
+| Tệp | SeaweedFS/S3, quét ClamAV, namespace connector | Gắn hồ sơ/task, kiểm quyền, checksum và trạng thái nghiệp vụ |
+| Database | Dữ liệu Foundation, Identity, engine | Case, task mirror, gói/revision, PM2.5, audit và ACL |
+| Phát hành | Source/lockfile và tarball thư viện Core | Source/lockfile, manifest cặp phiên bản và UI |
 
-Mỗi case giữ tham chiếu revision gói và định nghĩa workflow đã dùng. Gói v2 thay quy tắc tạo mới; case cũ tiếp tục dùng revision đã pin. API lưu lệnh bền vững để worker đối soát khi engine hoặc worker gián đoạn; UI có thể hiển thị “Chờ đối soát” trong thời gian chưa xác nhận kết quả.
+## Phụ thuộc lúc build và lúc chạy
 
-Tệp được lưu cùng checksum và trạng thái quét. Chỉ tệp sạch, đúng quyền và đúng lần xử lý mới được dùng khi chính sách task yêu cầu. Xem [gói phiên bản](PHASE-4.md), [bằng chứng và đối soát](PHASE-3.md), [G03](PHASE-6.md) và [OpenAPI](openapi.yaml) cho các ràng buộc chi tiết.
+SchoolOps dùng `@sirocco/core` đã khóa bằng tarball/integrity để chia sẻ thư viện API, kiểu dữ liệu và adapter. Source Core không nằm trong cây source SchoolOps. `infra/core-dependency.json` pin commit và hash asset; bước chuẩn bị tạo checkout Core riêng trong `.local/`. Build dùng thư viện đã pin, runtime gọi dịch vụ Core qua HTTP. Xem [dependency và giới hạn](CONNECTED-CORE.md#dependency-và-giới-hạn).
 
-[Client HTTP một file](../examples/headless-client/README.md) minh họa caller ngoài UI/node_modules dùng Identity và foundation qua gateway. Bộ kiểm chép client ra thư mục riêng để kiểm cùng hợp đồng, role và workflow thật. Foundation còn là adapter probe trong backend SchoolOps; việc này không chứng minh backend đã tách hoàn toàn nghiệp vụ hoặc hỗ trợ ứng dụng/BPMN tùy ý. README ví dụ liệt kê phần dùng lại và phần phải thay khi làm nghiệp vụ khác.
+API SchoolOps còn lắp các route Foundation từ thư viện Core để phục vụ không gian kiểm nền tảng trong UI; phần dữ liệu probe ở database SchoolOps. Deployment Core có Foundation API/database độc lập và client kiểm riêng. Vì vậy không diễn giải không gian Foundation trong UI SchoolOps là giao diện quản trị toàn bộ Core.
 
-Nếu trình xem Markdown không render Mermaid, các thành phần và quan hệ được mô tả trong đoạn văn trên; mã sơ đồ có thể chỉnh cùng source trong Git.
+SchoolOps kết nối không khởi động Identity, workflow, kho tệp hoặc scanner riêng và không nhận credential quản trị trực tiếp Flowable/S3 Core. Connector là bên tin cậy giữa server; SchoolOps chịu trách nhiệm kiểm quyền người dùng trước khi gọi. Workflow/BPMN hỗ trợ bị giới hạn, chưa có cam kết plugin tùy ý.
+
+## Ba gói và dữ liệu nghiệp vụ
+
+G01/G02/G03 dùng chung `cases` API và `CaseWorkspace`, cùng phần riêng cho cảnh báo/truy nguyên hoặc ACL. [Cấu hình nghiệp vụ](BUSINESS-MODULES.md) mô tả bật/tắt theo deployment. Tắt gói chặn API/UI của gói, giữ dữ liệu/process và để worker xử lý command đã nhận; bật lại cần khởi động lại API. Các gói chưa phải ba dịch vụ có vòng đời phát hành độc lập.
+
+Mỗi case giữ revision gói/định nghĩa workflow đã dùng. V2 áp dụng cho case mới; case cũ tiếp tục revision đã pin. Command được lưu trước để worker đối soát khi engine tạm ngừng. Tệp chỉ dùng khi sạch, đúng quyền và đúng task; bằng chứng vòng trước không tự thỏa mãn task vòng mới.
+
+G02 kiểm trùng/chất lượng và lưu liên kết từ bản tin đến episode/case. Worker archive JSON thô hợp lệ/đến muộn sau thời hạn cấu hình, giữ ID/hash/dữ liệu chuẩn hóa/truy nguyên trong database. API đọc archive qua Core với kiểm quyền/hash. Replay là dữ liệu minh họa, chưa chứng minh hiệu quả môi trường thực tế hoặc lakehouse tổng quát.
+
+G03 kiểm quyền từng hồ sơ/tệp; role quản trị gói không tự có quyền đọc nội dung. Xem [gói phiên bản](PHASE-4.md), [bằng chứng](PHASE-3.md), [G03](PHASE-6.md) và [OpenAPI](openapi.yaml).
+
+## Chứng minh và giới hạn
+
+[CI connected](../.github/workflows/connected.yml) dựng hai checkout, kiểm Core, kết nối, G02 archive, v1/v2, browser, bật/tắt và phục hồi cặp deployment. Snapshot chứa hai source commit/cấu hình/database/kho tệp; kiểm phục hồi phải tiếp tục được hồ sơ và đọc đúng bằng chứng. Xem [các bộ kiểm](CONNECTED-CORE.md#kiểm-chứng-cặp-deployment).
+
+Core có client HTTP độc lập để kiểm hợp đồng ngoài UI/node_modules. [Client mẫu trong SchoolOps](../examples/headless-client/README.md) còn phục vụ Foundation adapter của ứng dụng; không dùng riêng kết quả đó để chứng minh đã tách deployment. Các report cần đọc theo đúng source/cấu hình. Review mã độc lập, nghiệm thu người dùng thật, HA, tải production và triển khai ngoài môi trường đã kiểm vẫn cần bằng chứng riêng.
+
+`compose.yaml` giữ chế độ tích hợp để tái lập/bảo trì; `compose.connected.yaml` chọn dịch vụ và adapter cho cặp hai repo. [Sơ đồ tích hợp cũ](media/architecture.svg) cùng [Core-only cũ](CORE-ONLY.md) được giữ để truy vết, không đại diện kiến trúc đích.

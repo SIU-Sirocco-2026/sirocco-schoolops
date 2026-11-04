@@ -1,62 +1,103 @@
-# Kết nối hai checkout Core và SchoolOps
+# Kết nối Core và SchoolOps
 
-Ứng viên này dùng [repo Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core) ở commit `1ad117769defd1e6ad8022fc41483a1fa58588f3`. Core sở hữu Identity, gateway nền tảng, workflow, object storage và scanner. SchoolOps sở hữu nghiệp vụ, giao diện và database hồ sơ. Hai deployment giao tiếp qua HTTP. Gateway Core gọi API nội bộ qua alias riêng `sirocco-foundation-api` để tránh trùng tên dịch vụ giữa các project.
+Core và SchoolOps có source, lockfile, database và deployment riêng. SchoolOps dùng HTTP connector Core cho workflow, object storage và scanner; trình duyệt đăng nhập qua Identity Core. Gateway Core dùng alias `sirocco-foundation-api` để tránh trùng tên API trên mạng kết nối.
 
-Cài Node theo `.nvmrc`, pnpm 11.25.0 và Docker Compose 2.24.4 trở lên. Ví dụ dùng hai checkout kề nhau tên `sirocco-core-repo` và `schoolops-app-repo`.
+Ứng viên pin Core `1ad117769defd1e6ad8022fc41483a1fa58588f3`. `infra/core-dependency.json` ghi source, release và hash hai asset. Repo Core là nơi phát triển source; release phụ thuộc trong repo SchoolOps phân phối bundle/tarball để CI chỉ cần quyền đọc SchoolOps. Cách phân phối hiện phục vụ hai repo Private.
 
-Với quyền đọc repo SchoolOps, chạy `pnpm core:prepare` trước khi cài dependency. Lệnh tải source bundle Core và tarball từ release phụ thuộc, kiểm SHA-256 theo `infra/core-dependency.json`, dựng checkout Core tại `.local/core-checkout` và đặt tarball vào `vendor/`. CI dùng cùng lệnh với token đọc của repo SchoolOps. Source gốc vẫn phát triển tại repo Core.
+## Khởi động từ checkout SchoolOps mới
 
-Trong checkout Core:
+Cài công cụ theo [INSTALL](INSTALL.md). Docker Linux engine phải sẵn sàng, cổng 18095/18185/18096 còn trống. Ví dụ PowerShell chạy cùng terminal, bắt đầu ở checkout SchoolOps mới.
+
+Chuẩn bị dependency một lần. Nếu đã làm trong INSTALL, bỏ lệnh script đầu tiên:
 
 ```powershell
+node scripts/prepare-core-dependency.mjs
+pnpm install --frozen-lockfile
+$schoolopsDirectory = (Get-Location).Path
+$coreDirectory = Join-Path $schoolopsDirectory '.local/core-checkout'
+```
+
+Khởi động Core trước:
+
+```powershell
+Set-Location $coreDirectory
+$env:COMPOSE_PROJECT_NAME = 'sirocco-core-demo'
 $env:SIROCCO_WEB_PORT = '18095'
 $env:SIROCCO_AUTH_PORT = '18185'
 $env:SIROCCO_APP_WEB_PORT = '18096'
-$env:COMPOSE_PROJECT_NAME = 'sirocco-core-demo'
 pnpm install --frozen-lockfile
-node scripts/pack-core.mjs ../schoolops-app-repo/vendor
 pnpm demo:init
 pnpm demo:core:link:init
 pnpm demo:up
 pnpm demo:verify
 ```
 
-Trong checkout SchoolOps mới:
+Link init tạo credential connector và mạng riêng cho cặp deployment. Init Core đăng ký redirect cho cổng SchoolOps và khởi tạo tài khoản demo. Không dùng `demo:users` của SchoolOps để quản trị realm Core.
+
+Trong cùng terminal, kết nối SchoolOps:
 
 ```powershell
+Set-Location $schoolopsDirectory
 $env:COMPOSE_PROJECT_NAME = 'schoolops-connected-demo'
-Remove-Item Env:SIROCCO_WEB_PORT, Env:SIROCCO_AUTH_PORT
-pnpm install --frozen-lockfile
-pnpm demo:connect:init ../sirocco-core-repo
+Remove-Item Env:SIROCCO_WEB_PORT, Env:SIROCCO_AUTH_PORT, Env:SIROCCO_APP_WEB_PORT -ErrorAction SilentlyContinue
+pnpm demo:connect:init $coreDirectory
 pnpm demo:up:connected
+$env:SIROCCO_CORE_DIRECTORY = $coreDirectory
 $env:SIROCCO_CORE_PROJECT = 'sirocco-core-demo'
 $env:SIROCCO_CORE_ORIGIN = 'http://localhost:18095'
 pnpm demo:verify:connection
 ```
 
-Mở `http://localhost:18096` và đăng nhập qua Identity cổng 18185. Core đăng ký redirect khi chạy init lần đầu. Xem [hướng dẫn sử dụng](USER-GUIDE.md) để biết tài khoản demo. Lệnh connect:init sao chép credential connector và mật khẩu tài khoản mẫu, đồng thời sinh cấu hình database SchoolOps riêng.
+Mở [SchoolOps](http://localhost:18096), đăng nhập qua Identity 18185. Tài khoản theo [hướng dẫn](USER-GUIDE.md), mật khẩu `DEMO_PASSWORD` trong `.env` local. Connect sao chép credential connector/mật khẩu demo và sinh secret database SchoolOps riêng. Lệnh từ chối checkout đã có cấu hình để tránh ghi đè deployment đang dùng.
 
-Gói build `@sirocco/core@0.1.0-rc.2` cung cấp thư viện dùng lúc build SchoolOps. Lệnh đóng gói lấy source sạch và dùng image Linux cố định trên cả Windows và Linux. SHA-256 của ứng viên là `c14cf7ba32e458da7e1f1d3490c5ca02df901476a409d27f1ee00b61ea1fc59f`. `pnpm-lock.yaml` giữ integrity của tarball. Git loại trừ `vendor/` và các tệp cấu hình local.
+SchoolOps chỉ chạy gateway/web/API/worker/PostgreSQL của mình. Identity, Flowable, SeaweedFS và ClamAV lấy từ Core. Khi mở lại cặp này, dùng `demo:up` ở Core rồi `demo:up:connected` ở SchoolOps; startup không có `--connected` dùng chế độ tích hợp cũ.
 
-`demo:verify:connection` kiểm runtime SchoolOps, danh tính Core, quyền connector và một G01 đi đến đóng hồ sơ. Bộ kiểm đọc lại byte bằng chứng và lịch sử workflow từ Core.
+## Dependency và giới hạn
+
+Gói build `@sirocco/core@0.1.0-rc.2` cung cấp thư viện cho SchoolOps, khóa bằng integrity trong lockfile. Tarball ứng viên có SHA-256 `c14cf7ba32e458da7e1f1d3490c5ca02df901476a409d27f1ee00b61ea1fc59f`. Core đóng gói Git sạch bằng image Linux cố định. Khi đổi Core, phát hành asset/manifest/lock mới và kiểm lại cặp phiên bản; không thay tarball dưới cùng manifest.
+
+Connector dùng credential giữa server, giới hạn workflow hỗ trợ và namespace tệp SchoolOps. SchoolOps kiểm quyền người dùng trước khi gọi; token người dùng không thay credential connector. SchoolOps không nhận credential quản trị trực tiếp Flowable/S3 Core. Đây là kết nối demo local, chưa chứng minh plugin/BPMN tùy ý, HA hoặc production.
+
+Xem [ba gói nghiệp vụ](BUSINESS-MODULES.md) để bật/tắt và nâng phiên bản. Worker G02 archive JSON thô hợp lệ/đến muộn sau 720 giờ từ lúc nhận, cấu hình bằng `SIROCCO_G02_ARCHIVE_AFTER_HOURS`. Bản gốc chỉ rời PostgreSQL sau quét, kiểm hash và đọc lại thành công. ID, dữ liệu chuẩn hóa và truy nguyên vẫn ở database; API kiểm quyền/hash khi đọc archive. Bản tin invalid giữ trong database để chẩn đoán.
+
+## Kiểm chứng cặp deployment
+
+Đặt ba biến Core như startup, chạy tuần tự trong SchoolOps trên demo riêng:
+
+```powershell
+pnpm demo:verify:connection
+pnpm demo:verify:g02-history --isolated-demo
+pnpm demo:verify:phase4
+pnpm exec playwright install chromium
+pnpm test:e2e
+pnpm demo:verify:modules --isolated-demo
+pnpm demo:verify:recovery --with-g02-history
+```
+
+| Bộ kiểm | Phạm vi |
+| --- | --- |
+| `connection` | Core độc lập, danh tính/credential, G01 hoàn thành, byte bằng chứng |
+| `g02-history` | Chuyển tầng JSON, giữ truy nguyên, replay xung đột |
+| `phase4` | Gói v1/v2 và case giữ revision đã pin |
+| `test:e2e` | Browser, vai trò, quyền, biểu mẫu, responsive |
+| `modules` | Tắt G02 khi G01 hoạt động; tắt cả ba khi Foundation còn phục vụ; bật lại giữ dữ liệu |
+| `recovery --with-g02-history` | Engine gián đoạn, chống lặp, restore, G03 ACL, tiếp tục G01, đọc archive G02 |
+
+Modules thay cấu hình API; recovery tạm dừng nguồn. Không chạy cùng người đang tự test. Report trong `test-results/` ghi source/điều kiện; [CI connected](../.github/workflows/connected.yml) chạy trên Linux. Kiểm tĩnh/nguồn/giấy phép theo INSTALL. Các kết quả không thay review độc lập và phản hồi người dùng thật.
 
 ## Backup và phục hồi
 
-Xem [cấu trúc và cấu hình gói nghiệp vụ](BUSINESS-MODULES.md) để bật/tắt G01, G02 hoặc G03 và nâng phiên bản.
-
-Worker G02 chuyển JSON thô hợp lệ hoặc đến muộn sang kho đối tượng sau 720 giờ tính từ lúc nhận. Điều chỉnh `SIROCCO_G02_ARCHIVE_AFTER_HOURS` trong `.env` trước khi khởi động. Worker giữ dữ liệu gốc trong PostgreSQL cho đến khi quét và đọc lại bản sao thành công. PostgreSQL giữ ID, hash, dữ liệu chuẩn hóa, liên kết truy nguyên và đường dẫn đối tượng. API đọc lại JSON theo quyền hiện hành và kiểm hash trước khi trả về. Bản tin invalid giữ lại để chẩn đoán. `pnpm demo:verify:g02-history --isolated-demo` kiểm tự động chuyển tầng và đọc truy nguyên bằng bản tin phát lại.
-
-Snapshot mã hóa chứa cả hai commit, tarball Core đã khóa, hai bộ database, kho tệp và cấu hình của hai checkout. Lệnh tạo tạm dừng writer trong lúc chụp dữ liệu rồi mở lại cả hai deployment. Chọn mật khẩu riêng và giữ bên ngoài archive.
+Snapshot mã hóa chứa hai commit, tarball đã khóa, hai bộ database, kho tệp và cấu hình. Tạo backup tạm dừng writer rồi mở lại deployment. Giữ mật khẩu riêng ngoài archive:
 
 ```powershell
 $env:SIROCCO_BACKUP_PASSPHRASE = [System.Net.NetworkCredential]::new('', (Read-Host 'Mật khẩu backup ít nhất 16 ký tự' -AsSecureString)).Password
-pnpm backup:pair:create --core-directory ../sirocco-core-repo --core-project sirocco-core-demo --app-project schoolops-connected-demo --output .local/backups/demo-pair.sirocco
+pnpm backup:pair:create --core-directory $coreDirectory --core-project sirocco-core-demo --app-project schoolops-connected-demo --output .local/backups/demo-pair.sirocco
 ```
 
-Để phục hồi, dừng hai project nguồn cho trống cổng, giữ volume của chúng, rồi chạy lệnh bên dưới. Lệnh tạo checkout và project/volume mới, khôi phục issuer cũ, kiểm fingerprint database và checksum tệp trước khi mở lại writer.
+Dừng SchoolOps rồi Core nguồn để nhường cổng, giữ volume/cấu hình. Đích dưới phải chưa tồn tại. Restore tạo checkout/project/volume mới, giữ issuer cũ, kiểm fingerprint database/checksum tệp trước mở writer:
 
 ```powershell
 pnpm backup:pair:restore --input .local/backups/demo-pair.sirocco --target D:/SchoolOps-Recovery/demo-pair --core-project sirocco-core-restored --app-project schoolops-restored
 ```
 
-Để diễn tập trong môi trường thử riêng, đặt `SIROCCO_CORE_DIRECTORY` tới checkout Core và chạy `pnpm demo:verify:recovery`. Lệnh kiểm thêm khởi tạo workflow sau khi engine ngừng, quyền hồ sơ G03, tải đúng byte tệp, tiếp tục hồ sơ G01 trong bản phục hồi và mở lại cặp nguồn.
+Muốn mở nguồn, dừng đúng project phục hồi rồi mở Core nguồn trước SchoolOps nguồn. Không xóa volume để nhường cổng. Bộ `demo:verify:recovery` diễn tập và mở lại nguồn trong `finally`, giữ project/volume phục hồi để kiểm tiếp.

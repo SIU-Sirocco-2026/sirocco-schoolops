@@ -4,6 +4,7 @@
 | --- | --- |
 | `main` | Nhánh đích sau kiểm thử và review; không cập nhật tự động từ develop |
 | `develop` | Bản tích hợp hiện tại để kiểm thử và chuẩn bị bàn giao |
+| `work/two-repo-docs` | Ứng viên hai repo, nối tiếp các PR tách Core, CI connected và ranh giới nghiệp vụ; chưa merge vào develop/main |
 | `feat/<topic>` | Tính năng đang làm, ví dụ `feat/environment-connectors` |
 | `fix/<topic>` | Sửa lỗi cụ thể, ví dụ `fix/evidence-access` |
 | `docs/<topic>` | Thay đổi tài liệu độc lập |
@@ -11,6 +12,8 @@
 Tên nhánh dùng tiếng Anh, chữ thường và dấu gạch nối. Commit vẫn theo quy ước tiếng Việt trong [CONTRIBUTING](../CONTRIBUTING.md). Nhánh công việc chỉ giữ khi còn việc/PR độc lập; sau khi tích hợp và giữ được lịch sử thì xóa nhánh dư.
 
 ## Đợt thu gọn hiện tại
+
+Đợt tách hai repo mới nằm trên chuỗi PR #51 → #52 → #53 và nhánh tài liệu `work/two-repo-docs`. Repo Core có lịch sử/lockfile riêng; manifest SchoolOps pin source Core. Giữ các nhánh phụ thuộc trong lúc review; CI xanh không thay approval của đồng đội. Phần bên dưới ghi đợt tích hợp trước đó.
 
 `review/ung-vien-tich-hop` được đổi thành `develop`. GitHub đóng PR #49 khi đổi tên nhánh nguồn; PR #50 thay thế để review bản tích hợp vào main. Chuỗi PR phụ thuộc cũ được đóng vì đã nằm trong bản tích hợp, không được trình bày là đã có đồng đội approve. Các commit của chúng vẫn truy được qua develop và các PR đã đóng.
 
