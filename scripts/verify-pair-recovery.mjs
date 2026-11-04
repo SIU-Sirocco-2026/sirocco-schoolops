@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: Apache-2.0
+// See LICENSE and NOTICE in the repository root.
+import assert from "node:assert/strict";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { randomBytes, randomUUID, createHash } from "node:crypto";
+import {
+  backupPair,
+  restorePair,
+  startPair,
+  waitReady,
+} from "./backup-pair.mjs";
+import {
+  compose,
+  root,
+  privateDirectory,
+  runningServices,
+  ensureDocker,
+} from "./ops-lib.mjs";
+import { local, readLocalEnv } from "./local-config.mjs";
+import { client, recorder, png, base } from "./test-client.mjs";
+
+const env = readLocalEnv(),
+  core = env.SIROCCO_CORE_PROJECT,
+  app = env.COMPOSE_PROJECT_NAME;
+assert.match(core || "", /^[a-z][a-z0-9-]{2,50}$/);
+assert.match(app || "", /^[a-z][a-z0-9-]{2,50}$/);
+assert.notEqual(core, app);
+const coreOrigin = env.SIROCCO_CORE_ORIGIN || "http://localhost:18089";
+assert.match(coreOrigin, /^http:\/\/localhost:[0-9]+$/);
+ensureDocker();
+privateDirectory(join(root, ".local"));
+const stamp = randomUUID().replaceAll("-", "").slice(0, 12);
+const snapshot = join(root, `.local/backups/pair-${stamp}.sirocco`);
+const target = join(root, `.local/recovered-${stamp}`);
+const restoreCore = `core-recovery-${stamp}`,
+  restoreApp = `schoolops-recovery-${stamp}`;
+// Keep the random rehearsal key outside the archive, in a private local file.
+// An operator can inspect the preserved recovery targets after a failed run.
+const password = randomBytes(32).toString("hex");
+await writeFile(join(root, `.local/pair-recovery-${stamp}.key`), password, {
+  mode: 0o600,
+  flag: "wx",
+});
+const c = await client(),
+  { check } = await recorder("pair-recovery-integration");
+const sourceServices = {
+  core: runningServices({ project: core }),
+  app: runningServices({ project: app }),
+};
+const urls = { core: coreOrigin, app: local.webOrigin };
+let row, file, safety, snapshotManifest, restored;
+await check(
+  "a stopped Core engine leaves an idempotent SchoolOps command pending and resumes it once after recovery",
+  async () => {
+    await c.login("reporter");
+    const key = randomUUID();
+    const payload = {
+      title: `Diễn tập Core tạm ngừng ${stamp}`,
+      roomId: "A101",
+      assetId: "A101-PROJECTOR",
+      description:
+        "Dữ liệu giả lập dùng để kiểm phục hồi engine và outbox, không phải phản hồi người dùng thật.",
+    };
+    try {
+      compose(["stop", "-t", "30", "flowable"], { project: core });
+      const first = await c.call(
+        "reporter",
+        "/g01/cases",
+        payload,
+        [201, 202],
+        { "Idempotency-Key": key },
+      );
+      row = first.item;
+      assert.equal(row.syncStatus, "pending");
+      const again = await c.call(
+        "reporter",
+        "/g01/cases",
+        payload,
+        [200, 202],
+        { "Idempotency-Key": key },
+      );
+      assert.equal(again.item.id, row.id);
+    } finally {
+      compose(["start", "flowable"], { project: core });
+    }
+    await waitReady(coreOrigin);
+    row = await c.ready(row.id);
+    const replay = await c.call("reporter", "/g01/cases", payload, 200, {
+      "Idempotency-Key": key,
+    });
+    assert.equal(replay.item.id, row.id);
+    assert.equal(replay.item.processId, row.processId);
+    assert.ok(row.processId && row.taskId);
+  },
+);
+await check(
+  "prepare in-flight G01 evidence and a restricted G03 case for an encrypted, quiesced pair snapshot",
+  async () => {
+    row = await c.repair(row);
+    file = await c.upload(row, "technician", png, `phuc-hoi-${stamp}.png`);
+    safety = (
+      await c.call(
+        "safety_reporter",
+        "/g03/cases",
+        {
+          title: `Hồ sơ hạn chế phục hồi ${stamp}`,
+          roomId: "A101",
+          assetId: null,
+          description:
+            "Tình huống giả lập trung tính kiểm ACL sau phục hồi; không có thông tin cá nhân thật.",
+        },
+        [201, 202],
+        { "Idempotency-Key": randomUUID() },
+      )
+    ).item;
+    safety = await c.ready(safety.id, "safety_reporter", "g03");
+    await c.call("reporter", `/g03/cases/${safety.id}`, undefined, 404);
+    snapshotManifest = await backupPair(snapshot, core, app, password);
+    assert.equal(snapshotManifest.sourceDirty, false);
+    assert.ok(snapshotManifest.databases.core.flowable);
+    assert.ok(snapshotManifest.databases.app.schoolops.cases.rows > 0);
+    assert.ok(snapshotManifest.files.length > 0);
+  },
+);
+
+let sourcePaused = false;
+try {
+  await check(
+    "restore into fresh projects from the encrypted archive and its bundled source with exact database and object fingerprints",
+    async () => {
+      sourcePaused = true;
+      compose(["stop", "-t", "30", ...sourceServices.app], { project: app });
+      compose(["stop", "-t", "30", ...sourceServices.core], { project: core });
+      restored = await restorePair(
+        snapshot,
+        target,
+        restoreCore,
+        restoreApp,
+        password,
+      );
+      assert.equal(restored.report.source, snapshotManifest.source);
+      assert.equal(restored.report.databaseFingerprintsMatch, true);
+      assert.equal(restored.report.fileChecksumsMatch, true);
+      assert.equal(restored.report.applicationReady, true);
+    },
+  );
+  await check(
+    "restored identity, task/version references, clean file bytes and restricted ACL remain valid; the in-flight G01 completes",
+    async () => {
+      // Fresh tokens must come from the restored Identity, not its stopped source.
+      for (const username of Object.keys(c.tokens)) delete c.tokens[username];
+      let recovered = (await c.call("technician", `/g01/cases/${row.id}`)).item;
+      for (const key of [
+        "taskId",
+        "processId",
+        "definitionId",
+        "packRevisionId",
+        "packageVersion",
+      ])
+        assert.equal(recovered[key], row[key], `Restored ${key} changed`);
+      const files = (
+        await c.call("technician", `/g01/cases/${row.id}/evidence`)
+      ).items;
+      assert.equal(
+        files.find((item) => item.id === file.id)?.scanStatus,
+        "clean",
+      );
+      const download = await fetch(
+        `${base}/g01/cases/${row.id}/evidence/${file.id}/download`,
+        {
+          headers: { Authorization: `Bearer ${c.tokens.technician}` },
+          redirect: "manual",
+          signal: AbortSignal.timeout(15000),
+        },
+      );
+      assert.equal(download.status, 200);
+      const bytes = Buffer.from(await download.arrayBuffer());
+      assert.deepEqual(bytes, png);
+      assert.equal(
+        createHash("sha256").update(bytes).digest("hex"),
+        file.checksum,
+      );
+      await c.call("safety_reporter", `/g03/cases/${safety.id}`);
+      await c.call("reporter", `/g03/cases/${safety.id}`, undefined, 404);
+      recovered = await c.act(recovered, "technician", "submit", {
+        measures: "Tiếp tục đúng task sau phục hồi cặp Core và SchoolOps.",
+        result: "Đã tải và đối chiếu byte bằng chứng trong bản phục hồi.",
+      });
+      recovered = await c.act(recovered, "approver", "approve");
+      assert.equal(recovered.status, "closed");
+      const report = JSON.parse(
+        await readFile(join(target, ".local/pair-restore-report.json"), "utf8"),
+      );
+      Object.assign(report, {
+        inFlightCaseCompleted: true,
+        fileDownloadChecksumMatch: true,
+        restrictedAclPreserved: true,
+        caseId: row.id,
+        safetyCaseId: safety.id,
+      });
+      await writeFile(
+        join(root, "test-results/pair-restore-report.json"),
+        JSON.stringify(report, null, 2),
+      );
+    },
+  );
+} finally {
+  // Preserve recovery volumes and workspace for inspection; release only ports.
+  for (const project of [restoreApp, restoreCore]) {
+    const services = runningServices({
+      project,
+      cwd: restored?.target || root,
+    });
+    if (services.length)
+      compose(["stop", "-t", "30", ...services], {
+        project,
+        cwd: restored?.target || root,
+      });
+  }
+  if (sourcePaused) await startPair(core, app, sourceServices, urls);
+}
+await check(
+  "source pair resumes unchanged and still owns its original in-flight case",
+  async () => {
+    for (const username of Object.keys(c.tokens)) delete c.tokens[username];
+    const original = (await c.call("technician", `/g01/cases/${row.id}`)).item;
+    assert.equal(original.taskId, row.taskId);
+    assert.equal(original.status, row.status);
+    assert.notEqual(original.status, "closed");
+  },
+);
+console.log(
+  "Recovery rehearsal complete; encrypted snapshot, key and stopped recovery projects remain private and local.",
+);

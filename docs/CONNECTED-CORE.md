@@ -66,4 +66,38 @@ Tệp của connector có prefix `connector/schoolops/`. Core chỉ đưa nội 
 
 Bộ E2E chạy trên gateway ứng dụng kiểm thêm hai nhánh trả lại G01, dữ liệu PM2.5, truy nguồn, ACL G03, thông báo và tệp. Giữ commit, trạng thái source, report và runtime cùng phiên bản khi đóng gói bản dự thi.
 
-Backup SchoolOps một project chưa chứa database Identity/Workflow và object volume của Core độc lập. Cần bản sao nhất quán của cả hai project và phép thử phục hồi cặp trước khi dùng cách triển khai này làm bản nộp.
+## Backup và phục hồi cặp
+
+`backup:create` của bản standalone từ chối SchoolOps đang kết nối Core. Dùng snapshot cặp để giữ database nghiệp vụ, Identity, workflow và byte bằng chứng nhất quán. Công cụ hiện hỗ trợ hai project local dựng từ cùng checkout/cấu hình sinh ban đầu, cùng commit sạch; Core kết nối một SchoolOps tin cậy.
+
+```powershell
+$env:SIROCCO_BACKUP_PASSPHRASE = [System.Net.NetworkCredential]::new('', (Read-Host 'Mật khẩu backup ít nhất 16 ký tự' -AsSecureString)).Password
+pnpm backup:pair:create --core-project sirocco-core-demo --app-project schoolops-connected-demo --output .local/backups/demo-pair.sirocco
+```
+
+Giữ mật khẩu ở nơi khác với archive. Snapshot mã hóa AES-256-GCM, chứa sáu database dump của hai project, volume object storage, cấu hình/credential và Git bundle của source. Các database không dùng trong project ứng dụng vẫn được sao lưu để không bỏ sót dữ liệu của bản cài. Công cụ tạm dừng writer SchoolOps rồi Core, lấy fingerprint và dump, sau đó khởi động lại Core trước SchoolOps. Có downtime trong lúc snapshot; không dùng lệnh này trên Core đang phục vụ thêm ứng dụng ngoài cặp được hỗ trợ.
+
+Phục hồi giữ các cổng và issuer Identity cũ. Dừng cặp nguồn để giải phóng cổng trước khi chạy, giữ nguyên volume của nó:
+
+```powershell
+docker compose -p schoolops-connected-demo stop
+docker compose -p sirocco-core-demo stop
+pnpm backup:pair:restore --input .local/backups/demo-pair.sirocco --target D:/SchoolOps-Recovery/demo-pair --core-project sirocco-core-restored --app-project schoolops-restored
+```
+
+Thư mục và cả hai project đích phải mới, chưa có container/volume/network. Lệnh phục hồi tự tạo checkout từ Git bundle trong archive, không phụ thuộc object store Git của checkout nguồn. Nó đối chiếu fingerprint của cả hai bộ database và checksum của mọi file trong object volume trước khi mở writer, rồi khởi động hai deployment. Network connector mới được tạo riêng để không trỏ nhầm vào Core nguồn. Source container/volume được giữ nguyên. Không cần chạy `demo:init` hoặc `demo:users` trên dữ liệu vừa phục hồi.
+
+Report nằm trong `.local/pair-restore-report.json` của checkout đích. Báo cáo ready và fingerprint chưa chứng minh mọi luồng đã dùng được; cần kiểm tiếp hồ sơ đang dở, tải tệp và quyền nghiệp vụ.
+
+### Diễn tập tự động trong môi trường thử riêng
+
+```powershell
+$env:SIROCCO_CORE_PROJECT = 'sirocco-core-demo'
+$env:SIROCCO_CORE_ORIGIN = 'http://localhost:18089'
+$env:COMPOSE_PROJECT_NAME = 'schoolops-connected-demo'
+$env:SIROCCO_WEB_PORT = '18090'
+$env:SIROCCO_AUTH_PORT = '18181'
+pnpm demo:verify:recovery
+```
+
+Diễn tập dừng engine Core để kiểm outbox/idempotency, chuẩn bị G01 có tệp sạch và G03 hạn chế, backup cặp rồi dừng cặp nguồn. Bản phục hồi dùng hai project/volume mới; kiểm lại token Identity, ID task/process/phiên bản, byte/checksum tệp, quyền G03 và hoàn tất G01 đang dở. Cuối cùng dừng bản phục hồi và mở lại cặp nguồn, kiểm hồ sơ nguồn vẫn ở bước ban đầu. Bộ kiểm ghi `test-results/pair-recovery-integration.json` và `pair-restore-report.json`. Snapshot, mật khẩu ngẫu nhiên, checkout và volume phục hồi được giữ private/local để chẩn đoán; không thêm chúng vào bản phát hành.
