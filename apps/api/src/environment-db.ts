@@ -26,4 +26,24 @@ export async function environmentMigration(db: pg.PoolClient) {
   INSERT INTO schema_migrations(version) VALUES(6);
  `);
   }
+  if (
+    !(await db.query("SELECT 1 FROM schema_migrations WHERE version=10"))
+      .rowCount
+  ) {
+    await db.query(`
+      ALTER TABLE environment_observations
+        ALTER COLUMN raw DROP NOT NULL,
+        ADD COLUMN raw_archive_key text,
+        ADD COLUMN raw_archived_at timestamptz,
+        ADD COLUMN archive_retry_at timestamptz,
+        ADD CONSTRAINT environment_observation_payload_location CHECK (
+          (raw IS NOT NULL AND raw_archive_key IS NULL AND raw_archived_at IS NULL)
+          OR (raw IS NULL AND raw_archive_key IS NOT NULL AND raw_archived_at IS NOT NULL)
+        );
+      CREATE INDEX environment_observation_archive_due
+        ON environment_observations(received_at, id)
+        WHERE raw_archive_key IS NULL AND quality IN ('valid', 'late');
+      INSERT INTO schema_migrations(version) VALUES(10);
+    `);
+  }
 }

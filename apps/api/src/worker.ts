@@ -7,6 +7,7 @@ import { ClamScanner } from "./scanner.js";
 import { scanNextFoundationFile } from "./foundation-files.js";
 import { executeCommand } from "./outbox.js";
 import { scanNextEvidence } from "./evidence.js";
+import { archiveNextObservation, environmentArchiveAge } from "./environment-archive.js";
 import {
   CoreConnection,
   RemoteObjectStore,
@@ -39,6 +40,7 @@ process.on("SIGINT", () => {
   stopping = true;
 });
 await migrate();
+const archiveAgeHours = environmentArchiveAge();
 console.log("Workflow and evidence worker started");
 // Separate lanes: scanner outage must not block workflow reconciliation or heartbeats.
 async function lane(job: () => Promise<unknown>, interval: number) {
@@ -53,6 +55,7 @@ async function lane(job: () => Promise<unknown>, interval: number) {
 }
 await Promise.all([
   lane(() => executeCommand(pool, workflow), 1000),
+  lane(() => archiveNextObservation(pool, store, scanner, archiveAgeHours), 5000),
   lane(async () => {
     await store.ready();
     await scanNextEvidence(pool, store, scanner);

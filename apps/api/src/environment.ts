@@ -10,6 +10,8 @@ import { activePack, canonical, type BusinessPack } from "./packs.js";
 import { createCaseRecord } from "./case-create.js";
 import { executeCommand } from "./outbox.js";
 import { HttpError } from "./errors.js";
+import { hydrateObservationPayloads } from "./environment-archive.js";
+import type { EvidenceStore } from "./storage.js";
 export type EnvironmentRule = NonNullable<BusinessPack["manifest"]["rule"]>;
 const input = z
   .object({
@@ -90,7 +92,11 @@ const view = (r: Record<string, any>) => ({
   gapDetected: r.gap_detected,
   suppressed: r.suppressed,
 });
-export function environmentRouter(pool: pg.Pool, workflow: Flowable) {
+export function environmentRouter(
+  pool: pg.Pool,
+  workflow: Flowable,
+  store?: EvidenceStore,
+) {
   const router = Router();
   router.post("/sources/:id/observations", async (req, res) => {
     const user = res.locals.principal as Principal;
@@ -136,15 +142,13 @@ export function environmentRouter(pool: pg.Pool, workflow: Flowable) {
         );
         await db.query("COMMIT");
         if (outcome === "conflict")
-          return res
-            .status(409)
-            .json({
-              error: {
-                code: "EVENT_ID_CONFLICT",
-                message: "Event ID đã dùng với nội dung khác.",
-              },
-            });
-        return res.json({ item: view(old), duplicate: true });
+          return res.status(409).json({
+            error: {
+              code: "EVENT_ID_CONFLICT",
+              message: "Event ID đã dùng với nội dung khác.",
+            },
+          });
+        return res.json({ item: view({ ...old, raw }), duplicate: true });
       }
       const revision = await activePack(db, "g02");
       let rule = revision.bundle.manifest.rule!;
@@ -368,7 +372,9 @@ export function environmentRouter(pool: pg.Pool, workflow: Flowable) {
       "SELECT * FROM environment_observations WHERE source_id=$1 ORDER BY received_at DESC,id DESC LIMIT 200",
       [req.params.id],
     );
-    res.json({ items: r.rows.map(view) });
+    res.json({
+      items: (await hydrateObservationPayloads(r.rows, store)).map(view),
+    });
   });
   router.get("/episodes", async (_req, res) => {
     const r = await pool.query(
@@ -418,7 +424,9 @@ export function environmentRouter(pool: pg.Pool, workflow: Flowable) {
         packVersion: e.pack_version,
         packChecksum: e.checksum,
       },
-      observations: readings.map(view),
+      observations: (await hydrateObservationPayloads(readings, store)).map(
+        view,
+      ),
       attempts,
     });
   });

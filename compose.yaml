@@ -152,6 +152,7 @@ services:
     build: *api-build
     command: [node, apps/api/dist/worker.js]
     environment:
+      SIROCCO_G02_ARCHIVE_AFTER_HOURS: ${SIROCCO_G02_ARCHIVE_AFTER_HOURS:-720}
       DATABASE_URL: postgresql://schoolops:${APP_DB_PASSWORD}@postgres:5432/schoolops
       FLOWABLE_URL: http://flowable:8080/flowable-rest/service
       FLOWABLE_USER: rest-admin

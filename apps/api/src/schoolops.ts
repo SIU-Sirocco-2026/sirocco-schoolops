@@ -23,7 +23,7 @@ export function createSchoolOpsApp(options: SchoolOpsOptions) {
   const business = express.Router();
   business.use("/packs", packsRouter(pool, workflow));
   business.use("/g03", safetyRouter(pool));
-  business.use("/g02", environmentRouter(pool, workflow));
+  business.use("/g02", environmentRouter(pool, workflow, store));
   for (const packId of ["g02", "g03"] as const) {
     business.use(
       `/${packId}`,
