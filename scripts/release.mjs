@@ -7,6 +7,7 @@ import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { root, run, sourceRevision } from "./ops-lib.mjs";
 import { sha256 } from "./backup-crypto.mjs";
+import { readCoreArtifact } from "./core-artifact.mjs";
 import {
   integrationCounts,
   assertIntegration,
@@ -123,6 +124,12 @@ const sourceName = `sirocco-schoolops-${pkg.version}-source.tar.gz`;
 const archive = gzipSync(tar, { level: 9 });
 assert.equal(hash(archive), hash(gzipSync(tar, { level: 9 })));
 await writeFile(join(output, sourceName), archive);
+const coreArtifact = await readCoreArtifact(root);
+if (coreArtifact)
+  await writeFile(
+    join(output, basename(coreArtifact.path)),
+    coreArtifact.bytes,
+  );
 const members = run("tar", ["-tzf", join(output, sourceName)])
   .trim()
   .split(/\r?\n/);
@@ -180,6 +187,7 @@ const manifest = {
   sourceCommitTime: run("git", ["show", "-s", "--format=%cI", source]).trim(),
   license: pkg.license,
   releaseType: "candidate",
+  deploymentMode: "standalone",
   userAcceptance: "pending",
   toolchain: {
     node: process.version,

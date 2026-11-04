@@ -5,6 +5,7 @@
 | `main` | Nhánh đích sau kiểm thử và review; không cập nhật tự động từ develop |
 | `develop` | Bản tích hợp hiện tại để kiểm thử và chuẩn bị bàn giao |
 | `work/two-repo-docs` | Ứng viên hai repo, nối tiếp các PR tách Core, CI connected và ranh giới nghiệp vụ; chưa merge vào develop/main |
+| `work/release-candidate` | SchoolOps 0.2.0-rc.1, pin Core 03d17c4 và đóng gói/cài mới hai repo; nhánh bàn giao đang kiểm |
 | `feat/<topic>` | Tính năng đang làm, ví dụ `feat/environment-connectors` |
 | `fix/<topic>` | Sửa lỗi cụ thể, ví dụ `fix/evidence-access` |
 | `docs/<topic>` | Thay đổi tài liệu độc lập |

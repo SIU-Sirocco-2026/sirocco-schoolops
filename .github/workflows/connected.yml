@@ -38,11 +38,15 @@ jobs:
           SIROCCO_AUTH_PORT: "18185"
           SIROCCO_APP_WEB_PORT: "18096"
         run: |
-          pnpm install --frozen-lockfile
+          pnpm --ignore-workspace install --frozen-lockfile
           pnpm demo:init
           pnpm demo:core:link:init
           pnpm demo:up
           pnpm demo:verify
+      - name: Audit Core dependencies with the same release tooling
+        run: |
+          pnpm security:audit --project .local/core-checkout
+          pnpm legal:audit --project .local/core-checkout
       - name: Connect SchoolOps to the independent Core
         run: |
           pnpm demo:connect:init .local/core-checkout
@@ -55,13 +59,20 @@ jobs:
       - run: pnpm test:e2e
       - run: pnpm demo:verify:modules --isolated-demo
       - run: pnpm demo:verify:recovery --with-g02-history
+      - run: pnpm release:prepare:pair
+      - run: pnpm release:verify:pair --isolated-demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connected-two-repo-release-candidate
+          path: test-results/release-pair/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: connected-core-test-results
           path: |
             test-results/
-            .local/core-checkout/test-results/core-only-integration.json
+            .local/core-checkout/test-results/
           include-hidden-files: true
       - name: Service diagnostics
         if: failure()

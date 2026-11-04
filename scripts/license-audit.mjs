@@ -3,7 +3,12 @@
 import { readFile, readdir, writeFile, mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
-import { root, run } from "./ops-lib.mjs";
+import { root as toolRoot, run } from "./ops-lib.mjs";
+const projectFlag = process.argv.indexOf("--project");
+if (projectFlag >= 0 && !process.argv[projectFlag + 1])
+  throw new Error("--project requires a checkout directory");
+const root =
+  projectFlag < 0 ? toolRoot : resolve(toolRoot, process.argv[projectFlag + 1]);
 const allowed = new Set([
   "Apache-2.0",
   "MIT",
@@ -15,12 +20,17 @@ const allowed = new Set([
 ]);
 if (!process.env.npm_execpath) throw new Error("Run with pnpm legal:audit");
 const grouped = JSON.parse(
-  run(process.execPath, [
-    process.env.npm_execpath,
-    "licenses",
-    "list",
-    "--json",
-  ]),
+  run(
+    process.execPath,
+    [
+      process.env.npm_execpath,
+      ...(projectFlag < 0 ? [] : ["--ignore-workspace"]),
+      "licenses",
+      "list",
+      "--json",
+    ],
+    { cwd: root },
+  ),
 );
 const entries = Object.entries(grouped).flatMap(([license, items]) =>
   items.flatMap((item) => item.paths.map((path) => ({ license, item, path }))),
@@ -29,7 +39,7 @@ const parent = new Map(entries.map((e) => [e.item.name, e]));
 const components = [],
   notices = [];
 const pinnedNotices = JSON.parse(
-  await readFile(join(root, "third-party/license-sources.json"), "utf8"),
+  await readFile(join(toolRoot, "third-party/license-sources.json"), "utf8"),
 );
 for (const entry of entries) {
   const meta = JSON.parse(
@@ -60,7 +70,7 @@ for (const entry of entries) {
         : meta.repository?.url;
     if (entry.license !== pinned.license || repository !== pinned.repository)
       throw new Error(`Pinned notice metadata differs: ${meta.name}`);
-    const text = await readFile(join(root, pinned.file), "utf8");
+    const text = await readFile(join(toolRoot, pinned.file), "utf8");
     if (createHash("sha256").update(text).digest("hex") !== pinned.sha256)
       throw new Error(`Pinned notice checksum differs: ${meta.name}`);
     texts.push({ name: pinned.file, text });
@@ -119,16 +129,31 @@ for (const entry of entries) {
 components.sort((a, b) =>
   `${a.name}@${a.version}`.localeCompare(`${b.name}@${b.version}`, "en"),
 );
-const source = run("git", ["rev-parse", "HEAD"]).trim();
+const source = run("git", ["rev-parse", "HEAD"], { cwd: root }).trim();
 const testedPlatform = `${process.platform}/${process.arch}`;
-const out = resolve(root, process.argv[2] || "test-results/legal");
+const out = resolve(
+  root,
+  process.argv[2] && !process.argv[2].startsWith("--")
+    ? process.argv[2]
+    : "test-results/legal",
+);
 await mkdir(out, { recursive: true });
 const inventory = {
   schemaVersion: 1,
+  dependencyResolution: projectFlag < 0 ? "workspace" : "isolated",
   source,
+  sourceDirty: Boolean(
+    run("git", ["status", "--porcelain"], { cwd: root }).trim(),
+  ),
+  auditToolSourceSha: run("git", ["rev-parse", "HEAD"], {
+    cwd: toolRoot,
+  }).trim(),
+  auditToolSourceDirty: Boolean(
+    run("git", ["status", "--porcelain"], { cwd: toolRoot }).trim(),
+  ),
   testedPlatform,
   scope:
-    "Installed workspace dependencies, including dev/native tools for this platform. Base operating-system image packages are not included. No third-party binaries are redistributed in the SchoolOps source archive.",
+    "Installed dependencies of this project, including dev/native tools for this platform. Base operating-system image packages are not included. Source archives do not redistribute third-party images or binaries.",
   lockfileSha256: createHash("sha256")
     .update(await readFile(join(root, "pnpm-lock.yaml")))
     .digest("hex"),
@@ -146,7 +171,7 @@ const bom = {
   metadata: {
     component: {
       type: "application",
-      name: "sirocco-schoolops",
+      name: JSON.parse(await readFile(join(root, "package.json"), "utf8")).name,
       version: JSON.parse(await readFile(join(root, "package.json"), "utf8"))
         .version,
     },

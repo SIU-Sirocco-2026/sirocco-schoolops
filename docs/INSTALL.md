@@ -31,7 +31,7 @@ Repo hiện yêu cầu quyền đọc. Đăng nhập GitHub CLI, clone vào thư
 
 ```powershell
 gh auth status
-git clone --branch work/two-repo-docs --single-branch https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
+git clone --branch work/release-candidate --single-branch https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
 cd sirocco-schoolops
 git rev-parse HEAD
 node scripts/prepare-core-dependency.mjs
@@ -40,7 +40,7 @@ pnpm install --frozen-lockfile
 
 Script lấy bundle source và tarball từ release trong `infra/core-dependency.json`, kiểm SHA-256, checkout đúng commit Core vào `.local/core-checkout`, rồi đặt tarball vào `vendor/`. Lockfile kiểm integrity khi install. Đích checkout Core phải chưa tồn tại. Khi chạy lại, giữ checkout và dữ liệu đang dùng; muốn một bản khác hãy dùng clone SchoolOps mới hoặc truyền đường dẫn Core mới cho script. Checksum sai phải đối chiếu asset/manifest, không sửa hash để bỏ qua kiểm tra.
 
-Nếu được giao review theo SHA, checkout đúng SHA trước bước chuẩn bị dependency và không pull giữa lượt thử. Metadata package còn `0.1.0-rc.2`; ghi SHA SchoolOps và source Core trong manifest. `.local/`, `vendor/`, `.env` và cấu hình sinh ra không được commit.
+Nếu được giao review theo SHA, checkout đúng SHA trước bước chuẩn bị dependency và không pull giữa lượt thử. SchoolOps `0.2.0-rc.1` dùng thư viện Core `0.1.0-rc.2`; ghi cả hai SHA trong manifest. `.local/`, `vendor/`, `.env` và cấu hình sinh ra không được commit.
 
 ## Khởi động và đăng nhập
 
@@ -83,7 +83,7 @@ Các bộ kiểm liên repo/browser/phục hồi ở [CONNECTED-CORE](CONNECTED-
 
 Workflow Foundation và `release:prepare` cũ kiểm chế độ tích hợp. Bản phát hành hai repo phải có source, manifest, giấy phép và bằng chứng cả hai phía. Backup một stack cũ chưa đủ thay [backup cặp deployment](CONNECTED-CORE.md#backup-và-phục-hồi).
 
-Source archive cần `SOURCE-REVISION` và tarball khớp manifest trước install/build. Các bộ provenance, kiểm tích hợp và backup yêu cầu Git checkout. Với ứng viên hiện tại, dùng quy trình Git ở trên để kiểm đầy đủ; gói source bàn giao cuối cần kiểm riêng.
+Gói hai source archive có `SOURCE-REVISION`, tarball Core và hướng dẫn `START-HERE.md`. Kiểm checksum và làm đúng hướng dẫn trong bộ phát hành. Core/SchoolOps startup đọc metadata này khi không có `.git`; các bộ provenance và backup vẫn cần Git checkout đúng SHA. [Bộ kiểm phát hành](RELEASE-PAIR.md) cài hai archive vào workspace mới và hoàn thành G01 với bằng chứng trước khi đánh dấu bản cài đạt.
 
 ## Xử lý lỗi khi tự test
 

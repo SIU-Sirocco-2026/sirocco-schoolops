@@ -2,7 +2,7 @@
 
 Core và SchoolOps có source, lockfile, database và deployment riêng. SchoolOps dùng HTTP connector Core cho workflow, object storage và scanner; trình duyệt đăng nhập qua Identity Core. Gateway Core dùng alias `sirocco-foundation-api` để tránh trùng tên API trên mạng kết nối.
 
-Ứng viên pin Core `1ad117769defd1e6ad8022fc41483a1fa58588f3`. `infra/core-dependency.json` ghi source, release và hash hai asset. Repo Core là nơi phát triển source; release phụ thuộc trong repo SchoolOps phân phối bundle/tarball để CI chỉ cần quyền đọc SchoolOps. Cách phân phối hiện phục vụ hai repo Private.
+Ứng viên pin Core `03d17c470965265a31849b8582b1f4c9b68e115a`. `infra/core-dependency.json` ghi source, release và hash hai asset. Repo Core là nơi phát triển source; release phụ thuộc trong repo SchoolOps phân phối bundle/tarball để CI chỉ cần quyền đọc SchoolOps. Cách phân phối hiện phục vụ hai repo Private.
 
 ## Khởi động từ checkout SchoolOps mới
 
@@ -25,7 +25,7 @@ $env:COMPOSE_PROJECT_NAME = 'sirocco-core-demo'
 $env:SIROCCO_WEB_PORT = '18095'
 $env:SIROCCO_AUTH_PORT = '18185'
 $env:SIROCCO_APP_WEB_PORT = '18096'
-pnpm install --frozen-lockfile
+pnpm --ignore-workspace install --frozen-lockfile
 pnpm demo:init
 pnpm demo:core:link:init
 pnpm demo:up
@@ -53,6 +53,36 @@ Mở [SchoolOps](http://localhost:18096), đăng nhập qua Identity 18185. Tài
 SchoolOps chỉ chạy gateway/web/API/worker/PostgreSQL của mình. Identity, Flowable, SeaweedFS và ClamAV lấy từ Core. Khi mở lại cặp này, dùng `demo:up` ở Core rồi `demo:up:connected` ở SchoolOps; startup không có `--connected` dùng chế độ tích hợp cũ.
 
 ## Dependency và giới hạn
+
+### Lệnh tương đương trên Linux
+
+Trong checkout SchoolOps mới, với công cụ đã cài theo INSTALL, dùng Bash bên dưới. Nếu đã chuẩn bị Core một lần thì bỏ lệnh đầu tiên:
+
+```bash
+node scripts/prepare-core-dependency.mjs
+pnpm install --frozen-lockfile
+schoolops_dir="$PWD"
+core_dir="$schoolops_dir/.local/core-checkout"
+cd "$core_dir"
+export COMPOSE_PROJECT_NAME=sirocco-core-demo
+export SIROCCO_WEB_PORT=18095 SIROCCO_AUTH_PORT=18185 SIROCCO_APP_WEB_PORT=18096
+pnpm --ignore-workspace install --frozen-lockfile
+pnpm demo:init
+pnpm demo:core:link:init
+pnpm demo:up
+pnpm demo:verify
+cd "$schoolops_dir"
+export COMPOSE_PROJECT_NAME=schoolops-connected-demo
+unset SIROCCO_WEB_PORT SIROCCO_AUTH_PORT SIROCCO_APP_WEB_PORT
+pnpm demo:connect:init "$core_dir"
+pnpm demo:up:connected
+export SIROCCO_CORE_DIRECTORY="$core_dir"
+export SIROCCO_CORE_PROJECT=sirocco-core-demo
+export SIROCCO_CORE_ORIGIN=http://localhost:18095
+pnpm demo:verify:connection
+```
+
+### Phiên bản và quyền connector
 
 Gói build `@sirocco/core@0.1.0-rc.2` cung cấp thư viện cho SchoolOps, khóa bằng integrity trong lockfile. Tarball ứng viên có SHA-256 `c14cf7ba32e458da7e1f1d3490c5ca02df901476a409d27f1ee00b61ea1fc59f`. Core đóng gói Git sạch bằng image Linux cố định. Khi đổi Core, phát hành asset/manifest/lock mới và kiểm lại cặp phiên bản; không thay tarball dưới cùng manifest.
 

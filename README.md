@@ -4,12 +4,12 @@
 
 ## Tải đúng bản để thử
 
-Nhánh `work/two-repo-docs` là ứng viên kiến trúc hai repo. Core chạy độc lập và cung cấp Identity, workflow, kho đối tượng, scanner cùng API nền tảng. SchoolOps giữ giao diện, luật nghiệp vụ và database hồ sơ. Đọc [kiến trúc](docs/ARCHITECTURE.md) và [ranh giới ba gói](docs/BUSINESS-MODULES.md).
+Nhánh `work/release-candidate` là ứng viên SchoolOps `0.2.0-rc.1` với kiến trúc hai repo. Core chạy độc lập và cung cấp Identity, workflow, kho đối tượng, scanner cùng API nền tảng. SchoolOps giữ giao diện, luật nghiệp vụ và database hồ sơ. Đọc [kiến trúc](docs/ARCHITECTURE.md) và [ranh giới ba gói](docs/BUSINESS-MODULES.md).
 
 Đây là nhánh ứng viên, chưa phải release dự thi. Lấy đúng SHA khi được giao review và kiểm tra CI của chính commit đó. `main`, `develop` và tag `v0.1.0-rc.2` có thể còn dùng cách dựng tích hợp trước khi tách repo. Review độc lập và nghiệm thu người dùng thật còn chờ.
 
 ```powershell
-git clone --branch work/two-repo-docs --single-branch https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
+git clone --branch work/release-candidate --single-branch https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
 cd sirocco-schoolops
 git rev-parse HEAD
 node scripts/prepare-core-dependency.mjs
@@ -25,7 +25,7 @@ Ghi lại `git rev-parse HEAD` trước khi thử. Nếu reviewer được giao 
 
 Đăng nhập thử bằng `reporter`, `coordinator`, `technician`, `approver` theo [hướng dẫn vai trò](docs/USER-GUIDE.md). Mỗi bản cài riêng có database riêng; để cùng bàn giao một hồ sơ giữa các thành viên, dùng [một môi trường chung](docs/SHARED-EVALUATION.md).
 
-[Bản thử v0.1.0-rc.2](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.1.0-rc.2) được giữ nguyên để tái lập lịch sử. Clone đúng tag và dùng tài liệu đi kèm tag đó. Metadata package của ứng viên hiện vẫn là 0.1.0-rc.2; cần đối chiếu `sourceRevision` cùng manifest Core, không chỉ dựa vào version hoặc tên artifact CI.
+[Bản thử v0.1.0-rc.2](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.1.0-rc.2) được giữ nguyên để tái lập lịch sử. Ứng viên mới dùng SchoolOps `0.2.0-rc.1` và thư viện Core `0.1.0-rc.2`; hai phía có phiên bản/source riêng. Đối chiếu `sourceRevision` cùng manifest. [Quy trình đóng gói hai repo](docs/RELEASE-PAIR.md) tạo source, SBOM/notices và kiểm cài từ archive trước bàn giao.
 
 ## Bài toán và người sử dụng
 

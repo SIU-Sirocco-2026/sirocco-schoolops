@@ -3,13 +3,24 @@
 import { spawnSync } from "node:child_process";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
-import { root, sourceRevision, run } from "./ops-lib.mjs";
+import { join, resolve } from "node:path";
+import { root as toolRoot, run } from "./ops-lib.mjs";
+const projectFlag = process.argv.indexOf("--project");
+if (projectFlag >= 0 && !process.argv[projectFlag + 1])
+  throw new Error("--project requires a checkout directory");
+const root =
+  projectFlag < 0 ? toolRoot : resolve(toolRoot, process.argv[projectFlag + 1]);
 
 if (!process.env.npm_execpath) throw new Error("Run with pnpm security:audit.");
 const result = spawnSync(
   process.execPath,
-  [process.env.npm_execpath, "audit", "--prod", "--json"],
+  [
+    process.env.npm_execpath,
+    ...(projectFlag < 0 ? [] : ["--ignore-workspace"]),
+    "audit",
+    "--prod",
+    "--json",
+  ],
   { cwd: root, encoding: "utf8", timeout: 120000, maxBuffer: 16 * 1024 * 1024 },
 );
 if (result.error) throw result.error;
@@ -36,8 +47,17 @@ await writeFile(
   join(root, "test-results/dependency-audit.json"),
   JSON.stringify(
     {
-      sourceSha: sourceRevision(),
-      sourceDirty: Boolean(run("git", ["status", "--porcelain"]).trim()),
+      sourceSha: run("git", ["rev-parse", "HEAD"], { cwd: root }).trim(),
+      dependencyResolution: projectFlag < 0 ? "workspace" : "isolated",
+      sourceDirty: Boolean(
+        run("git", ["status", "--porcelain"], { cwd: root }).trim(),
+      ),
+      auditToolSourceSha: run("git", ["rev-parse", "HEAD"], {
+        cwd: toolRoot,
+      }).trim(),
+      auditToolSourceDirty: Boolean(
+        run("git", ["status", "--porcelain"], { cwd: toolRoot }).trim(),
+      ),
       lockfileSha256: createHash("sha256")
         .update(await readFile(join(root, "pnpm-lock.yaml")))
         .digest("hex"),
