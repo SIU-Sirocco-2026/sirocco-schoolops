@@ -17,6 +17,7 @@ import {
   privateDirectory,
   runningServices,
   ensureDocker,
+  sourceRevision,
 } from "./ops-lib.mjs";
 import { local, readLocalEnv } from "./local-config.mjs";
 import { client, recorder, png, base } from "./test-client.mjs";
@@ -35,6 +36,17 @@ assert.ok(
 );
 const coreDirectory = resolve(env.SIROCCO_CORE_DIRECTORY);
 const coreOptions = { project: core, cwd: coreDirectory };
+const history = process.argv.includes("--with-g02-history")
+  ? JSON.parse(
+      await readFile(join(root, "test-results/g02-history-probe.json"), "utf8"),
+    )
+  : undefined;
+if (history)
+  assert.equal(
+    history.source,
+    sourceRevision(),
+    "Run demo:verify:g02-history on this source before recovery",
+  );
 ensureDocker();
 privateDirectory(join(root, ".local"));
 const stamp = randomUUID().replaceAll("-", "").slice(0, 12);
@@ -210,6 +222,18 @@ try {
       });
       recovered = await c.act(recovered, "approver", "approve");
       assert.equal(recovered.status, "closed");
+      if (history) {
+        const path = `/g02/episodes/${history.episodeId}/lineage`;
+        const trace = await c.call("environment", path);
+        const record = trace.observations.find(
+          (item) => item.id === history.observationId,
+        );
+        assert.ok(record);
+        assert.deepEqual(record.raw, history.expectedRaw);
+        assert.deepEqual(record.normalized, history.expectedNormalized);
+        assert.equal(trace.episode.packChecksum, history.packChecksum);
+        await c.call("reporter", path, undefined, 403);
+      }
       const report = JSON.parse(
         await readFile(join(target, ".local/pair-restore-report.json"), "utf8"),
       );
@@ -217,6 +241,7 @@ try {
         inFlightCaseCompleted: true,
         fileDownloadChecksumMatch: true,
         restrictedAclPreserved: true,
+        ...(history ? { archivedG02LineagePreserved: true } : {}),
         caseId: row.id,
         safetyCaseId: safety.id,
       });

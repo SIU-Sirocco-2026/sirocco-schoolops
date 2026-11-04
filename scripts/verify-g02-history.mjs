@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
 import assert from "node:assert/strict";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { client, recorder, sleep } from "./test-client.mjs";
-import { compose, ensureDocker } from "./ops-lib.mjs";
+import { compose, ensureDocker, root, sourceRevision } from "./ops-lib.mjs";
 import { replay } from "./replay-g02.mjs";
 
 assert.ok(
@@ -102,4 +104,19 @@ await check(
     assert.equal(conflict.error.code, "EVENT_ID_CONFLICT");
     assert.equal(read(event.id).raw, null);
   },
+);
+await writeFile(
+  join(root, "test-results/g02-history-probe.json"),
+  JSON.stringify(
+    {
+      source: sourceRevision(),
+      episodeId: run.episodes[0].id,
+      observationId: event.id,
+      expectedRaw: event.raw,
+      expectedNormalized: event.normalized,
+      packChecksum: before.episode.packChecksum,
+    },
+    null,
+    2,
+  ),
 );
