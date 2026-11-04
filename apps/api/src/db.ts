@@ -102,6 +102,28 @@ export async function migrate({ coreOnly = false } = {}) {
         INSERT INTO schema_migrations(version) VALUES(7);
       `);
     }
+    const foundationFiles = await client.query(
+      "SELECT 1 FROM schema_migrations WHERE version=9",
+    );
+    if (!foundationFiles.rowCount) {
+      await client.query(`
+        CREATE TABLE foundation_files (
+          id uuid PRIMARY KEY, task_id uuid NOT NULL REFERENCES foundation_runs(id),
+          uploaded_by uuid NOT NULL REFERENCES memberships(subject_id),
+          idempotency_key uuid NOT NULL, filename text NOT NULL, mime text NOT NULL,
+          size integer NOT NULL CHECK(size>0 AND size<=10485760), checksum text NOT NULL,
+          object_key text NOT NULL UNIQUE,
+          scan_status text NOT NULL DEFAULT 'pending' CHECK(scan_status IN ('pending','clean','rejected','error')),
+          scan_version text, attempts integer NOT NULL DEFAULT 0,
+          next_attempt_at timestamptz NOT NULL DEFAULT now(), created_at timestamptz NOT NULL DEFAULT now(),
+          UNIQUE(task_id,uploaded_by,idempotency_key)
+        );
+        CREATE INDEX foundation_scan_queue ON foundation_files(next_attempt_at,created_at)
+          WHERE scan_status IN ('pending','error');
+        CREATE TABLE IF NOT EXISTS worker_heartbeat (id text PRIMARY KEY, last_seen timestamptz NOT NULL DEFAULT now());
+        INSERT INTO schema_migrations(version) VALUES(9);
+      `);
+    }
     if (coreOnly) {
       await client.query("COMMIT");
       return;

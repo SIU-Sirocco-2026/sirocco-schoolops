@@ -1,6 +1,6 @@
 # Chạy thử Sirocco Core độc lập
 
-Chế độ Core khởi động Keycloak, APISIX, PostgreSQL, SeaweedFS, ClamAV và Flowable. API chỉ nạp luồng Foundation. SchoolOps web, worker nghiệp vụ và G01/G02/G03 được khởi động qua cấu hình SchoolOps thông thường.
+Chế độ Core khởi động Keycloak, APISIX, PostgreSQL, SeaweedFS, ClamAV, Flowable và worker quét tệp Foundation. API nạp luồng Foundation và API tệp theo quyền tác vụ. SchoolOps web và G01/G02/G03 được khởi động qua cấu hình SchoolOps thông thường.
 
 ## Chuẩn bị môi trường riêng
 
@@ -25,7 +25,11 @@ Gateway lắng nghe ở `http://localhost:18089`. Xem trạng thái tại `/api/
 
 Bộ kiểm thử xác nhận Gateway chỉ định tuyến API lõi và các đường nghiệp vụ SchoolOps không được đăng ký. Sau đó nó chạy một bản sao của [client HTTP](../examples/headless-client/README.md) bên ngoài checkout. Người báo tạo một tác vụ, gửi lại cùng khóa, thử đổi nội dung và thử hoàn tất sai quyền. Kỹ thuật viên được giao hoàn tất trên Flowable. Kết quả được ghi ở `test-results/core-only-integration.json`.
 
-Phạm vi client hiện tại là định danh, dữ liệu tác vụ và workflow. SeaweedFS và ClamAV chạy trong stack. Giao diện kiểm thử ghi/đọc bằng chứng qua Core và việc kết nối SchoolOps với Core cần phép kiểm riêng.
+Client bên ngoài checkout còn gửi tệp tới API Foundation, kiểm khóa gửi lặp, chờ ClamAV quét và đối chiếu checksum của byte tải về từ SeaweedFS. Tài khoản ngoài tác vụ bị chặn ở metadata, tải lên và tải xuống. Mẫu thử EICAR bị từ chối, cả trước và sau khi quét đều không tải xuống được.
+
+API tệp Foundation nằm trong [OpenAPI](openapi.yaml). Các lệnh của client gồm `attach <task-id> <key> <path>`, `file <task-id> <file-id>` và `file-digest <task-id> <file-id>`. Lệnh cuối trả kích thước và SHA-256 của nội dung tải về. Tệp mới chỉ được gắn vào tác vụ đang mở. Gửi lại cùng khóa và nội dung trả bản ghi đã có, kể cả sau khi tác vụ đóng.
+
+Foundation và SchoolOps dùng chung triển khai kiểm tra checksum, quét và đưa tệp sạch vào bucket clean. Việc kết nối ứng dụng SchoolOps với Core qua HTTP vẫn cần phép kiểm riêng.
 
 Xem hoặc dừng stack thử qua cùng cấu hình Compose:
 

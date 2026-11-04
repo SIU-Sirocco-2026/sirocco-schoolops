@@ -20,6 +20,7 @@ import type { EvidenceStore } from "./storage.js";
 import { packsRouter } from "./packs.js";
 import { safetyRouter } from "./safety.js";
 import { environmentRouter } from "./environment.js";
+import { foundationFilesRouter } from "./foundation-files.js";
 
 type Options = {
   coreOnly?: boolean;
@@ -160,6 +161,8 @@ export function createApp(options: Options) {
     next();
   });
   app.get("/api/me", (_req, res) => res.json({ user: res.locals.principal }));
+  if (options.store)
+    app.use("/api/foundation", foundationFilesRouter(options.pool, options.store));
   if (!options.coreOnly) mountSchoolOps(app, options);
   app.get("/api/foundation/tasks", async (_req, res) => {
     const user = res.locals.principal as Principal;

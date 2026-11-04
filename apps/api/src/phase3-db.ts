@@ -33,7 +33,7 @@ export async function phase3Migration(client: pg.PoolClient) {
       UNIQUE(case_id,uploaded_by,idempotency_key)
     );
     CREATE INDEX evidence_case ON evidence(case_id,created_at);
-    CREATE TABLE worker_heartbeat (id text PRIMARY KEY, last_seen timestamptz NOT NULL DEFAULT now());
+    CREATE TABLE IF NOT EXISTS worker_heartbeat (id text PRIMARY KEY, last_seen timestamptz NOT NULL DEFAULT now());
     INSERT INTO schema_migrations(version) VALUES(3);
   `);
     // Phase 2 stored intent in audit but had no durable command payload. Never guess one.

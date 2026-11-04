@@ -30,7 +30,7 @@ const coreOnly = process.argv.includes("--core-only");
 const files = coreOnly ? ["-f", "compose.yaml", "-f", "compose.core.yaml"] : [];
 if (coreOnly) {
   const project = readLocalEnv(root).COMPOSE_PROJECT_NAME;
-  if (!project || compose(["ps", "-a", "-q", "web", "worker"]).trim()) {
+  if (!project || compose(["ps", "-a", "-q", "web"]).trim()) {
     throw new Error("Dùng COMPOSE_PROJECT_NAME riêng cho Core, không trùng project SchoolOps.");
   }
 }
@@ -45,7 +45,7 @@ console.log(
     [
       ...files,
       "up", "-d", "--build", "--wait", "--wait-timeout", "360",
-      ...(coreOnly ? ["gateway", "clamav"] : []),
+      ...(coreOnly ? ["gateway", "worker"] : []),
     ],
     {
       env: {

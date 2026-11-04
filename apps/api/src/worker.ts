@@ -6,6 +6,7 @@ import { ObjectStore } from "./storage.js";
 import { ClamScanner } from "./scanner.js";
 import { scanNextEvidence } from "./evidence.js";
 import { executeCommand } from "./outbox.js";
+import { scanNextFoundationFile } from "./foundation-files.js";
 
 const workflow = new Flowable(
   process.env.FLOWABLE_URL!,
@@ -21,7 +22,8 @@ process.on("SIGTERM", () => {
 process.on("SIGINT", () => {
   stopping = true;
 });
-await migrate();
+const coreOnly = process.env.SIROCCO_RUNTIME_MODE === "core";
+await migrate({ coreOnly });
 console.log("Workflow and evidence worker started");
 // Separate lanes: scanner outage must not block workflow reconciliation or heartbeats.
 async function lane(job: () => Promise<unknown>, interval: number) {
@@ -35,15 +37,24 @@ async function lane(job: () => Promise<unknown>, interval: number) {
   }
 }
 await Promise.all([
-  lane(() => executeCommand(pool, workflow), 1000),
+  ...(coreOnly
+    ? []
+    : [
+        lane(() => executeCommand(pool, workflow), 1000),
+        lane(async () => {
+          await store.ready();
+          await scanNextEvidence(pool, store, scanner);
+        }, 1000),
+      ]),
   lane(async () => {
     await store.ready();
-    await scanNextEvidence(pool, store, scanner);
+    await scanNextFoundationFile(pool, store, scanner);
   }, 1000),
   lane(
     () =>
       pool.query(
-        "INSERT INTO worker_heartbeat(id) VALUES('phase3') ON CONFLICT(id) DO UPDATE SET last_seen=now()",
+        "INSERT INTO worker_heartbeat(id) VALUES($1) ON CONFLICT(id) DO UPDATE SET last_seen=now()",
+        [coreOnly ? "core-files" : "phase3"],
       ),
     3000,
   ),
