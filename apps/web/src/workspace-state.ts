@@ -18,18 +18,24 @@ export function parseLocation(search: string) {
   };
 }
 
-export function defaultView(roles: string[]): View {
+export function defaultView(
+  roles: string[],
+  enabledPacks: readonly string[] = ["g01", "g02", "g03"],
+): View {
   if (
+    enabledPacks.includes("g01") &&
     roles.some((role) =>
       ["reporter", "coordinator", "technician", "approver"].includes(role),
     )
   )
     return "g01";
   if (
+    enabledPacks.includes("g03") &&
     roles.some((role) => ["safety_reporter", "safety_officer"].includes(role))
   )
     return "safety";
-  if (roles.includes("environment_officer")) return "environment";
+  if (enabledPacks.includes("g02") && roles.includes("environment_officer"))
+    return "environment";
   if (roles.includes("admin")) return "packs";
   return "foundation";
 }

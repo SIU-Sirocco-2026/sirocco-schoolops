@@ -9,6 +9,7 @@ import type pg from "pg";
 import { createSchoolOpsApp as createApp } from "../src/schoolops.js";
 import type { Flowable } from "../src/workflow.js";
 import type { Role } from "../src/auth.js";
+import { enabledPacks, type PackId } from "../src/enabled-packs.js";
 const issuer = "https://test.invalid/realm",
   audience = "schoolops-api";
 const { privateKey, publicKey } = await generateKeyPair("RS256");
@@ -26,6 +27,7 @@ const ids = {
 const caseId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 async function fixture(
   overrides: Partial<{ status: string; revision: number }> = {},
+  packs?: readonly PackId[],
 ) {
   let actor = { id: ids.coordinator, role: "coordinator" as Role },
     writes = 0,
@@ -81,6 +83,7 @@ async function fixture(
     },
   } as unknown as Flowable;
   const app = createApp({
+    enabledPacks: packs,
     pool,
     workflow,
     issuer,
@@ -123,6 +126,41 @@ async function fixture(
     },
   };
 }
+test("disabled module blocks case reads, actions and files before business queries", async () => {
+  const f = await fixture({}, ["g02", "g03"]);
+  try {
+    for (const [path, body] of [
+      [`/cases/${caseId}`, undefined],
+      [`/cases/${caseId}/actions`, { action: "accept", revision: 1 }],
+      [`/cases/${caseId}/evidence`, undefined],
+    ] as const) {
+      const response = await f.call(ids.coordinator, "coordinator", path, body);
+      assert.equal(response.status, 404);
+      assert.equal((await response.json()).error.code, "PACK_DISABLED");
+    }
+    assert.equal(f.writes(), 0);
+    assert.equal(f.engineCalls(), 0);
+  } finally {
+    await f.close();
+  }
+  const enabled = await fixture();
+  try {
+    const response = await enabled.call(
+      ids.coordinator,
+      "coordinator",
+      `/cases/${caseId}`,
+    );
+    assert.equal(response.status, 200);
+  } finally {
+    await enabled.close();
+  }
+});
+
+test("deployment module configuration rejects typos and supports zero or selected modules", () => {
+  assert.deepEqual(enabledPacks("g03,g01,g03"), ["g01", "g03"]);
+  assert.deepEqual(enabledPacks(""), []);
+  assert.throws(() => enabledPacks("g01,g04"), /SIROCCO_ENABLED_PACKS/);
+});
 test("HTTP case detail and actions reject unrelated people in each otherwise valid role without engine or database mutation", async () => {
   const f = await fixture();
   try {

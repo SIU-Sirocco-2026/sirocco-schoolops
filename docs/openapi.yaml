@@ -8,6 +8,14 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /api/schoolops/config:
+    get:
+      summary: Read the deployed SchoolOps business modules
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Enabled pack IDs from the deployment configuration
   /api/core/connector/ready:
     get:
       security: [{ coreConnector: [] }]

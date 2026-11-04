@@ -89,12 +89,13 @@ function verifyRoutes(file, prefixes, { disabledCreate = false } = {}) {
     }
 }
 // Core owns its routes and OpenAPI. This check covers application-owned routes.
-verifyRoutes("apps/api/src/g01.ts", ["/api/g01", "/api/g03"]);
-verifyRoutes("apps/api/src/g01.ts", ["/api/g02"], { disabledCreate: true });
+verifyRoutes("apps/api/src/cases.ts", ["/api/g01", "/api/g03"]);
+verifyRoutes("apps/api/src/cases.ts", ["/api/g02"], { disabledCreate: true });
 verifyRoutes("apps/api/src/evidence.ts", ["/api/g01", "/api/g02", "/api/g03"]);
 verifyRoutes("apps/api/src/packs.ts", ["/api/packs"]);
 verifyRoutes("apps/api/src/environment.ts", ["/api/g02"]);
 verifyRoutes("apps/api/src/safety.ts", ["/api/g03"]);
+verifyRoutes("apps/api/src/schoolops.ts", ["/api"]);
 for (const [path, item] of Object.entries(spec.paths))
   for (const [method, operation] of Object.entries(item))
     if (["get", "post", "put", "patch", "delete"].includes(method)) {

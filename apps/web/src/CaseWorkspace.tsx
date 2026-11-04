@@ -135,7 +135,7 @@ const initial = {
   description: "",
 };
 
-export function G01({
+export function CaseWorkspace({
   request,
   prefix = "g01",
   initialCase = null,

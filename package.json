@@ -38,6 +38,7 @@
     "demo:users": "node scripts/sync-demo-users.mjs",
     "demo:replay:g02": "node scripts/replay-g02.mjs",
     "demo:verify:g02-history": "node scripts/verify-g02-history.mjs",
+    "demo:verify:modules": "node scripts/verify-module-switch.mjs",
     "demo:verify:phase5": "node scripts/verify-phase5.mjs",
     "demo:verify:phase6": "node scripts/verify-phase6.mjs",
     "backup:create": "node scripts/backup.mjs create",

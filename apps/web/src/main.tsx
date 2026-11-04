@@ -19,7 +19,7 @@ import {
 import { Safety } from "./Safety.js";
 import { Environment } from "./Environment.js";
 import { Packs } from "./Packs.js";
-import { G01 } from "./G01.js";
+import { CaseWorkspace } from "./CaseWorkspace.js";
 import { Home } from "./Home.js";
 import { authenticatedRequest } from "./http.js";
 import {
@@ -75,7 +75,19 @@ function App() {
     setMobileNavOpen(false);
   }, [location.view, location.caseId]);
   const [user, setUser] = useState<User | null>(null);
-  const mode = location.view ?? (user ? defaultView(user.roles) : "g01");
+  const [enabledPacks, setEnabledPacks] = useState<readonly string[]>([
+    "g01",
+    "g02",
+    "g03",
+  ]);
+  const mode =
+    location.view ?? (user ? defaultView(user.roles, enabledPacks) : "g01");
+  const selectedPack = (
+    { g01: "g01", environment: "g02", safety: "g03" } as Partial<
+      Record<View, string>
+    >
+  )[mode];
+  const disabledSpace = selectedPack && !enabledPacks.includes(selectedPack);
   const setMode = (view: View) => navigate(view);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [error, setError] = useState("");
@@ -90,17 +102,19 @@ function App() {
   const [refreshing, setRefreshing] = useState(false);
   useEffect(() => {
     if (user && !location.view)
-      navigate(defaultView(user.roles), location.caseId, true);
-  }, [user, location.view]);
+      navigate(defaultView(user.roles, enabledPacks), location.caseId, true);
+  }, [user, location.view, enabledPacks]);
   async function refresh() {
     setRefreshing(true);
     try {
-      const [me, list] = await Promise.all([
+      const [me, list, configuration] = await Promise.all([
         request<{ user: User }>("/api/me"),
         request<{ items: Task[] }>("/api/foundation/tasks"),
+        request<{ enabledPacks: string[] }>("/api/schoolops/config"),
       ]);
       setUser(me.user);
       setTasks(list.items);
+      setEnabledPacks(configuration.enabledPacks);
     } finally {
       setRefreshing(false);
     }
@@ -230,14 +244,16 @@ function App() {
             className={mobileNavOpen ? "mobile-open" : ""}
             aria-label="Điều hướng"
           >
-            <button
-              className={`nav-item ${mode === "g01" ? "active" : ""}`}
-              aria-current={mode === "g01" ? "page" : undefined}
-              onClick={() => setMode("g01")}
-            >
-              <IconTool size={19} aria-hidden="true" />
-              Sự cố cơ sở vật chất
-            </button>
+            {enabledPacks.includes("g01") && (
+              <button
+                className={`nav-item ${mode === "g01" ? "active" : ""}`}
+                aria-current={mode === "g01" ? "page" : undefined}
+                onClick={() => setMode("g01")}
+              >
+                <IconTool size={19} aria-hidden="true" />
+                Sự cố cơ sở vật chất
+              </button>
+            )}
             {user?.roles.includes("admin") && (
               <button
                 className={`nav-item ${mode === "packs" ? "active" : ""}`}
@@ -248,28 +264,30 @@ function App() {
                 Gói nghiệp vụ
               </button>
             )}
-            {user?.roles.includes("environment_officer") && (
-              <button
-                className={`nav-item ${mode === "environment" ? "active" : ""}`}
-                aria-current={mode === "environment" ? "page" : undefined}
-                onClick={() => setMode("environment")}
-              >
-                <IconLeaf size={19} aria-hidden="true" />
-                Môi trường PM2.5
-              </button>
-            )}
-            {user?.roles.some((r) =>
-              ["safety_reporter", "safety_officer"].includes(r),
-            ) && (
-              <button
-                className={`nav-item ${mode === "safety" ? "active" : ""}`}
-                aria-current={mode === "safety" ? "page" : undefined}
-                onClick={() => setMode("safety")}
-              >
-                <IconShieldCheck size={19} aria-hidden="true" />
-                An toàn hạn chế
-              </button>
-            )}
+            {enabledPacks.includes("g02") &&
+              user?.roles.includes("environment_officer") && (
+                <button
+                  className={`nav-item ${mode === "environment" ? "active" : ""}`}
+                  aria-current={mode === "environment" ? "page" : undefined}
+                  onClick={() => setMode("environment")}
+                >
+                  <IconLeaf size={19} aria-hidden="true" />
+                  Môi trường PM2.5
+                </button>
+              )}
+            {enabledPacks.includes("g03") &&
+              user?.roles.some((r) =>
+                ["safety_reporter", "safety_officer"].includes(r),
+              ) && (
+                <button
+                  className={`nav-item ${mode === "safety" ? "active" : ""}`}
+                  aria-current={mode === "safety" ? "page" : undefined}
+                  onClick={() => setMode("safety")}
+                >
+                  <IconShieldCheck size={19} aria-hidden="true" />
+                  An toàn hạn chế
+                </button>
+              )}
             {user && (
               <details
                 className="nav-tools"
@@ -434,6 +452,10 @@ function App() {
               }
               reconnect={() => window.location.reload()}
             />
+          ) : disabledSpace ? (
+            <div role="status" className="message">
+              Không gian này đang tạm tắt. Liên hệ người vận hành để mở lại.
+            </div>
           ) : mode === "safety" ? (
             <Safety request={request} />
           ) : mode === "environment" ? (
@@ -441,7 +463,7 @@ function App() {
           ) : mode === "packs" ? (
             <Packs request={request} />
           ) : mode === "g01" ? (
-            <G01
+            <CaseWorkspace
               request={request}
               defaultMine={user.roles.some((r) =>
                 ["technician", "approver"].includes(r),

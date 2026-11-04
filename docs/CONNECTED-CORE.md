@@ -42,6 +42,8 @@ Gói build `@sirocco/core@0.1.0-rc.2` cung cấp thư viện dùng lúc build Sc
 
 ## Backup và phục hồi
 
+Xem [cấu trúc và cấu hình gói nghiệp vụ](BUSINESS-MODULES.md) để bật/tắt G01, G02 hoặc G03 và nâng phiên bản.
+
 Worker G02 chuyển JSON thô hợp lệ hoặc đến muộn sang kho đối tượng sau 720 giờ tính từ lúc nhận. Điều chỉnh `SIROCCO_G02_ARCHIVE_AFTER_HOURS` trong `.env` trước khi khởi động. Worker giữ dữ liệu gốc trong PostgreSQL cho đến khi quét và đọc lại bản sao thành công. PostgreSQL giữ ID, hash, dữ liệu chuẩn hóa, liên kết truy nguyên và đường dẫn đối tượng. API đọc lại JSON theo quyền hiện hành và kiểm hash trước khi trả về. Bản tin invalid giữ lại để chẩn đoán. `pnpm demo:verify:g02-history --isolated-demo` kiểm tự động chuyển tầng và đọc truy nguyên bằng bản tin phát lại.
 
 Snapshot mã hóa chứa cả hai commit, tarball Core đã khóa, hai bộ database, kho tệp và cấu hình của hai checkout. Lệnh tạo tạm dừng writer trong lúc chụp dữ liệu rồi mở lại cả hai deployment. Chọn mật khẩu riêng và giữ bên ngoài archive.

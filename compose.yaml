@@ -72,6 +72,7 @@ services:
         }
     environment:
       PORT: "3000"
+      SIROCCO_ENABLED_PACKS: ${SIROCCO_ENABLED_PACKS-g01,g02,g03}
       APP_SOURCE_REVISION: ${SIROCCO_SOURCE_REVISION:-unknown}
       DATABASE_URL: postgresql://schoolops:${APP_DB_PASSWORD}@postgres:5432/schoolops
       OIDC_ISSUER: http://localhost:${SIROCCO_AUTH_PORT:-8180}/realms/sirocco

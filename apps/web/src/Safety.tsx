@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
 import { useEffect, useState } from "react";
-import { G01 } from "./G01.js";
+import { CaseWorkspace } from "./CaseWorkspace.js";
 import { navigate } from "./workspace-state.js";
 import { IconShieldCheck, IconRefresh, IconBell } from "@tabler/icons-react";
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -87,7 +87,7 @@ export function Safety({ request }: { request: Request }) {
           ))}
         </ul>
       </section>
-      <G01 request={request} prefix="g03" />
+      <CaseWorkspace request={request} prefix="g03" />
     </div>
   );
 }
