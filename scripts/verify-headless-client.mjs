@@ -12,10 +12,13 @@ import { local } from "./local-config.mjs";
 import { removeOwnedDirectory } from "./ops-lib.mjs";
 import { waitForGatewayBudget } from "./gateway-budget.mjs";
 
+const coreOnly = process.argv.includes("--core-only");
 const budget = await waitForGatewayBudget(local.webOrigin);
 if (budget.waitedMs) console.log(`Gateway quota low; waited ${budget.waitedMs}ms before starting the client probe.`);
 const c = await client();
-const { check } = await recorder("headless-client-integration");
+const { check } = await recorder(
+  coreOnly ? "core-only-integration" : "headless-client-integration",
+);
 const dir = await mkdtemp(join(tmpdir(), "schoolops headless integration-"));
 const source = new URL("../examples/headless-client/client.mjs", import.meta.url);
 const destination = join(dir, "client.mjs");
@@ -44,6 +47,22 @@ async function invoke(user, args, expectedExit = 0) {
   return output;
 }
 try {
+  if (coreOnly) {
+    await check("Core gateway serves its API without SchoolOps web or business routes", async () => {
+      const origin = local.webOrigin;
+      const get = (path, headers) =>
+        fetch(`${origin}${path}`, { headers, signal: AbortSignal.timeout(10000) });
+      const config = await get("/api/config");
+      assert.equal(config.status, 200);
+      assert.equal(config.headers.get("X-Sirocco-Gateway"), "APISIX");
+      assert.equal((await config.json()).runtime, "core");
+      assert.equal((await get("/")).status, 404);
+      const headers = { Authorization: `Bearer ${await c.login("reporter")}` };
+      for (const route of ["/api/g01/cases", "/api/g02/cases", "/api/g03/cases", "/api/packs"]) {
+        assert.equal((await get(route, headers)).status, 404, route);
+      }
+    });
+  }
   await check("a single copied client outside Git and node_modules reads real Identity through the gateway", async () => {
     await copyFile(source, destination);
     assert.deepEqual(await readdir(dir), ["client.mjs"]);
@@ -96,4 +115,4 @@ try {
 } finally {
   await removeOwnedDirectory(dir, tmpdir(), "schoolops headless integration-");
 }
-console.log("Headless client probe passed through real gateway/Identity/workflow from an isolated one-file copy. This is a foundation adapter example, not a generic application platform.");
+console.log(`Headless foundation client passed through gateway/Identity/workflow from an isolated one-file copy (${coreOnly ? "Core-only" : "SchoolOps"}).`);

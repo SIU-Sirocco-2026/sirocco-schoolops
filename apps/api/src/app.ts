@@ -22,6 +22,7 @@ import { safetyRouter } from "./safety.js";
 import { environmentRouter } from "./environment.js";
 
 type Options = {
+  coreOnly?: boolean;
   pool: pg.Pool;
   workflow: Flowable;
   issuer: string;
@@ -53,6 +54,27 @@ const uuid = z.uuid();
 const applicationVersion = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
 ).version as string;
+function mountSchoolOps(app: express.Express, options: Options) {
+  const { pool, workflow, store } = options;
+  app.use("/api/packs", packsRouter(pool, workflow));
+  app.use("/api/g03", safetyRouter(pool));
+  app.use("/api/g02", environmentRouter(pool, workflow));
+  for (const packId of ["g02", "g03"] as const) {
+    app.use(
+      `/api/${packId}`,
+      g01Router({ pool, workflow, definitionId: () => undefined, store, packId }),
+    );
+  }
+  app.use(
+    "/api/g01",
+    g01Router({
+      pool,
+      workflow,
+      definitionId: options.g01DefinitionId || (() => undefined),
+      store,
+    }),
+  );
+}
 export function createApp(options: Options) {
   const app = express();
   app.disable("x-powered-by");
@@ -87,6 +109,7 @@ export function createApp(options: Options) {
       phase: 7,
       version: applicationVersion,
       sourceRevision: process.env.APP_SOURCE_REVISION || "unknown",
+      ...(options.coreOnly ? { runtime: "core" } : {}),
     }),
   );
   app.use("/api", async (req, res, next) => {
@@ -137,38 +160,7 @@ export function createApp(options: Options) {
     next();
   });
   app.get("/api/me", (_req, res) => res.json({ user: res.locals.principal }));
-  app.use("/api/packs", packsRouter(options.pool, options.workflow));
-  app.use("/api/g03", safetyRouter(options.pool));
-  app.use(
-    "/api/g03",
-    g01Router({
-      pool: options.pool,
-      workflow: options.workflow,
-      definitionId: () => undefined,
-      store: options.store,
-      packId: "g03",
-    }),
-  );
-  app.use("/api/g02", environmentRouter(options.pool, options.workflow));
-  app.use(
-    "/api/g02",
-    g01Router({
-      pool: options.pool,
-      workflow: options.workflow,
-      definitionId: () => undefined,
-      store: options.store,
-      packId: "g02",
-    }),
-  );
-  app.use(
-    "/api/g01",
-    g01Router({
-      pool: options.pool,
-      workflow: options.workflow,
-      definitionId: options.g01DefinitionId || (() => undefined),
-      store: options.store,
-    }),
-  );
+  if (!options.coreOnly) mountSchoolOps(app, options);
   app.get("/api/foundation/tasks", async (_req, res) => {
     const user = res.locals.principal as Principal;
     const result = await options.pool.query<Run>(

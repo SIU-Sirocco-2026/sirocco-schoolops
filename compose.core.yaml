@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# Use with compose.yaml and a fresh project distinct from the SchoolOps demo.
+services:
+  api:
+    environment:
+      SIROCCO_RUNTIME_MODE: core
+    volumes: !override
+      - ./packs/foundation:/app/packs/foundation:ro
+  worker:
+    profiles: [schoolops]
+  web:
+    profiles: [schoolops]
+  gateway:
+    depends_on: !override
+      api: { condition: service_healthy }
+    volumes:
+      - ./infra/apisix/core.yaml:/usr/local/apisix/conf/apisix.yaml:ro

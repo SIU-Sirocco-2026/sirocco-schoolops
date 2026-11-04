@@ -21,6 +21,8 @@ pnpm demo:verify
 
 Cần Git, Node 22.16.0, pnpm 11.25.0 và Docker chạy Linux containers. Mở `http://localhost:8088`; mật khẩu demo là `DEMO_PASSWORD` trong `.env` trên máy chạy. Đọc [cài đặt](docs/INSTALL.md) trước khi nâng cấp bản đã có dữ liệu. Trên nhánh tài liệu mới, các hướng dẫn đánh giá có thể mới hơn bản RC; kết quả của RC chỉ chứng minh commit được ghi trong release.
 
+Để kiểm API nền tảng khi chưa chạy ứng dụng web, xem [chế độ Core-only](docs/CORE-ONLY.md).
+
 Ghi lại `git rev-parse HEAD` trước khi thử. Nếu reviewer được giao một SHA cụ thể, dùng `git fetch origin SHA` rồi `git switch --detach SHA` với giá trị thật trong lời mời; không tự `git pull` giữa lượt thử. Nếu đã có stack trên máy, đặt tên Compose và cặp cổng riêng theo [hướng dẫn cách ly](docs/INSTALL.md#hai-bản-clone-trên-cùng-máy) trước init/startup; đổi riêng thư mục không tách database.
 
 Đăng nhập thử bằng `reporter`, `coordinator`, `technician`, `approver` theo [hướng dẫn vai trò](docs/USER-GUIDE.md). Mỗi bản cài riêng có database riêng; để cùng bàn giao một hồ sơ giữa các thành viên, dùng [một môi trường chung](docs/SHARED-EVALUATION.md).

@@ -26,12 +26,4 @@ export async function environmentMigration(db: pg.PoolClient) {
   INSERT INTO schema_migrations(version) VALUES(6);
  `);
   }
-  if (
-    !(await db.query("SELECT 1 FROM schema_migrations WHERE version=7"))
-      .rowCount
-  ) {
-    await db.query(
-      `CREATE TABLE identity_bindings(subject_id uuid NOT NULL,issuer text NOT NULL,member_id uuid NOT NULL REFERENCES memberships(subject_id),PRIMARY KEY(issuer,subject_id));INSERT INTO schema_migrations(version) VALUES(7);`,
-    );
-  }
 }

@@ -17,6 +17,7 @@ function required(name: string) {
   return value;
 }
 const issuer = required("OIDC_ISSUER");
+const coreOnly = process.env.SIROCCO_RUNTIME_MODE === "core";
 const store = new ObjectStore();
 const workflow = new Flowable(
   required("FLOWABLE_URL"),
@@ -31,19 +32,21 @@ async function initialize() {
   if (initializing || initialized) return;
   initializing = true;
   try {
-    await migrate();
+    await migrate({ coreOnly });
     await store.ready();
     await workflow.ready();
     definition = await workflow.deploy(required("BPMN_PATH"));
-    g01Definition = await workflow.deploy(
-      "/app/packs/g01/v1/workflow.bpmn20.xml",
-      "sirocco-g01-v1-0-0",
-    );
-    await bootstrapPacks(pool, workflow, g01Definition);
-    await bootstrapEnvironmentPack(pool, workflow);
-    await bootstrapSafetyPack(pool, workflow);
+    if (!coreOnly) {
+      g01Definition = await workflow.deploy(
+        "/app/packs/g01/v1/workflow.bpmn20.xml",
+        "sirocco-g01-v1-0-0",
+      );
+      await bootstrapPacks(pool, workflow, g01Definition);
+      await bootstrapEnvironmentPack(pool, workflow);
+      await bootstrapSafetyPack(pool, workflow);
+    }
     initialized = true;
-    console.log("Database, foundation and G01 workflows ready.");
+    console.log(coreOnly ? "Core foundation ready." : "SchoolOps workflows ready.");
   } catch (error) {
     console.warn(
       "Waiting for core services:",
@@ -54,6 +57,7 @@ async function initialize() {
   }
 }
 const app = createApp({
+  coreOnly,
   store,
   pool,
   workflow,
@@ -64,7 +68,7 @@ const app = createApp({
   definitionId: () => definition,
   g01DefinitionId: () => g01Definition,
   readiness: async () => {
-    if (!initialized || !definition || !g01Definition)
+    if (!initialized || !definition || (!coreOnly && !g01Definition))
       throw new Error("Initializing");
     await Promise.all([
       pool.query("SELECT 1"),

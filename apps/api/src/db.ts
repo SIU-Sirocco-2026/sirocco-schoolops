@@ -48,7 +48,7 @@ pool.on("error", (error) =>
   console.error("Database connection:", error.message),
 );
 
-export async function migrate() {
+export async function migrate({ coreOnly = false } = {}) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -88,6 +88,23 @@ export async function migrate() {
           "INSERT INTO memberships(subject_id,username,display_name,roles) VALUES($1,$2,$3,$4)",
           [user.id, user.username, user.name, [user.role]],
         );
+    }
+    const identityBindings = await client.query(
+      "SELECT 1 FROM schema_migrations WHERE version=7",
+    );
+    if (!identityBindings.rowCount) {
+      await client.query(`
+        CREATE TABLE identity_bindings(
+          subject_id uuid NOT NULL, issuer text NOT NULL,
+          member_id uuid NOT NULL REFERENCES memberships(subject_id),
+          PRIMARY KEY(issuer, subject_id)
+        );
+        INSERT INTO schema_migrations(version) VALUES(7);
+      `);
+    }
+    if (coreOnly) {
+      await client.query("COMMIT");
+      return;
     }
     const g01 = await client.query(
       "SELECT 1 FROM schema_migrations WHERE version=2",
