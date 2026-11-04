@@ -7,6 +7,9 @@ services:
       core-link:
         aliases: [sirocco-core-identity]
   api:
+    networks:
+      core:
+        aliases: [sirocco-foundation-api]
     environment:
       SIROCCO_RUNTIME_MODE: core
       CORE_CONNECTOR_TOKEN: ${CORE_CONNECTOR_TOKEN:-}
