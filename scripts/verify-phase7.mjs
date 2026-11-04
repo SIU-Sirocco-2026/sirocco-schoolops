@@ -113,7 +113,7 @@ try {
     },
   );
   await check(
-    "encrypted consistent snapshot includes all three databases, file bytes and versioned source",
+    "encrypted snapshot includes all three databases, file bytes, versioned source and its locked Core artifact",
     async () => {
       manifest = await backup(archive, password);
       assert.equal(manifest.source, originalSource);
@@ -124,6 +124,16 @@ try {
         "flowable",
       ]);
       assert.ok(manifest.files.length > 0);
+      const apiPackage = JSON.parse(
+        await readFile(join(root, "apps/api/package.json"), "utf8"),
+      );
+      if (apiPackage.dependencies?.["@sirocco/core"]?.startsWith("file:")) {
+        assert.ok(manifest.corePackage);
+        assert.equal(
+          manifest.corePackage.sha256,
+          manifest.hashes["core-package.tgz"],
+        );
+      }
       assert.ok((await stat(archive)).size > 0);
       const checksum = (await readFile(archive + ".sha256", "utf8")).split(
         " ",

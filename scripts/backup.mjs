@@ -27,6 +27,7 @@ import {
 } from "./ops-lib.mjs";
 import { encrypt, decrypt, sha256 } from "./backup-crypto.mjs";
 import { localUrls, readLocalEnv } from "./local-config.mjs";
+import { readCoreArtifact, restoreCoreArtifact } from "./core-artifact.mjs";
 
 const databases = ["schoolops", "keycloak", "flowable"];
 const payloadFiles = [
@@ -177,6 +178,10 @@ export async function backup(output, password = passphrase) {
   ensureDocker();
   if (run("git", ["status", "--porcelain"]).trim())
     throw new Error("Commit source changes before taking a versioned backup");
+  const coreArtifact = await readCoreArtifact(root);
+  const members = coreArtifact
+    ? [...payloadFiles, "core-package.tgz"]
+    : payloadFiles;
   try {
     await stat(output);
     throw new Error("Backup output already exists");
@@ -240,6 +245,11 @@ export async function backup(output, password = passphrase) {
       files: fileInventory(volume),
       hashes: {},
     };
+    if (coreArtifact) {
+      const { bytes, ...metadata } = coreArtifact;
+      manifest.corePackage = metadata;
+      await writeFile(join(data, "core-package.tgz"), bytes);
+    }
     for (const database of databases)
       compose(
         [
@@ -279,7 +289,7 @@ export async function backup(output, password = passphrase) {
       ["infra/generated/s3.json", "s3.json"],
     ])
       await copyFile(join(root, from), join(data, to));
-    for (const file of payloadFiles.filter((f) => f !== "manifest.json"))
+    for (const file of members.filter((f) => f !== "manifest.json"))
       manifest.hashes[file] = await sha256(join(data, file));
     await writeFile(
       join(data, "manifest.json"),
@@ -289,7 +299,7 @@ export async function backup(output, password = passphrase) {
     await resume(writers);
     stopped = false;
     const tar = join(work, "snapshot.tar");
-    run("tar", ["-cf", tar, "-C", data, ...payloadFiles]);
+    run("tar", ["-cf", tar, "-C", data, ...members]);
     await mkdir(dirname(output), { recursive: true });
     await encrypt(tar, output, password);
     await writeFile(
@@ -346,11 +356,17 @@ export async function restore(input, target, project, password = passphrase) {
     await decrypt(input, tar, password);
     checkArchive(tar);
     const listed = run("tar", ["-tf", tar]).trim().split(/\r?\n/);
-    if (!isDeepStrictEqual([...listed].sort(), [...payloadFiles].sort()))
+    if (
+      !isDeepStrictEqual([...listed].sort(), [...payloadFiles].sort()) &&
+      !isDeepStrictEqual(
+        [...listed].sort(),
+        [...payloadFiles, "core-package.tgz"].sort(),
+      )
+    )
       throw new Error("Unexpected backup members");
     const data = join(work, "data");
     await mkdir(data);
-    for (const file of payloadFiles)
+    for (const file of listed)
       run("tar", ["-xOf", tar, file], { output: join(data, file) });
     const manifest = JSON.parse(
       await readFile(join(data, "manifest.json"), "utf8"),
@@ -361,7 +377,9 @@ export async function restore(input, target, project, password = passphrase) {
       manifest.sourceDirty
     )
       throw new Error("Restore requires a clean, versioned source snapshot");
-    for (const file of payloadFiles.filter((f) => f !== "manifest.json"))
+    if (Boolean(manifest.corePackage) !== listed.includes("core-package.tgz"))
+      throw new Error("Backup Core artifact metadata does not match members");
+    for (const file of listed.filter((f) => f !== "manifest.json"))
       if ((await sha256(join(data, file))) !== manifest.hashes[file])
         throw new Error(`Backup member checksum mismatch: ${file}`);
     checkArchive(join(data, "seaweed.tar"));
@@ -385,6 +403,12 @@ export async function restore(input, target, project, password = passphrase) {
       manifest.source,
     ]);
     run("git", ["-C", target, "reset", "--mixed", manifest.source]);
+    if (manifest.corePackage)
+      await restoreCoreArtifact(
+        target,
+        manifest.corePackage,
+        await readFile(join(data, "core-package.tgz")),
+      );
     await restoreConfiguration(data, target, project);
     const options = {
       cwd: target,

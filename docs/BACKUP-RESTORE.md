@@ -2,6 +2,8 @@
 
 Tài liệu này giữ quy trình một stack tích hợp trước khi tách repo. Với ứng viên Core/SchoolOps, dùng [backup và phục hồi cặp deployment](CONNECTED-CORE.md#backup-và-phục-hồi); backup một stack không chứa đầy đủ dữ liệu/cấu hình của cả hai phía.
 
+Nếu source của stack tích hợp dùng tarball Core, snapshot mang theo tarball và đối chiếu integrity với lockfile trước backup/restore. Restore không cần tải lại dependency này từ GitHub. Snapshot format 1 trước khi tách package vẫn được đọc khi không có thành phần Core riêng.
+
 Phạm vi bản RC: một stack demo local, backup có thời gian bảo trì ngắn, restore vào **project và thư mục mới**. Bản sao chứa ba database `schoolops`, `keycloak`, `flowable`; toàn bộ volume SeaweedFS (quarantine/clean/metadata); `.env` và cấu hình realm/S3 cần để giữ danh tính/khóa/quyền. Chữ ký ClamAV là cache upstream, không phải dữ liệu nghiệp vụ; stack mới nạp lại từ image. Không tuyên bố đã có backup online, cluster, lịch sao lưu hay DR production.
 
 Chạy từ Git checkout sạch; công cụ ghi source SHA và version, restore lấy source đúng commit từ Git local. Giữ source/tag tương ứng với backup; fetch commit nếu máy restore chưa có. Không thay source/pack/config trong lúc snapshot. Cần Docker/tar/Git; Windows MSIX dùng helper theo README. Backup phải nằm ngoài repo công khai, mặc định `.local/backups/` đã được ignore.
