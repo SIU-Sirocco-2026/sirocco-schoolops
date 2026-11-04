@@ -1,6 +1,6 @@
 # Kết nối hai checkout Core và SchoolOps
 
-Ứng viên này dùng repo Core local ở commit `1361d28a0ec16f4faf9eaac2374860fd935960b4`. Core sở hữu Identity, gateway nền tảng, workflow, object storage và scanner. SchoolOps sở hữu nghiệp vụ, giao diện và database hồ sơ. Hai deployment giao tiếp qua HTTP.
+Ứng viên này dùng repo Core local ở commit `b9817bac8f11749a28ee21683366c90ef3f87c91`. Core sở hữu Identity, gateway nền tảng, workflow, object storage và scanner. SchoolOps sở hữu nghiệp vụ, giao diện và database hồ sơ. Hai deployment giao tiếp qua HTTP. Gateway Core gọi API nội bộ qua alias riêng `sirocco-foundation-api` để tránh trùng tên dịch vụ giữa các project.
 
 Cài Node theo `.nvmrc`, pnpm 11.25.0 và Docker Compose 2.24.4 trở lên. Ví dụ dùng hai checkout kề nhau tên `sirocco-core-repo` và `schoolops-app-repo`.
 
@@ -38,4 +38,21 @@ Mở `http://localhost:18096` và đăng nhập qua Identity cổng 18185. Core 
 
 Gói build `@sirocco/core@0.1.0-rc.2` cung cấp thư viện dùng lúc build SchoolOps. `pnpm-lock.yaml` giữ integrity của tarball. Source Core nằm ở checkout riêng. Tarball được tạo từ source Core đúng phiên bản và đặt vào `vendor/` khi build. Git loại trừ thư mục này và các tệp cấu hình local.
 
-`demo:verify:connection` kiểm runtime SchoolOps, danh tính Core, quyền connector và một G01 đi đến đóng hồ sơ. Bộ kiểm đọc lại byte bằng chứng và lịch sử workflow từ Core. Snapshot cặp đã được kiểm trên bố trí hai deployment từ cùng checkout. Phục hồi từ hai checkout có commit riêng cần mở rộng snapshot để ghi cả hai nguồn và tarball đã khóa.
+`demo:verify:connection` kiểm runtime SchoolOps, danh tính Core, quyền connector và một G01 đi đến đóng hồ sơ. Bộ kiểm đọc lại byte bằng chứng và lịch sử workflow từ Core.
+
+## Backup và phục hồi
+
+Snapshot mã hóa chứa cả hai commit, tarball Core đã khóa, hai bộ database, kho tệp và cấu hình của hai checkout. Lệnh tạo tạm dừng writer trong lúc chụp dữ liệu rồi mở lại cả hai deployment. Chọn mật khẩu riêng và giữ bên ngoài archive.
+
+```powershell
+$env:SIROCCO_BACKUP_PASSPHRASE = [System.Net.NetworkCredential]::new('', (Read-Host 'Mật khẩu backup ít nhất 16 ký tự' -AsSecureString)).Password
+pnpm backup:pair:create --core-directory ../sirocco-core-repo --core-project sirocco-core-demo --app-project schoolops-connected-demo --output .local/backups/demo-pair.sirocco
+```
+
+Để phục hồi, dừng hai project nguồn cho trống cổng, giữ volume của chúng, rồi chạy lệnh bên dưới. Lệnh tạo checkout và project/volume mới, khôi phục issuer cũ, kiểm fingerprint database và checksum tệp trước khi mở lại writer.
+
+```powershell
+pnpm backup:pair:restore --input .local/backups/demo-pair.sirocco --target D:/SchoolOps-Recovery/demo-pair --core-project sirocco-core-restored --app-project schoolops-restored
+```
+
+Để diễn tập trong môi trường thử riêng, đặt `SIROCCO_CORE_DIRECTORY` tới checkout Core và chạy `pnpm demo:verify:recovery`. Lệnh kiểm thêm khởi tạo workflow sau khi engine ngừng, quyền hồ sơ G03, tải đúng byte tệp, tiếp tục hồ sơ G01 trong bản phục hồi và mở lại cặp nguồn.

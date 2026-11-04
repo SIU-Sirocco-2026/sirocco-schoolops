@@ -2,7 +2,8 @@
 // See LICENSE and NOTICE in the repository root.
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { existsSync } from "node:fs";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import {
   backupPair,
@@ -28,6 +29,12 @@ assert.match(app || "", /^[a-z][a-z0-9-]{2,50}$/);
 assert.notEqual(core, app);
 const coreOrigin = env.SIROCCO_CORE_ORIGIN || "http://localhost:18089";
 assert.match(coreOrigin, /^http:\/\/localhost:[0-9]+$/);
+assert.ok(
+  env.SIROCCO_CORE_DIRECTORY,
+  "Set SIROCCO_CORE_DIRECTORY to the Core checkout",
+);
+const coreDirectory = resolve(env.SIROCCO_CORE_DIRECTORY);
+const coreOptions = { project: core, cwd: coreDirectory };
 ensureDocker();
 privateDirectory(join(root, ".local"));
 const stamp = randomUUID().replaceAll("-", "").slice(0, 12);
@@ -45,7 +52,7 @@ await writeFile(join(root, `.local/pair-recovery-${stamp}.key`), password, {
 const c = await client(),
   { check } = await recorder("pair-recovery-integration");
 const sourceServices = {
-  core: runningServices({ project: core }),
+  core: runningServices(coreOptions),
   app: runningServices({ project: app }),
 };
 const urls = { core: coreOrigin, app: local.webOrigin };
@@ -63,7 +70,7 @@ await check(
         "Dữ liệu giả lập dùng để kiểm phục hồi engine và outbox, không phải phản hồi người dùng thật.",
     };
     try {
-      compose(["stop", "-t", "30", "flowable"], { project: core });
+      compose(["stop", "-t", "30", "flowable"], coreOptions);
       const first = await c.call(
         "reporter",
         "/g01/cases",
@@ -86,7 +93,7 @@ await check(
       );
       assert.equal(again.item.id, row.id);
     } finally {
-      compose(["start", "flowable"], { project: core });
+      compose(["start", "flowable"], coreOptions);
     }
     await waitReady(coreOrigin);
     row = await c.ready(row.id);
@@ -127,7 +134,9 @@ await check(
     ).item;
     safety = await c.ready(safety.id, "safety_reporter", "g03");
     await c.call("reporter", `/g03/cases/${safety.id}`, undefined, 404);
-    snapshotManifest = await backupPair(snapshot, core, app, password);
+    snapshotManifest = await backupPair(snapshot, core, app, password, {
+      coreDirectory,
+    });
     assert.equal(snapshotManifest.sourceDirty, false);
     assert.ok(snapshotManifest.databases.core.flowable);
     assert.ok(snapshotManifest.databases.app.schoolops.cases.rows > 0);
@@ -142,7 +151,7 @@ try {
     async () => {
       sourcePaused = true;
       compose(["stop", "-t", "30", ...sourceServices.app], { project: app });
-      compose(["stop", "-t", "30", ...sourceServices.core], { project: core });
+      compose(["stop", "-t", "30", ...sourceServices.core], coreOptions);
       restored = await restorePair(
         snapshot,
         target,
@@ -151,6 +160,7 @@ try {
         password,
       );
       assert.equal(restored.report.source, snapshotManifest.source);
+      assert.equal(restored.report.coreSource, snapshotManifest.coreSource);
       assert.equal(restored.report.databaseFingerprintsMatch, true);
       assert.equal(restored.report.fileChecksumsMatch, true);
       assert.equal(restored.report.applicationReady, true);
@@ -218,18 +228,19 @@ try {
   );
 } finally {
   // Preserve recovery volumes and workspace for inspection; release only ports.
-  for (const project of [restoreApp, restoreCore]) {
-    const services = runningServices({
-      project,
-      cwd: restored?.target || root,
-    });
-    if (services.length)
-      compose(["stop", "-t", "30", ...services], {
-        project,
-        cwd: restored?.target || root,
-      });
+  try {
+    for (const options of [
+      { project: restoreApp, cwd: target },
+      { project: restoreCore, cwd: join(target, ".local/core-source") },
+    ]) {
+      if (!existsSync(join(options.cwd, "compose.yaml"))) continue;
+      const services = runningServices(options);
+      if (services.length) compose(["stop", "-t", "30", ...services], options);
+    }
+  } finally {
+    if (sourcePaused)
+      await startPair(core, app, sourceServices, urls, { coreDirectory });
   }
-  if (sourcePaused) await startPair(core, app, sourceServices, urls);
 }
 await check(
   "source pair resumes unchanged and still owns its original in-flight case",

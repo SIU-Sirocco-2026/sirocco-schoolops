@@ -46,6 +46,12 @@ const coreBefore = inspect(coreProject).find(
   (x) => x.Config.Labels["com.docker.compose.service"] === "api",
 );
 assert.ok(coreBefore);
+assert.ok(
+  Object.values(coreBefore.NetworkSettings.Networks).some((network) =>
+    network.Aliases?.includes("sirocco-foundation-api"),
+  ),
+  "Core API needs a unique upstream alias because the gateway also sees the application network",
+);
 const applicationServices = services(env.COMPOSE_PROJECT_NAME);
 await check(
   "SchoolOps deployment uses Core over HTTP without its own identity, engine, object store or scanner",
