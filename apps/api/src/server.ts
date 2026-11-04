@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
-import { createApp } from "./app.js";
 import { remoteKey } from "./auth.js";
 import { migrate, pool, technicianId } from "./db.js";
 import { Flowable } from "./workflow.js";
 import { ObjectStore } from "./storage.js";
-import { ClamScanner } from "./scanner.js";
-import { coreConnectorRouter } from "./core-connector.js";
+import { createSchoolOpsApp, initializeSchoolOps } from "./schoolops.js";
 import {
   CoreConnection,
   RemoteObjectStore,
@@ -19,16 +17,13 @@ function required(name: string) {
   return value;
 }
 const issuer = required("OIDC_ISSUER");
-const coreOnly = process.env.SIROCCO_RUNTIME_MODE === "core";
-const schoolops = coreOnly ? undefined : await import("./schoolops.js");
 const connection = process.env.CORE_API_URL
   ? new CoreConnection(
       process.env.CORE_API_URL,
       required("CORE_CONNECTOR_TOKEN"),
     )
   : undefined;
-const localStore = connection ? undefined : new ObjectStore();
-const store = connection ? new RemoteObjectStore(connection) : localStore!;
+const store = connection ? new RemoteObjectStore(connection) : new ObjectStore();
 const workflow = connection
   ? new RemoteWorkflow(connection)
   : new Flowable(
@@ -44,17 +39,13 @@ async function initialize() {
   if (initializing || initialized) return;
   initializing = true;
   try {
-    await migrate({ coreOnly });
+    await migrate();
     await store.ready();
     await workflow.ready();
     definition = await workflow.deploy(required("BPMN_PATH"));
-    if (!coreOnly) {
-      g01Definition = await schoolops!.initializeSchoolOps(pool, workflow);
-    }
+    g01Definition = await initializeSchoolOps(pool, workflow);
     initialized = true;
-    console.log(
-      coreOnly ? "Core foundation ready." : "SchoolOps workflows ready.",
-    );
+    console.log("SchoolOps workflows ready.");
   } catch (error) {
     console.warn(
       "Waiting for core services:",
@@ -64,18 +55,7 @@ async function initialize() {
     initializing = false;
   }
 }
-const createRuntime = schoolops?.createSchoolOpsApp || createApp;
-const app = createRuntime({
-  coreOnly,
-  connector:
-    coreOnly && process.env.CORE_CONNECTOR_TOKEN
-      ? coreConnectorRouter(
-          workflow,
-          localStore!,
-          new ClamScanner(),
-          process.env.CORE_CONNECTOR_TOKEN,
-        )
-      : undefined,
+const app = createSchoolOpsApp({
   store,
   pool,
   workflow,
@@ -86,7 +66,7 @@ const app = createRuntime({
   definitionId: () => definition,
   g01DefinitionId: () => g01Definition,
   readiness: async () => {
-    if (!initialized || !definition || (!coreOnly && !g01Definition))
+    if (!initialized || !definition || !g01Definition)
       throw new Error("Initializing");
     await Promise.all([
       pool.query("SELECT 1"),

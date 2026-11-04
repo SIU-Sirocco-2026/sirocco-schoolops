@@ -4,9 +4,11 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
+COPY packages/core/package.json packages/core/package.json
 RUN pnpm install --frozen-lockfile
 COPY apps/api apps/api
-RUN pnpm --filter @sirocco/api build
+COPY packages/core packages/core
+RUN pnpm --filter @sirocco/api... build
 ENV NODE_ENV=production
 ARG SOURCE_REVISION=unknown
 ARG APP_VERSION=dev

@@ -45,7 +45,7 @@ export function createSchoolOpsApp(options: SchoolOpsOptions) {
       store,
     }),
   );
-  return createApp({ ...options, business });
+  return createApp({ ...options, business, webClientId: "schoolops-web", largeJsonPrefixes: ["/api/packs"] });
 }
 
 export async function initializeSchoolOps(pool: pg.Pool, workflow: Flowable) {

@@ -7,12 +7,22 @@ services:
       core-link:
         aliases: [sirocco-core-identity]
   api:
+    build: &core-build
+      context: .
+      dockerfile: packages/core/Dockerfile
+      args:
+        SOURCE_REVISION: ${SIROCCO_SOURCE_REVISION:-unknown}
+        APP_VERSION: ${SIROCCO_APP_VERSION:-dev}
     environment:
       SIROCCO_RUNTIME_MODE: core
       CORE_CONNECTOR_TOKEN: ${CORE_CONNECTOR_TOKEN:-}
     volumes: !override
       - ./packs/foundation:/app/packs/foundation:ro
   worker:
+    build: *core-build
+    command: [node, packages/core/dist/worker.js]
+    healthcheck:
+      test: [CMD, node, packages/core/dist/worker-health.js]
     environment:
       SIROCCO_RUNTIME_MODE: core
   web:

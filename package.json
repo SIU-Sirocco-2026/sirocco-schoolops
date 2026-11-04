@@ -11,7 +11,7 @@
     "dev": "pnpm --filter @sirocco/web dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r --if-present test && node --test scripts/test/*.test.mjs",
+    "test": "pnpm --filter @sirocco/core build && pnpm -r --if-present test && node --test scripts/test/*.test.mjs",
     "test:e2e": "playwright test",
     "demo:init": "node scripts/init.mjs",
     "demo:up": "node scripts/up.mjs",

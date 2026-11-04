@@ -48,13 +48,13 @@ Mở `http://localhost:18090`. SchoolOps này đăng nhập trên Identity cổn
 
 | Phần | Điểm vào và trách nhiệm |
 | --- | --- |
-| API Foundation | `apps/api/src/app.ts`, `foundation-files.ts`; định danh, tác vụ mẫu và tệp theo quyền tác vụ |
-| API connector Core | `core-connector.ts`; nhóm thao tác Workflow, object storage và scanner cho server được cấp credential |
+| API Foundation | `packages/core/src/app.ts`, `foundation-files.ts`; định danh, tác vụ mẫu và tệp theo quyền tác vụ |
+| API connector Core | `packages/core/src/core-connector.ts`; nhóm thao tác Workflow, object storage và scanner cho server được cấp credential |
 | Client dịch vụ SchoolOps | `remote-core.ts`; các adapter HTTP giữ interface Workflow, EvidenceStore và VirusScanner |
 | Nghiệp vụ SchoolOps | `schoolops.ts`, `schoolops-db.ts`; đăng ký router, nạp gói, danh mục và migration nghiệp vụ |
 | G01/G02/G03 | Các gói trong `packs/`, adapter riêng, dùng chung cơ chế hồ sơ, quyền, bằng chứng và outbox |
 
-Chế độ Core không nạp module router và migration SchoolOps. Compose kết nối chỉ khởi động năm dịch vụ SchoolOps. Gateway Core và Identity có alias trên network kết nối riêng. Hai database và hai worker có vòng đời riêng.
+Image Core biên dịch `@sirocco/core` từ `packages/core` và dùng entrypoint API/worker riêng. Dockerfile kiểm rằng mã `apps/` vắng mặt trong image. SchoolOps build cùng package Core ở phiên bản khóa trong workspace và kết nối các dịch vụ qua HTTP. Compose kết nối chỉ khởi động năm dịch vụ SchoolOps. Gateway Core và Identity có alias trên network kết nối riêng. Hai database và hai worker có vòng đời riêng.
 
 API connector trong [OpenAPI](openapi.yaml) được bảo vệ bằng secret server, so sánh bằng thời gian hằng. Access token người dùng không mở được endpoint connector. Quyền hồ sơ vẫn được kiểm ở SchoolOps theo JWT và membership hiện tại trước khi gọi connector. Giao thức connector hỗ trợ một server ứng dụng tin cậy trong môi trường thử; credential đó có quyền điều phối toàn bộ workflow cho server được kết nối.
 
