@@ -15,14 +15,12 @@ import {
 import type { JWTVerifyGetKey } from "jose";
 import type { Flowable } from "./workflow.js";
 import { HttpError } from "./errors.js";
-import { g01Router } from "./g01.js";
 import type { EvidenceStore } from "./storage.js";
-import { packsRouter } from "./packs.js";
-import { safetyRouter } from "./safety.js";
-import { environmentRouter } from "./environment.js";
 import { foundationFilesRouter } from "./foundation-files.js";
 
-type Options = {
+export type AppOptions = {
+  business?: express.Router;
+  connector?: express.Router;
   coreOnly?: boolean;
   pool: pg.Pool;
   workflow: Flowable;
@@ -31,7 +29,6 @@ type Options = {
   key: JWTVerifyGetKey;
   technicianId: string;
   definitionId: () => string | undefined;
-  g01DefinitionId?: () => string | undefined;
   store?: EvidenceStore;
   readiness: () => Promise<unknown>;
 };
@@ -55,31 +52,11 @@ const uuid = z.uuid();
 const applicationVersion = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
 ).version as string;
-function mountSchoolOps(app: express.Express, options: Options) {
-  const { pool, workflow, store } = options;
-  app.use("/api/packs", packsRouter(pool, workflow));
-  app.use("/api/g03", safetyRouter(pool));
-  app.use("/api/g02", environmentRouter(pool, workflow));
-  for (const packId of ["g02", "g03"] as const) {
-    app.use(
-      `/api/${packId}`,
-      g01Router({ pool, workflow, definitionId: () => undefined, store, packId }),
-    );
-  }
-  app.use(
-    "/api/g01",
-    g01Router({
-      pool,
-      workflow,
-      definitionId: options.g01DefinitionId || (() => undefined),
-      store,
-    }),
-  );
-}
-export function createApp(options: Options) {
+export function createApp(options: AppOptions) {
   const app = express();
   app.disable("x-powered-by");
   app.use("/api/packs", express.json({ limit: "256kb" }));
+  app.use("/api/core/connector", express.json({ limit: "256kb" }));
   app.use(express.json({ limit: "64kb" }));
   app.use((_req, res, next) => {
     res.set({
@@ -113,6 +90,7 @@ export function createApp(options: Options) {
       ...(options.coreOnly ? { runtime: "core" } : {}),
     }),
   );
+  if (options.connector) app.use("/api/core/connector", options.connector);
   app.use("/api", async (req, res, next) => {
     const authorization = req.headers.authorization;
     if (!authorization?.startsWith("Bearer "))
@@ -162,8 +140,11 @@ export function createApp(options: Options) {
   });
   app.get("/api/me", (_req, res) => res.json({ user: res.locals.principal }));
   if (options.store)
-    app.use("/api/foundation", foundationFilesRouter(options.pool, options.store));
-  if (!options.coreOnly) mountSchoolOps(app, options);
+    app.use(
+      "/api/foundation",
+      foundationFilesRouter(options.pool, options.store),
+    );
+  if (options.business) app.use("/api", options.business);
   app.get("/api/foundation/tasks", async (_req, res) => {
     const user = res.locals.principal as Principal;
     const result = await options.pool.query<Run>(
@@ -355,6 +336,13 @@ export function createApp(options: Options) {
     next(new HttpError(404, "NOT_FOUND", "Đường dẫn không tồn tại.")),
   );
   const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+    if (error instanceof z.ZodError)
+      return void res.status(400).json({
+        error: {
+          code: "INVALID_INPUT",
+          message: "Dữ liệu không đúng hợp đồng API.",
+        },
+      });
     if (error?.type === "entity.too.large")
       return void res.status(413).json({
         error: {

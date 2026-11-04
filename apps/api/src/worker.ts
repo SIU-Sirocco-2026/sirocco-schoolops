@@ -4,17 +4,31 @@ import { pool, migrate } from "./db.js";
 import { Flowable } from "./workflow.js";
 import { ObjectStore } from "./storage.js";
 import { ClamScanner } from "./scanner.js";
-import { scanNextEvidence } from "./evidence.js";
-import { executeCommand } from "./outbox.js";
 import { scanNextFoundationFile } from "./foundation-files.js";
+import {
+  CoreConnection,
+  RemoteObjectStore,
+  RemoteWorkflow,
+  RemoteScanner,
+} from "./remote-core.js";
 
-const workflow = new Flowable(
-  process.env.FLOWABLE_URL!,
-  process.env.FLOWABLE_USER!,
-  process.env.FLOWABLE_PASSWORD!,
-);
-const store = new ObjectStore(),
-  scanner = new ClamScanner();
+const connection = process.env.CORE_API_URL
+  ? new CoreConnection(
+      process.env.CORE_API_URL,
+      process.env.CORE_CONNECTOR_TOKEN || "",
+    )
+  : undefined;
+const workflow = connection
+  ? new RemoteWorkflow(connection)
+  : new Flowable(
+      process.env.FLOWABLE_URL!,
+      process.env.FLOWABLE_USER!,
+      process.env.FLOWABLE_PASSWORD!,
+    );
+const store = connection
+    ? new RemoteObjectStore(connection)
+    : new ObjectStore(),
+  scanner = connection ? new RemoteScanner(connection) : new ClamScanner();
 let stopping = false;
 process.on("SIGTERM", () => {
   stopping = true;
@@ -36,16 +50,20 @@ async function lane(job: () => Promise<unknown>, interval: number) {
     await new Promise((resolve) => setTimeout(resolve, interval));
   }
 }
+const businessLanes: Promise<void>[] = [];
+if (!coreOnly) {
+  const { executeCommand } = await import("./outbox.js");
+  const { scanNextEvidence } = await import("./evidence.js");
+  businessLanes.push(
+    lane(() => executeCommand(pool, workflow), 1000),
+    lane(async () => {
+      await store.ready();
+      await scanNextEvidence(pool, store, scanner);
+    }, 1000),
+  );
+}
 await Promise.all([
-  ...(coreOnly
-    ? []
-    : [
-        lane(() => executeCommand(pool, workflow), 1000),
-        lane(async () => {
-          await store.ready();
-          await scanNextEvidence(pool, store, scanner);
-        }, 1000),
-      ]),
+  ...businessLanes,
   lane(async () => {
     await store.ready();
     await scanNextFoundationFile(pool, store, scanner);

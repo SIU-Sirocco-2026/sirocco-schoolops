@@ -6,7 +6,7 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { generateKeyPair, exportJWK, createLocalJWKSet, SignJWT } from "jose";
 import type pg from "pg";
-import { createApp } from "../src/app.js";
+import { createSchoolOpsApp as createApp } from "../src/schoolops.js";
 import type { Flowable } from "../src/workflow.js";
 import type { Role } from "../src/auth.js";
 const issuer = "https://test.invalid/realm",

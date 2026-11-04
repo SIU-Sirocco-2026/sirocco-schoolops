@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# SchoolOps owns its domain database and consumes Core services over HTTP.
+services:
+  keycloak:
+    profiles: [standalone]
+  flowable:
+    profiles: [standalone]
+  workflow-guard:
+    profiles: [standalone]
+  seaweedfs:
+    profiles: [standalone]
+  clamav:
+    profiles: [standalone]
+  api:
+    environment: &core-connection
+      CORE_API_URL: http://sirocco-core-gateway:9080/api/core/connector
+      CORE_CONNECTOR_TOKEN: ${CORE_CONNECTOR_TOKEN:?Configure the Core connector first}
+      FLOWABLE_URL: ""
+      FLOWABLE_USER: ""
+      FLOWABLE_PASSWORD: ""
+      S3_ENDPOINT: ""
+      S3_ACCESS_KEY: ""
+      S3_SECRET_KEY: ""
+      OIDC_ISSUER: http://localhost:${SIROCCO_AUTH_PORT:-18181}/realms/sirocco
+      OIDC_JWKS_URL: http://sirocco-core-identity:8080/realms/sirocco/protocol/openid-connect/certs
+      OIDC_DISCOVERY_URL: http://sirocco-core-identity:8080/realms/sirocco/.well-known/openid-configuration
+    depends_on: !override
+      postgres: { condition: service_healthy }
+    networks: [core, core-link]
+  worker:
+    environment:
+      <<: *core-connection
+      CLAMAV_HOST: ""
+    depends_on: !override
+      api: { condition: service_healthy }
+    networks: [core, core-link]
+networks:
+  core-link:
+    external: true
+    name: ${SIROCCO_CORE_NETWORK:-sirocco-core-link}

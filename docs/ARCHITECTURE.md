@@ -1,5 +1,7 @@
 # Kiến trúc SchoolOps
 
+Có ba chế độ dựng từ cùng source. `compose.yaml` chạy bản SchoolOps tích hợp để tái lập bản cũ. [Core-only](CORE-ONLY.md) dựng dịch vụ Foundation và tệp độc lập. [SchoolOps kết nối Core](CONNECTED-CORE.md) dựng hai project, sử dụng connector HTTP cho Workflow, object storage và scanner cùng Identity Core. Bảng module, hợp đồng và các lệnh kiểm ranh giới nằm trong hướng dẫn kết nối.
+
 Trình duyệt truy cập web và API qua gateway; đăng nhập qua Keycloak. API và worker dùng cùng database ứng dụng và cùng các adapter workflow/tệp/scanner. Sơ đồ mô tả cấu hình local trong `compose.yaml`, không phải kiến trúc HA hoặc production.
 
 ![Sơ đồ gateway, ứng dụng, identity, workflow và lưu trữ trong mạng Compose](media/architecture.svg)

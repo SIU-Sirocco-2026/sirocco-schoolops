@@ -90,6 +90,7 @@ function verifyRoutes(file, prefixes, { disabledCreate = false } = {}) {
 }
 verifyRoutes("apps/api/src/app.ts", [""]);
 verifyRoutes("apps/api/src/foundation-files.ts", ["/api/foundation"]);
+verifyRoutes("apps/api/src/core-connector.ts", ["/api/core/connector"]);
 verifyRoutes("apps/api/src/g01.ts", ["/api/g01", "/api/g03"]);
 verifyRoutes("apps/api/src/g01.ts", ["/api/g02"], { disabledCreate: true });
 verifyRoutes("apps/api/src/evidence.ts", ["/api/g01", "/api/g02", "/api/g03"]);

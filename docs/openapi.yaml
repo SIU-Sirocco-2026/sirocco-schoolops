@@ -8,6 +8,120 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /api/core/connector/ready:
+    get:
+      security: [{ coreConnector: [] }]
+      responses:
+        "200": { description: Workflow, object storage and scanner ready }
+        "401": { description: Invalid server connector credential }
+        "503": { description: Core dependency unavailable }
+  /api/core/connector/deployments:
+    post:
+      security: [{ coreConnector: [] }]
+      description: Trusted single-application server deployment endpoint. The caller validates business packs before submitting supported BPMN. Active script and service extensions are rejected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [xml, name]
+              additionalProperties: false
+              properties:
+                xml: { type: string, maxLength: 200000 }
+                name: { type: string, pattern: "^[a-zA-Z0-9_-]{1,160}$" }
+      responses:
+        "200": { description: Deployed definition ID }
+        "400": { description: Invalid or unsupported workflow }
+        "401": { description: Invalid server connector credential }
+        "503": { description: Workflow unavailable }
+  /api/core/connector/workflow:
+    post:
+      security: [{ coreConnector: [] }]
+      description: Executes the allowed GET or POST subset of Flowable REST for the trusted application server. User permissions are enforced in SchoolOps before this call. DELETE, arbitrary hosts and unlisted resources are rejected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [path]
+              properties:
+                path: { type: string, maxLength: 2000 }
+                method: { type: string, enum: [GET, POST], default: GET }
+                body: { type: object }
+      responses:
+        "200": { description: Wrapped workflow response in data, null for an empty result }
+        "400": { description: Operation outside the supported contract }
+        "401": { description: Invalid server connector credential }
+        "503": { description: Workflow unavailable or uncertain result }
+  /api/core/connector/objects:
+    parameters:
+      - { in: header, name: X-Core-Object, required: true, schema: { type: string, maxLength: 600 } }
+    post:
+      security: [{ coreConnector: [] }]
+      description: Stores up to 10 MiB in the application quarantine prefix.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200": { description: Stored checksum and size }
+        "400": { description: Invalid object key or body }
+        "401": { description: Invalid server connector credential }
+        "413": { description: Object too large }
+        "503": { description: Storage unavailable }
+    get:
+      security: [{ coreConnector: [] }]
+      parameters:
+        - { in: header, name: X-Core-Clean, schema: { type: string, enum: ["true", "false"] } }
+      description: Reads an object in the application prefix. Quarantine access is limited to the trusted server scanner path.
+      responses:
+        "200": { description: Binary object content }
+        "400": { description: Invalid object key }
+        "401": { description: Invalid server connector credential }
+        "503": { description: Storage unavailable or object missing }
+  /api/core/connector/objects/promote:
+    post:
+      security: [{ coreConnector: [] }]
+      parameters:
+        - { in: header, name: X-Core-Object, required: true, schema: { type: string, maxLength: 600 } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      description: Compares submitted bytes to quarantine, requires a real clean scan, and writes the clean object.
+      responses:
+        "200": { description: Checksum and scan version }
+        "400": { description: Invalid body or object key }
+        "401": { description: Invalid server connector credential }
+        "409": { description: Integrity mismatch or infected file }
+        "413": { description: Object too large }
+        "503": { description: Storage or scanner unavailable }
+  /api/core/connector/scan:
+    post:
+      security: [{ coreConnector: [] }]
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200": { description: Real ClamAV verdict and version }
+        "400": { description: Invalid binary body }
+        "401": { description: Invalid server connector credential }
+        "413": { description: File too large }
+        "503": { description: Scanner unavailable }
+  /api/core/connector/scan/version:
+    get:
+      security: [{ coreConnector: [] }]
+      responses:
+        "200": { description: ClamAV version }
+        "401": { description: Invalid server connector credential }
+        "503": { description: Scanner unavailable }
   /api/health/live:
     get:
       security: []
@@ -1069,6 +1183,11 @@ components:
               },
           }
   securitySchemes:
+    coreConnector:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: "Bearer plus server connector secret. Available only on a Core deployment configured for one trusted application. Keep credentials in server configuration."
     bearerAuth:
       type: http
       scheme: bearer
