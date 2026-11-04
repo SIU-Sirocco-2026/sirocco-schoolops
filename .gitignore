@@ -8,4 +8,5 @@ playwright-report/
 .DS_Store
 
 .local/
+/vendor/
 /restore-report.json

@@ -32,7 +32,7 @@ for (const name of files.filter((f) =>
   );
 }
 assert.equal((await readFile(join(root, ".nvmrc"), "utf8")).trim(), "22.16.0");
-for (const path of ["apps/api/package.json", "apps/web/package.json", "packages/core/package.json"]) {
+for (const path of ["apps/api/package.json", "apps/web/package.json"]) {
   const p = JSON.parse(await readFile(join(root, path), "utf8"));
   assert.equal(p.version, pkg.version);
   assert.equal(p.license, "Apache-2.0");
@@ -88,9 +88,7 @@ function verifyRoutes(file, prefixes, { disabledCreate = false } = {}) {
       checkedOperations++;
     }
 }
-verifyRoutes("packages/core/src/app.ts", [""]);
-verifyRoutes("packages/core/src/foundation-files.ts", ["/api/foundation"]);
-verifyRoutes("packages/core/src/core-connector.ts", ["/api/core/connector"]);
+// Core owns its routes and OpenAPI. This check covers application-owned routes.
 verifyRoutes("apps/api/src/g01.ts", ["/api/g01", "/api/g03"]);
 verifyRoutes("apps/api/src/g01.ts", ["/api/g02"], { disabledCreate: true });
 verifyRoutes("apps/api/src/evidence.ts", ["/api/g01", "/api/g02", "/api/g03"]);
@@ -123,7 +121,7 @@ for (const service of Object.values(compose.services))
       Object.values(lock.images).includes(service.image),
       `Unpinned service image: ${service.image}`,
     );
-for (const file of ["apps/api/Dockerfile", "apps/web/Dockerfile", "packages/core/Dockerfile"])
+for (const file of ["apps/api/Dockerfile", "apps/web/Dockerfile"])
   for (const [, image] of (await readFile(join(root, file), "utf8")).matchAll(
     /^FROM (\S+)/gm,
   ))
