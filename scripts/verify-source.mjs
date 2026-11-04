@@ -73,7 +73,7 @@ let checkedOperations = 0;
 function verifyRoutes(file, prefixes, { disabledCreate = false } = {}) {
   const text = run("git", ["show", `HEAD:${file}`]);
   for (const [, method, route] of text.matchAll(
-    /(?:router|app)\.(get|post|put|delete|patch)\(\s*["']([^"']+)["']/g,
+    /(?:router|app|business)\.(get|post|put|delete|patch)\(\s*["']([^"']+)["']/g,
   ))
     for (const prefix of prefixes) {
       if (disabledCreate && method === "post" && route === "/cases") continue;
