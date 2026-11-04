@@ -99,6 +99,18 @@ test("a delayed upload cannot become evidence for a later repair task", async ({
   const c = await client();
   const row = await c.repair(await c.create());
   await c.upload(row, "technician", png, "bang-chung-vong-dau.png");
+  // Inspect the store that owns these objects. Connected SchoolOps deliberately
+  // has no S3 credentials; the inventory is a privileged test observation only.
+  const connected = JSON.parse(compose([
+    "exec", "-T", "api", "node", "-e",
+    "console.log(JSON.stringify(Boolean(process.env.CORE_API_URL)))",
+  ]));
+  const coreProject = process.env.SIROCCO_CORE_PROJECT;
+  if (connected) {
+    expect(coreProject, "Set SIROCCO_CORE_PROJECT for connected object inventory").toMatch(/^[a-z0-9][a-z0-9_-]*$/);
+    expect(coreProject).not.toBe(process.env.COMPOSE_PROJECT_NAME);
+  }
+  const objectPrefix = `${connected ? "connector/schoolops/" : ""}${row.id}/`;
   const replayKey = crypto.randomUUID();
   const uploadForReplay = (task: string) => fetch(`${base}/g01/cases/${row.id}/evidence`, {
     method: "POST", headers: { Authorization: `Bearer ${c.tokens.technician}`, "Content-Type": "application/octet-stream", "X-File-Name": "tep-giu-task-goc.png", "Idempotency-Key": replayKey, "X-Task-Id": task }, body: png,
@@ -107,8 +119,11 @@ test("a delayed upload cannot become evidence for a later repair task", async ({
   expect(originalResponse.status).toBe(201);
   const originalFile = (await originalResponse.json()).item;
   function objects() {
-    const code = `import {createRequire} from 'node:module';const require=createRequire(new URL('./apps/api/package.json',import.meta.url));const {S3Client,ListObjectsV2Command}=require('@aws-sdk/client-s3');const s3=new S3Client({endpoint:process.env.S3_ENDPOINT,region:'us-east-1',forcePathStyle:true,credentials:{accessKeyId:process.env.S3_ACCESS_KEY,secretAccessKey:process.env.S3_SECRET_KEY}});const keys=[];try{for(const Bucket of ['quarantine','clean']){const r=await s3.send(new ListObjectsV2Command({Bucket,Prefix:${JSON.stringify(row.id + "/")}}));if(r.IsTruncated)throw Error('Unexpected object count for the isolated case');keys.push(...(r.Contents||[]).map(o=>o.Key));}console.log(JSON.stringify([...new Set(keys)].sort()));}finally{s3.destroy();}`;
-    return JSON.parse(compose(["exec", "-T", "api", "node", "--input-type=module"], { input: code }).trim());
+    const code = `import {createRequire} from 'node:module';const require=createRequire(new URL('./apps/api/package.json',import.meta.url));const {S3Client,ListObjectsV2Command}=require('@aws-sdk/client-s3');const s3=new S3Client({endpoint:process.env.S3_ENDPOINT,region:'us-east-1',forcePathStyle:true,credentials:{accessKeyId:process.env.S3_ACCESS_KEY,secretAccessKey:process.env.S3_SECRET_KEY}});const keys=[];try{for(const Bucket of ['quarantine','clean']){const r=await s3.send(new ListObjectsV2Command({Bucket,Prefix:${JSON.stringify(objectPrefix)}}));if(r.IsTruncated)throw Error('Unexpected object count for the isolated case');keys.push(...(r.Contents||[]).map(o=>o.Key));}console.log(JSON.stringify([...new Set(keys)].sort()));}finally{s3.destroy();}`;
+    const items = JSON.parse(compose(["exec", "-T", "api", "node", "--input-type=module"], { input: code, ...(connected ? { project: coreProject } : {}) }).trim());
+    // A wrong project/prefix must fail, rather than passing on two empty lists.
+    expect(items.length).toBeGreaterThan(0);
+    return items;
   }
   await openTechnician(page, row.code);
   const section = page.getByRole("region", { name: "Bằng chứng hồ sơ", exact: true });
