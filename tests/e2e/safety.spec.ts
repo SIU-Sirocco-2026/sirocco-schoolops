@@ -146,6 +146,17 @@ test("three safety roles complete a restricted case with shared UI, clean eviden
   await expect(
     a!.getByRole("heading", { name: "Nghiệm thu an toàn", exact: true }),
   ).toBeVisible();
+  for (const width of [1440, 390]) {
+    await a!.setViewportSize({ width, height: 900 });
+    expect(
+      await a!.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await a!
+      .locator(".action-panel")
+      .screenshot({ path: `test-results/g03-review-duty-${width}.png` });
+  }
   await a!
     .getByRole("button", { name: "Phê duyệt và đóng hồ sơ", exact: true })
     .click();

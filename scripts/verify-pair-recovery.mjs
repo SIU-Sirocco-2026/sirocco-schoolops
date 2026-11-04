@@ -72,7 +72,11 @@ await check(
         { "Idempotency-Key": key },
       );
       row = first.item;
-      assert.equal(row.syncStatus, "pending");
+      assert.ok(["pending", "needs_reconciliation"].includes(row.syncStatus));
+      const queued = await c.call("reporter", `/g01/cases/${row.id}`);
+      assert.equal(queued.synchronization.length, 1);
+      assert.equal(queued.synchronization[0].state, "pending");
+      assert.equal(queued.synchronization[0].action, "created");
       const again = await c.call(
         "reporter",
         "/g01/cases",
@@ -92,6 +96,13 @@ await check(
     assert.equal(replay.item.id, row.id);
     assert.equal(replay.item.processId, row.processId);
     assert.ok(row.processId && row.taskId);
+    const settled = await c.call("reporter", `/g01/cases/${row.id}`);
+    assert.equal(settled.synchronization.length, 0);
+    assert.equal(
+      settled.timeline.filter((event) => event.action === "workflow_started")
+        .length,
+      1,
+    );
   },
 );
 await check(
