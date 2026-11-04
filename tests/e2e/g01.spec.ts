@@ -197,6 +197,13 @@ test("G01 four browser roles complete both return loops with timeline, deadline 
     .fill("Thiết bị đã lên hình, đang theo dõi.");
   await t.getByRole("button", { name: "Lưu kết quả", exact: true }).click();
   await expect(t.getByRole("status")).toContainText("Lưu kết quả xử lý");
+  const saveButton = await t
+    .getByRole("button", { name: "Lưu kết quả", exact: true })
+    .boundingBox();
+  const saveFeedback = await t.getByRole("status").boundingBox();
+  expect(saveButton).not.toBeNull();
+  expect(saveFeedback).not.toBeNull();
+  expect(Math.abs(saveFeedback!.y - saveButton!.y)).toBeLessThan(160);
   await state(t, "Đang xử lý");
   await t.setViewportSize({ width: 390, height: 844 });
   await noOverflow(t);

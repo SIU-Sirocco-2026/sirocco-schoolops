@@ -710,11 +710,19 @@ export function G01({
           {error || listError || pollError}
         </div>
       )}
-      {notice && (
-        <div role="status" className="message success">
-          {notice}
-        </div>
-      )}
+      {notice &&
+        !(
+          detail &&
+          catalog &&
+          !detailError &&
+          detail.item.syncStatus === "ready" &&
+          (detail.item.actions.includes("submit") ||
+            detail.item.actions.includes("resolve"))
+        ) && (
+          <div role="status" className="message success">
+            {notice}
+          </div>
+        )}
       {showCreate && catalog && (
         <section className="panel report-panel">
           <div className="section-heading">
@@ -1249,6 +1257,7 @@ export function G01({
                     act={act}
                     evidenceReady={evidenceReady}
                     prefix={prefix}
+                    notice={notice}
                   />
                 )
               )}
@@ -1572,6 +1581,7 @@ function Actions({
   busy,
   blocked,
   act,
+  notice,
 }: {
   item: Case;
   catalog: Catalog;
@@ -1579,6 +1589,7 @@ function Actions({
   blocked: boolean;
   evidenceReady: boolean;
   prefix: string;
+  notice: string;
   act: (action: string, fields?: Record<string, unknown>) => Promise<void>;
 }) {
   const [reason, setReason] = useState(""),
@@ -1618,8 +1629,16 @@ function Actions({
   return (
     <div className="action-panel" aria-label="Thao tác hồ sơ">
       <h3 id={`case-actions-${prefix}`} tabIndex={-1}>
-        Bước tiếp theo
+        {prefix === "g03" && has("approve")
+          ? "Nghiệm thu an toàn"
+          : "Bước tiếp theo"}
       </h3>
+      {prefix === "g03" && has("approve") && (
+        <p className="hint">
+          Bạn được phân công nghiệm thu hồ sơ này. Kiểm tra kết quả và bằng
+          chứng trước khi phê duyệt hoặc yêu cầu xử lý lại.
+        </p>
+      )}
       {has("approve") && (
         <button
           className="button primary"
@@ -1862,6 +1881,7 @@ function Actions({
               className="button secondary"
               type="submit"
               value="save_work"
+              aria-describedby={notice ? `work-feedback-${prefix}` : undefined}
               disabled={busy || blocked}
             >
               Lưu kết quả
@@ -1874,6 +1894,15 @@ function Actions({
             >
               {has("resolve") ? "Hoàn tất ứng phó và đóng" : "Gửi nghiệm thu"}
             </button>
+            {notice && (
+              <div
+                className="message success work-save-feedback"
+                role="status"
+                id={`work-feedback-${prefix}`}
+              >
+                {notice}
+              </div>
+            )}
             {!evidenceReady && (
               <p>
                 Cần tải ít nhất một bằng chứng cho lần xử lý này và đợi quét

@@ -1003,6 +1003,10 @@
   border-radius: 4px;
   margin: 2px 0 0;
 }
+.workspace-modern .action-buttons > .work-save-feedback {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+}
 .workspace-modern .work-result {
   padding: 18px 20px;
   background: #f6f8fb;

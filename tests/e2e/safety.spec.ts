@@ -142,6 +142,12 @@ test("three safety roles complete a restricted case with shared UI, clean eviden
   await expect(a!.locator(".case-code")).toHaveText(code);
   await a!
     .getByRole("button", { name: "Phê duyệt và đóng hồ sơ", exact: true })
+    .waitFor();
+  await expect(
+    a!.getByRole("heading", { name: "Nghiệm thu an toàn", exact: true }),
+  ).toBeVisible();
+  await a!
+    .getByRole("button", { name: "Phê duyệt và đóng hồ sơ", exact: true })
     .click();
   await expect(a!.locator(".case-detail > .status")).toHaveText("Đã đóng");
   await expect(
