@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+# Use with compose.yaml and a fresh project distinct from the SchoolOps demo.
+services:
+  keycloak:
+    networks:
+      core: {}
+      core-link:
+        aliases: [sirocco-core-identity]
+  api:
+    networks:
+      core:
+        aliases: [sirocco-foundation-api]
+    environment:
+      SIROCCO_RUNTIME_MODE: core
+      CORE_CONNECTOR_TOKEN: ${CORE_CONNECTOR_TOKEN:-}
+    volumes: !override
+      - ./packs/foundation:/app/packs/foundation:ro
+  worker:
+    environment:
+      SIROCCO_RUNTIME_MODE: core
+  web:
+    profiles: [schoolops]
+  gateway:
+    networks:
+      core: {}
+      core-link:
+        aliases: [sirocco-core-gateway]
+    depends_on: !override
+      api: { condition: service_healthy }
+    volumes:
+      - ./infra/apisix/core.yaml:/usr/local/apisix/conf/apisix.yaml:ro
+networks:
+  core-link:
+    name: ${SIROCCO_CORE_NETWORK:-sirocco-core-link}

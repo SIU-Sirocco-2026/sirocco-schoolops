@@ -58,6 +58,7 @@ Bộ này lấy token qua client smoke **chỉ dùng cho kiểm demo local**, ch
 | HTTP, token, timeout, xử lý lỗi và key explicit | Không cần UI hoặc SDK nội bộ | URL gateway, cấu hình client/Identity và cách cấp/refresh token |
 | Danh sách/tạo/hoàn tất foundation | Gọi đúng API đã công bố | Endpoint, schema, role/quan hệ và luật nghiệp vụ khác |
 | Workflow engine và lưu trạng thái | Client chỉ dùng process/definition refs API trả | Adapter backend, BPMN, assignee và mô hình dữ liệu vẫn do SchoolOps cấu hình |
-| Scanner/bằng chứng/gói phiên bản | Chưa được client ví dụ này gọi | Muốn dùng G01/G02/G03 phải theo API riêng, gồm revision và `X-Task-Id` khi upload |
+| Tệp Foundation | Upload có khóa, đọc trạng thái quét, tải và tính checksum qua API | Quyền theo người tạo/người nhận tác vụ; cần worker và ClamAV |
+| Bằng chứng/gói phiên bản SchoolOps | Theo API G01/G02/G03 | Revision và `X-Task-Id` khi upload vẫn theo hợp đồng nghiệp vụ |
 
 Không sửa backend để ví dụ chạy được. Việc client độc lập gọi được API là bằng chứng về ranh giới HTTP đã kiểm, không thay bằng chứng một ứng dụng lĩnh vực khác, đa tenant, plug-in tự do, HA hoặc trải nghiệm người dùng thật.

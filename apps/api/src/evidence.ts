@@ -20,6 +20,7 @@ import {
   type EvidenceStore,
 } from "./storage.js";
 import type { VirusScanner } from "./scanner.js";
+import { scanQuarantinedObject } from "./scan-object.js";
 
 async function permitted(
   db: pg.Pool | pg.PoolClient,
@@ -372,19 +373,15 @@ export async function scanNextEvidence(
       await db.query("COMMIT");
       return false;
     }
-    const data = await store.get(file.object_key);
-    let status: string, message: string, version: string;
-    if (checksum(data) !== file.checksum || data.length !== file.size) {
-      status = "rejected";
-      message = "Checksum không khớp tệp đã nhận";
-      version = "integrity-check-v1";
-    } else {
-      const result = await scanner.scan(data);
-      status = result.clean ? "clean" : "rejected";
-      message = result.message;
-      version = result.version;
-      if (result.clean) await store.promote(file.object_key, data);
-    }
+    const { status, message, version } = await scanQuarantinedObject(
+      {
+        object_key: file.object_key,
+        checksum: file.checksum,
+        size: file.size,
+      },
+      store,
+      scanner,
+    );
     await db.query(
       `UPDATE evidence SET scan_status=$2,scan_message=$3,scan_version=$4,attempts=attempts+1,scanned_at=now() WHERE id=$1`,
       [file.id, status, message, version],

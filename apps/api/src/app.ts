@@ -15,13 +15,13 @@ import {
 import type { JWTVerifyGetKey } from "jose";
 import type { Flowable } from "./workflow.js";
 import { HttpError } from "./errors.js";
-import { g01Router } from "./g01.js";
 import type { EvidenceStore } from "./storage.js";
-import { packsRouter } from "./packs.js";
-import { safetyRouter } from "./safety.js";
-import { environmentRouter } from "./environment.js";
+import { foundationFilesRouter } from "./foundation-files.js";
 
-type Options = {
+export type AppOptions = {
+  business?: express.Router;
+  connector?: express.Router;
+  coreOnly?: boolean;
   pool: pg.Pool;
   workflow: Flowable;
   issuer: string;
@@ -29,7 +29,6 @@ type Options = {
   key: JWTVerifyGetKey;
   technicianId: string;
   definitionId: () => string | undefined;
-  g01DefinitionId?: () => string | undefined;
   store?: EvidenceStore;
   readiness: () => Promise<unknown>;
 };
@@ -53,10 +52,11 @@ const uuid = z.uuid();
 const applicationVersion = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
 ).version as string;
-export function createApp(options: Options) {
+export function createApp(options: AppOptions) {
   const app = express();
   app.disable("x-powered-by");
   app.use("/api/packs", express.json({ limit: "256kb" }));
+  app.use("/api/core/connector", express.json({ limit: "256kb" }));
   app.use(express.json({ limit: "64kb" }));
   app.use((_req, res, next) => {
     res.set({
@@ -87,8 +87,10 @@ export function createApp(options: Options) {
       phase: 7,
       version: applicationVersion,
       sourceRevision: process.env.APP_SOURCE_REVISION || "unknown",
+      ...(options.coreOnly ? { runtime: "core" } : {}),
     }),
   );
+  if (options.connector) app.use("/api/core/connector", options.connector);
   app.use("/api", async (req, res, next) => {
     const authorization = req.headers.authorization;
     if (!authorization?.startsWith("Bearer "))
@@ -137,38 +139,12 @@ export function createApp(options: Options) {
     next();
   });
   app.get("/api/me", (_req, res) => res.json({ user: res.locals.principal }));
-  app.use("/api/packs", packsRouter(options.pool, options.workflow));
-  app.use("/api/g03", safetyRouter(options.pool));
-  app.use(
-    "/api/g03",
-    g01Router({
-      pool: options.pool,
-      workflow: options.workflow,
-      definitionId: () => undefined,
-      store: options.store,
-      packId: "g03",
-    }),
-  );
-  app.use("/api/g02", environmentRouter(options.pool, options.workflow));
-  app.use(
-    "/api/g02",
-    g01Router({
-      pool: options.pool,
-      workflow: options.workflow,
-      definitionId: () => undefined,
-      store: options.store,
-      packId: "g02",
-    }),
-  );
-  app.use(
-    "/api/g01",
-    g01Router({
-      pool: options.pool,
-      workflow: options.workflow,
-      definitionId: options.g01DefinitionId || (() => undefined),
-      store: options.store,
-    }),
-  );
+  if (options.store)
+    app.use(
+      "/api/foundation",
+      foundationFilesRouter(options.pool, options.store),
+    );
+  if (options.business) app.use("/api", options.business);
   app.get("/api/foundation/tasks", async (_req, res) => {
     const user = res.locals.principal as Principal;
     const result = await options.pool.query<Run>(
@@ -360,6 +336,13 @@ export function createApp(options: Options) {
     next(new HttpError(404, "NOT_FOUND", "Đường dẫn không tồn tại.")),
   );
   const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+    if (error instanceof z.ZodError)
+      return void res.status(400).json({
+        error: {
+          code: "INVALID_INPUT",
+          message: "Dữ liệu không đúng hợp đồng API.",
+        },
+      });
     if (error?.type === "entity.too.large")
       return void res.status(413).json({
         error: {

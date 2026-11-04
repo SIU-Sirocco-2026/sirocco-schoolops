@@ -654,7 +654,7 @@ await check(
 // Create an isolated API process using the real production code and services, then
 // terminate its executor at the precise post-engine/pre-DB-commit crash window.
 function injected(operation, path, body) {
-  const source = `import {createApp} from './apps/api/dist/app.js';import {pool} from './apps/api/dist/db.js';import {Flowable} from './apps/api/dist/workflow.js';import {remoteKey} from './apps/api/dist/auth.js';
+  const source = `import {createSchoolOpsApp as createApp} from './apps/api/dist/schoolops.js';import {pool} from './apps/api/dist/db.js';import {Flowable} from './apps/api/dist/workflow.js';import {remoteKey} from './apps/api/dist/auth.js';
  const w=new Flowable(process.env.FLOWABLE_URL,process.env.FLOWABLE_USER,process.env.FLOWABLE_PASSWORD);
  const orig=w.${operation}.bind(w);w.${operation}=async(...args)=>{await orig(...args);process.exit(77);};
  const app=createApp({pool,workflow:w,issuer:process.env.OIDC_ISSUER,audience:process.env.OIDC_AUDIENCE,key:remoteKey(process.env.OIDC_JWKS_URL),technicianId:'${tech}',definitionId:()=>'',g01DefinitionId:()=>${JSON.stringify(body.definitionId || row.definitionId)},readiness:async()=>({})});

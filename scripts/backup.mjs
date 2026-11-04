@@ -81,7 +81,7 @@ export function safeEntries(names) {
     )
       throw new Error("Unsafe archive entry");
 }
-function checkArchive(path) {
+export function checkArchive(path) {
   const names = run("tar", ["-tf", path]).trim().split(/\r?\n/);
   safeEntries(names);
   if (
@@ -143,7 +143,7 @@ export function databaseInventory(options = {}) {
   }
   return result;
 }
-function fileInventory(volume) {
+export function fileInventory(volume) {
   const code = `const f=require('fs'),p=require('path'),c=require('crypto');const out=[];function walk(dir){for(const e of f.readdirSync(dir,{withFileTypes:true})){const name=p.join(dir,e.name);if(e.isDirectory())walk(name);else if(e.isFile())out.push({path:p.relative('/data',name),size:f.statSync(name).size,sha256:c.createHash('sha256').update(f.readFileSync(name)).digest('hex')});else throw Error('Links/special files are unsupported');}}walk('/data');console.log(JSON.stringify(out.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)));`;
   return JSON.parse(
     docker([
@@ -186,6 +186,16 @@ export async function backup(output, password = passphrase) {
   const services = runningServices();
   if (!services.includes("postgres") || !services.includes("api"))
     throw new Error("A running initialized stack is required");
+  const apiId = compose(["ps", "-q", "api"]).trim();
+  const apiEnv = JSON.parse(docker(["inspect", apiId]))[0].Config.Env;
+  if (
+    apiEnv.some(
+      (line) => line.startsWith("CORE_API_URL=") && line !== "CORE_API_URL=",
+    )
+  )
+    throw new Error(
+      "Connected SchoolOps requires backup:pair:create for a consistent Core + application snapshot.",
+    );
   const work = await scratch(),
     data = join(work, "data");
   await mkdir(data);

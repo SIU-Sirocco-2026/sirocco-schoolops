@@ -4,6 +4,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { client, recorder, root, png } from "./test-client.mjs";
+import { compose } from "./ops-lib.mjs";
+const engineProject = process.env.SIROCCO_CORE_PROJECT;
+if (engineProject) assert.match(engineProject, /^[a-z0-9][a-z0-9_-]*$/);
+const engine = (action) =>
+  compose(
+    [action, "flowable"],
+    engineProject ? { project: engineProject } : {},
+  );
 const c = await client(),
   { check } = await recorder("phase4-integration");
 const activate = (v) => c.call("admin", `/packs/g01/${v}/activate`, {});
@@ -222,10 +230,7 @@ try {
   await check(
     "deploy and activation failures preserve the active revision and leave no partially installed application revision",
     async () => {
-      execFileSync("docker", ["compose", "stop", "flowable"], {
-        cwd: root,
-        stdio: "pipe",
-      });
+      engine("stop");
       try {
         const v3 = structuredClone(v2);
         v3.manifest.version = "3.0.0";
@@ -238,10 +243,7 @@ try {
         );
         assert.ok(!data.items.some((r) => r.version === "3.0.0"));
       } finally {
-        execFileSync("docker", ["compose", "start", "flowable"], {
-          cwd: root,
-          stdio: "pipe",
-        });
+        engine("start");
       }
       for (let i = 0; i < 90; i++) {
         try {
