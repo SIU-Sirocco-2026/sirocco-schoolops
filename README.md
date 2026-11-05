@@ -24,7 +24,7 @@ Ghi lại `git rev-parse HEAD` trước khi thử. Nếu reviewer được giao 
 
 Đăng nhập thử bằng `reporter`, `coordinator`, `technician`, `approver` theo [hướng dẫn vai trò](docs/USER-GUIDE.md). Mỗi bản cài riêng có database riêng; để cùng bàn giao một hồ sơ giữa các thành viên, dùng [một môi trường chung](docs/SHARED-EVALUATION.md).
 
-[Bản thử v0.1.0-rc.2](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.1.0-rc.2) được giữ nguyên để tái lập lịch sử. Ứng viên mới dùng SchoolOps `0.2.0-rc.1` và thư viện Core `0.1.0-rc.4`; hai phía có phiên bản/source riêng. Đối chiếu `sourceRevision` cùng manifest. [Quy trình đóng gói hai repo](docs/RELEASE-PAIR.md) tạo source, SBOM/notices và kiểm cài từ archive trước bàn giao.
+[Bản thử v0.1.0-rc.2](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.1.0-rc.2) được giữ nguyên để tái lập lịch sử. Ứng viên mới dùng SchoolOps `0.2.0-rc.2` và thư viện Core `0.1.0-rc.4`; hai phía có phiên bản/source riêng. Đối chiếu `sourceRevision` cùng manifest. [Quy trình đóng gói hai repo](docs/RELEASE-PAIR.md) tạo source, SBOM/notices và kiểm cài từ archive trước bàn giao.
 
 Các thao tác mới và cách tạo dữ liệu giả lập nằm trong [hướng dẫn nghiệp vụ đại học](docs/UNIVERSITY-WORKFLOWS.md).
 
