@@ -1,43 +1,78 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CaseWorkspace, statusNames } from "./CaseWorkspace.js";
 import { navigate } from "./workspace-state.js";
 import { IconLeaf, IconRefresh } from "@tabler/icons-react";
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>;
 export function Environment({ request }: { request: Request }) {
+  const selectedSource = useRef("");
+  const generation = useRef(0);
+  const busy = useRef(false);
   const [sources, setSources] = useState<any[]>([]),
+    [sourceId, setSourceId] = useState(""),
     [observations, setObservations] = useState<any[]>([]),
     [episodes, setEpisodes] = useState<any[]>([]),
     [rule, setRule] = useState<any>(null),
     [lineage, setLineage] = useState<any>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
-  async function refresh() {
-    setLoading(true);
+  async function refresh(preferredSource?: string, silent = false) {
+    if (silent && busy.current) return;
+    busy.current = true;
+    const current = ++generation.current;
+    if (!silent) setLoading(true);
     try {
-      const [s, o, e] = await Promise.all([
-        request<any>("/api/g02/sources"),
-        request<any>("/api/g02/sources/demo-pm25/observations"),
+      const s = await request<any>("/api/g02/sources");
+      const preferred = preferredSource || selectedSource.current;
+      const selected = s.items.some((item: any) => item.id === preferred)
+        ? preferred
+        : s.items[0]?.id || "";
+      const [o, e] = await Promise.all([
+        selected
+          ? request<any>(
+              "/api/g02/sources/" +
+                encodeURIComponent(selected) +
+                "/observations",
+            )
+          : Promise.resolve({ items: [] }),
         request<any>("/api/g02/episodes"),
       ]);
+      if (current !== generation.current) return;
+      if (selectedSource.current !== selected) setLineage(null);
+      selectedSource.current = selected;
+      setSourceId(selected);
       setSources(s.items);
       setRule(s.rule);
       setObservations(o.items);
       setEpisodes(e.items);
       setError("");
     } catch (e) {
+      if (current !== generation.current) return;
       setError((e as Error).message);
       setSources([]);
       setObservations([]);
       setEpisodes([]);
       setLineage(null);
     } finally {
-      setLoading(false);
+      if (current === generation.current) {
+        busy.current = false;
+        setLoading(false);
+      }
     }
   }
+  const pollRefresh = useRef(refresh);
+  pollRefresh.current = refresh;
   useEffect(() => {
-    void refresh();
+    void pollRefresh.current();
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void pollRefresh.current(undefined, true);
+    }, 15000);
+    return () => {
+      generation.current++;
+      busy.current = false;
+      window.clearInterval(timer);
+    };
   }, []);
   async function trace(e: any) {
     try {
@@ -83,12 +118,37 @@ export function Environment({ request }: { request: Request }) {
             {error}
           </p>
         )}
+        {sources.length > 1 && (
+          <label>
+            Nguồn dữ liệu
+            <select
+              value={sourceId}
+              disabled={loading}
+              onChange={(event) => void refresh(event.target.value)}
+            >
+              {sources.map((source) => (
+                <option key={source.id} value={source.id}>
+                  {source.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {sources.map((s) => (
           <p key={s.id}>
             <strong>{s.name}</strong> · Trạm {s.stationId} · Thời gian mẫu cuối:{" "}
             {s.watermark
               ? new Date(s.watermark).toLocaleString("vi-VN")
               : "Chưa nhận"}
+            <span className="environment-source-health">
+              {s.freshness === "fresh"
+                ? "Đang nhận dữ liệu phát lại"
+                : s.freshness === "stale"
+                  ? "Nguồn đã ngừng gửi dữ liệu hợp lệ"
+                  : "Chưa có dữ liệu hợp lệ"}
+              {s.pendingRouting > 0 &&
+                " · " + s.pendingRouting + " đợt đang chờ phân công"}
+            </span>
           </p>
         ))}
         {loading && (
@@ -103,19 +163,24 @@ export function Environment({ request }: { request: Request }) {
         <ul className="evidence-list episode-list">
           {episodes.map((e) => (
             <li key={e.id}>
-              <strong>{e.code}</strong>
+              <strong>{e.code || "Đợt cảnh báo đang chờ phân công"}</strong>
               <p>
                 {e.conditionEndedAt
                   ? "Điều kiện đã phục hồi"
                   : "Đang có điều kiện cảnh báo"}{" "}
-                · Hồ sơ: {statusNames[e.status] || e.status}
+                ·{" "}
+                {e.routingStatus === "pending"
+                  ? "Đã lưu dữ liệu; đang chờ cán bộ phụ trách"
+                  : "Hồ sơ: " + (statusNames[e.status] || e.status)}
               </p>
-              <button
-                className="button secondary"
-                onClick={() => void trace(e)}
-              >
-                Truy nguồn và mở hồ sơ {e.code}
-              </button>
+              {e.caseId && (
+                <button
+                  className="button secondary"
+                  onClick={() => void trace(e)}
+                >
+                  Truy nguồn và mở hồ sơ {e.code}
+                </button>
+              )}
             </li>
           ))}
         </ul>

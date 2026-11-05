@@ -7,7 +7,10 @@ import type pg from "pg";
 import type { Flowable } from "./workflow.js";
 import type { Principal } from "./auth.js";
 import { activePack, canonical, type BusinessPack } from "./packs.js";
-import { createCaseRecord } from "./case-create.js";
+import {
+  routeEnvironmentEpisode,
+  sourceFreshness,
+} from "./environment-routing.js";
 import { executeCommand } from "./outbox.js";
 import { HttpError } from "./errors.js";
 import { hydrateObservationPayloads } from "./environment-archive.js";
@@ -102,7 +105,7 @@ export function environmentRouter(
     const user = res.locals.principal as Principal;
     requireRole(user, "environment_ingestor");
     const db = await pool.connect();
-    let commandId: string | undefined,
+    let routingEpisodeId: string | undefined,
       response: any,
       status = 201;
     try {
@@ -159,7 +162,10 @@ export function environmentRouter(
             ])
           ).rows[0]
         : null;
-      if (episode) rule = episode.rule_snapshot;
+      if (episode) {
+        rule = episode.rule_snapshot;
+        if (episode.routing_status === "pending") routingEpisodeId = episode.id;
+      }
       const q = qualityCheck(raw, source.station_id, source.watermark),
         gap =
           q.quality === "valid" &&
@@ -242,54 +248,22 @@ export function environmentRouter(
             if (source.high_count === 0) source.candidate_since = q.observedAt;
             source.high_count++;
             if (source.high_count >= rule.openConsecutive) {
-              if (
-                !(
-                  await db.query(
-                    "SELECT 1 FROM memberships WHERE subject_id=$1 AND enabled AND 'environment_officer'=ANY(roles)",
-                    [source.officer_id],
-                  )
-                ).rowCount
-              )
-                throw new HttpError(
-                  409,
-                  "NO_ENVIRONMENT_OFFICER",
-                  "Cán bộ đã bị thu hồi quyền; thử lại event sau khi khôi phục.",
-                );
-              const episodeId = randomUUID(),
-                payload = {
-                  title: `Cảnh báo PM2.5 ${source.station_id}`,
-                  roomId: source.room_id,
-                  assetId: null,
-                  description: `Nguồn ${source.name}; dữ liệu phát lại. Quy tắc ${rule.version}: ${rule.openConsecutive} số đo liên tiếp > ${rule.threshold} ug/m3. Ngưỡng minh họa, không phải khuyến cáo sức khỏe.`,
-                };
-              const created = await createCaseRecord(db, {
-                payload,
-                pack: revision,
-                reporterId: user.id,
-                coordinatorId: source.officer_id,
-                technicianId: source.officer_id,
-                actorId: user.id,
-                key: episodeId,
-                hash: createHash("sha256")
-                  .update(canonical(payload))
-                  .digest("hex"),
-              });
-              if (!created) throw Error("Episode case collision");
-              commandId = created.commandId;
+              const episodeId = randomUUID();
               episode = (
                 await db.query(
-                  `INSERT INTO environment_episodes(id,source_id,rule_revision_id,rule_snapshot,case_id,started_at,last_observed_at) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+                  `INSERT INTO environment_episodes(id,source_id,rule_revision_id,rule_snapshot,reporter_id,routing_status,started_at,last_observed_at) VALUES($1,$2,$3,$4,$5,'pending',$6,$7) RETURNING *`,
                   [
                     episodeId,
                     source.id,
                     revision.id,
                     JSON.stringify(rule),
-                    created.row.id,
+                    user.id,
                     source.candidate_since,
                     q.observedAt,
                   ],
                 )
               ).rows[0];
+              routingEpisodeId = episodeId;
               source.open_episode = episodeId;
               source.low_count = 0;
               await db.query(
@@ -303,7 +277,7 @@ export function environmentRouter(
           }
         }
         await db.query(
-          `UPDATE environment_sources SET watermark=$2,high_count=$3,low_count=$4,candidate_since=$5,open_episode=$6,last_end=$7,state_revision_id=$8,updated_at=now() WHERE id=$1`,
+          `UPDATE environment_sources SET watermark=$2,high_count=$3,low_count=$4,candidate_since=$5,open_episode=$6,last_end=$7,state_revision_id=$8,last_valid_received_at=now(),updated_at=now() WHERE id=$1`,
           [
             source.id,
             q.observedAt,
@@ -323,6 +297,7 @@ export function environmentRouter(
         duplicate: false,
         episodeId: episode?.id || null,
         caseId: episode?.case_id || null,
+        routingStatus: episode?.routing_status || null,
       };
       await db.query("COMMIT");
     } catch (e) {
@@ -331,8 +306,89 @@ export function environmentRouter(
     } finally {
       db.release();
     }
-    if (commandId) await executeCommand(pool, workflow, commandId);
+    if (routingEpisodeId) {
+      try {
+        const routed = await routeEnvironmentEpisode(pool, routingEpisodeId);
+        if (routed) {
+          response.caseId = routed.caseId;
+          response.routingStatus = "ready";
+          await executeCommand(pool, workflow, routed.commandId);
+        }
+      } catch {
+        // Ingest has committed. Worker retries routing independently of this response.
+        if (!response.caseId) response.routingStatus = "pending";
+      }
+      if (response.routingStatus === "pending") status = 202;
+    }
     res.status(status).json(response);
+  });
+  // Technical administration can reconfigure routing without reading samples/case content.
+  router.get("/routing", async (_req, res) => {
+    requireRole(res.locals.principal, "admin");
+    const result =
+      await pool.query(`SELECT s.id,s.name,s.officer_id AS "officerId",s.enabled,
+      (SELECT count(*)::int FROM environment_episodes e WHERE e.source_id=s.id AND e.routing_status='pending') AS "pendingRouting"
+      FROM environment_sources s ORDER BY s.id`);
+    res.json({ items: result.rows });
+  });
+  router.post("/sources/:id/routing", async (req, res) => {
+    const user = res.locals.principal as Principal;
+    requireRole(user, "admin");
+    const body = z
+      .object({
+        officerId: z.uuid(),
+        reason: z.string().trim().min(5).max(1000),
+      })
+      .strict()
+      .parse(req.body);
+    const db = await pool.connect();
+    try {
+      await db.query("BEGIN");
+      const source = (
+        await db.query(
+          "SELECT * FROM environment_sources WHERE id=$1 FOR UPDATE",
+          [req.params.id],
+        )
+      ).rows[0];
+      if (!source)
+        throw new HttpError(
+          404,
+          "SOURCE_NOT_FOUND",
+          "Không tìm thấy cấu hình nguồn.",
+        );
+      if (
+        !(
+          await db.query(
+            "SELECT 1 FROM memberships WHERE subject_id=$1 AND enabled AND 'environment_officer'=ANY(roles) FOR SHARE",
+            [body.officerId],
+          )
+        ).rowCount
+      )
+        throw new HttpError(
+          400,
+          "INVALID_ENVIRONMENT_OFFICER",
+          "Người nhận cần đang hoạt động và có vai trò cán bộ môi trường.",
+        );
+      await db.query(
+        "UPDATE environment_sources SET officer_id=$2,updated_at=now() WHERE id=$1",
+        [source.id, body.officerId],
+      );
+      await db.query(
+        "INSERT INTO environment_routing_events(source_id,actor_id,previous_officer_id,officer_id,reason) VALUES($1,$2,$3,$4,$5)",
+        [source.id, user.id, source.officer_id, body.officerId, body.reason],
+      );
+      await db.query(
+        "UPDATE environment_episodes SET next_routing_attempt_at=now() WHERE source_id=$1 AND routing_status='pending'",
+        [source.id],
+      );
+      await db.query("COMMIT");
+      res.json({ sourceId: source.id, officerId: body.officerId });
+    } catch (error) {
+      await db.query("ROLLBACK");
+      throw error;
+    } finally {
+      db.release();
+    }
   });
   router.use((_req, res, next) => {
     try {
@@ -344,12 +400,16 @@ export function environmentRouter(
   });
   router.get("/sources", async (_req, res) => {
     const r = await pool.query(
-      'SELECT id,name,station_id AS "stationId",watermark,high_count AS "highCount",low_count AS "lowCount",open_episode AS "openEpisode",enabled FROM environment_sources WHERE officer_id=$1 ORDER BY id',
+      `SELECT id,name,station_id AS "stationId",watermark,high_count AS "highCount",low_count AS "lowCount",open_episode AS "openEpisode",enabled,last_valid_received_at AS "lastValidReceivedAt",stale_after_seconds AS "staleAfterSeconds",(SELECT count(*)::int FROM environment_episodes e WHERE e.source_id=environment_sources.id AND e.routing_status='pending') AS "pendingRouting" FROM environment_sources WHERE officer_id=$1 ORDER BY id`,
       [res.locals.principal.id],
     );
     const pack = await activePack(pool, "g02");
     res.json({
-      items: r.rows,
+      items: r.rows.map((s) => ({
+        ...s,
+        freshness: sourceFreshness(s.lastValidReceivedAt, s.staleAfterSeconds),
+        dataMode: "replayed",
+      })),
       rule: pack.bundle.manifest.rule,
       packRevisionId: pack.id,
     });
@@ -378,7 +438,7 @@ export function environmentRouter(
   });
   router.get("/episodes", async (_req, res) => {
     const r = await pool.query(
-      `SELECT e.id,e.source_id AS "sourceId",e.case_id AS "caseId",e.started_at AS "startedAt",e.condition_ended_at AS "conditionEndedAt",e.last_observed_at AS "lastObservedAt",e.rule_snapshot AS rule,c.code,c.status,c.sync_status AS "syncStatus" FROM environment_episodes e JOIN cases c ON c.id=e.case_id WHERE c.pack_id='g02' AND (c.coordinator_id=$1 OR c.technician_id=$1) ORDER BY e.created_at DESC LIMIT 100`,
+      `SELECT e.id,e.source_id AS "sourceId",e.case_id AS "caseId",e.started_at AS "startedAt",e.condition_ended_at AS "conditionEndedAt",e.last_observed_at AS "lastObservedAt",e.rule_snapshot AS rule,e.routing_status AS "routingStatus",e.routing_error AS "routingError",c.code,c.status,c.sync_status AS "syncStatus" FROM environment_episodes e JOIN environment_sources s ON s.id=e.source_id LEFT JOIN cases c ON c.id=e.case_id WHERE (c.pack_id='g02' AND (c.coordinator_id=$1 OR c.technician_id=$1)) OR (e.case_id IS NULL AND s.officer_id=$1) ORDER BY e.created_at DESC LIMIT 100`,
       [res.locals.principal.id],
     );
     res.json({ items: r.rows });

@@ -6,8 +6,13 @@ import { ObjectStore } from "./storage.js";
 import { ClamScanner } from "./scanner.js";
 import { scanNextFoundationFile } from "./foundation-files.js";
 import { executeCommand } from "./outbox.js";
+import { routeEnvironmentEpisode } from "./environment-routing.js";
+import { enabledPacks } from "./enabled-packs.js";
 import { scanNextEvidence } from "./evidence.js";
-import { archiveNextObservation, environmentArchiveAge } from "./environment-archive.js";
+import {
+  archiveNextObservation,
+  environmentArchiveAge,
+} from "./environment-archive.js";
 import {
   CoreConnection,
   RemoteObjectStore,
@@ -55,7 +60,15 @@ async function lane(job: () => Promise<unknown>, interval: number) {
 }
 await Promise.all([
   lane(() => executeCommand(pool, workflow), 1000),
-  lane(() => archiveNextObservation(pool, store, scanner, archiveAgeHours), 5000),
+  lane(async () => {
+    if (!enabledPacks().includes("g02")) return;
+    const routed = await routeEnvironmentEpisode(pool);
+    if (routed) await executeCommand(pool, workflow, routed.commandId);
+  }, 1000),
+  lane(
+    () => archiveNextObservation(pool, store, scanner, archiveAgeHours),
+    5000,
+  ),
   lane(async () => {
     await store.ready();
     await scanNextEvidence(pool, store, scanner);

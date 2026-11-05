@@ -46,4 +46,37 @@ export async function environmentMigration(db: pg.PoolClient) {
       INSERT INTO schema_migrations(version) VALUES(10);
     `);
   }
+  if (
+    !(await db.query("SELECT 1 FROM schema_migrations WHERE version=11"))
+      .rowCount
+  ) {
+    await db.query(`
+      ALTER TABLE environment_episodes
+        ALTER COLUMN case_id DROP NOT NULL,
+        ADD COLUMN routing_status text NOT NULL DEFAULT 'ready' CHECK (routing_status IN ('pending','ready')),
+        ADD COLUMN reporter_id uuid REFERENCES memberships(subject_id),
+        ADD COLUMN next_routing_attempt_at timestamptz NOT NULL DEFAULT now(),
+        ADD COLUMN routing_attempts integer NOT NULL DEFAULT 0,
+        ADD COLUMN routing_error text;
+      UPDATE environment_episodes e SET reporter_id=c.reporter_id FROM cases c WHERE c.id=e.case_id;
+      ALTER TABLE environment_episodes ALTER COLUMN reporter_id SET NOT NULL;
+      ALTER TABLE environment_episodes ADD CONSTRAINT environment_episode_routing_consistency CHECK (
+        (case_id IS NULL AND routing_status='pending') OR (case_id IS NOT NULL AND routing_status='ready')
+      );
+      CREATE INDEX environment_pending_routing ON environment_episodes(next_routing_attempt_at,source_id) WHERE routing_status='pending';
+      ALTER TABLE environment_sources
+        ADD COLUMN stale_after_seconds integer NOT NULL DEFAULT 900 CHECK (stale_after_seconds BETWEEN 60 AND 86400),
+        ADD COLUMN last_valid_received_at timestamptz;
+      UPDATE environment_sources s SET last_valid_received_at=(SELECT max(received_at) FROM environment_observations o WHERE o.source_id=s.id AND o.quality='valid');
+      CREATE TABLE environment_routing_events (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        source_id text NOT NULL REFERENCES environment_sources(id),
+        actor_id uuid NOT NULL REFERENCES memberships(subject_id),
+        previous_officer_id uuid NOT NULL REFERENCES memberships(subject_id),
+        officer_id uuid NOT NULL REFERENCES memberships(subject_id),
+        reason text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
+      );
+      INSERT INTO schema_migrations(version) VALUES(11);
+    `);
+  }
 }

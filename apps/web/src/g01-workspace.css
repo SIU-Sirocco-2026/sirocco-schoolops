@@ -1845,3 +1845,12 @@
     forced-color-adjust: none;
   }
 }
+
+/* Source delivery state is inline content, distinct from loading overlays. */
+.workspace-modern .environment-source-health {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

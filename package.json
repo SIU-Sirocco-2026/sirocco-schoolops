@@ -50,7 +50,8 @@
     "release:prepare": "node scripts/release.mjs",
     "release:prepare:pair": "node scripts/release-pair.mjs",
     "release:verify:pair": "node scripts/verify-release-pair.mjs",
-    "legal:audit": "node scripts/license-audit.mjs"
+    "legal:audit": "node scripts/license-audit.mjs",
+    "test:g02:ui": "node scripts/test-environment-ui.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",

@@ -2,7 +2,26 @@
 // See LICENSE and NOTICE in the repository root.
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
 import { client, root } from "./test-client.mjs";
+export async function waitForEpisodeRouting(
+  c,
+  episodeId,
+  { attempts = 90, intervalMs = 1000 } = {},
+) {
+  for (let i = 0; i < attempts; i++) {
+    const episode = (await c.call("environment", "/g02/episodes")).items.find(
+      (item) => item.id === episodeId,
+    );
+    if (episode?.caseId) return episode.caseId;
+    if (i + 1 < attempts) await sleep(intervalMs);
+  }
+  throw new Error(
+    "Episode " +
+      episodeId +
+      " is stored but still waiting for routing; check the source officer and routing queue.",
+  );
+}
 export async function replay(c) {
   const fixture = JSON.parse(
     await readFile(`${root}/connectors/environment/replay.json`, "utf8"),
@@ -43,13 +62,16 @@ export async function replay(c) {
       "sensor",
       `/g02/sources/${fixture.sourceId}/observations`,
       body,
-      event.quality === "valid" ? 201 : 202,
+      event.quality === "valid" ? [201, 202] : 202,
     );
     assert.equal(r.item.quality, event.quality);
     observations[event.id] = r.item;
     if (event.opens) {
-      assert.ok(r.episodeId && r.caseId);
-      episodes.set(r.episodeId, r.caseId);
+      assert.ok(r.episodeId);
+      episodes.set(
+        r.episodeId,
+        r.caseId || (await waitForEpisodeRouting(c, r.episodeId)),
+      );
     }
     if (event.gap) assert.equal(r.item.gapDetected, true);
     if (event.suppressed) assert.equal(r.item.suppressed, true);
