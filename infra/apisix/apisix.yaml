@@ -14,6 +14,9 @@ routes:
             X-Sirocco-Gateway: APISIX
     upstream:
       type: roundrobin
+      # Close idle upstream sockets before Node closes them at five seconds.
+      keepalive_pool:
+        idle_timeout: 3
       nodes:
         "api:3000": 1
   - id: web
