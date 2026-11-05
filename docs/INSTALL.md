@@ -38,7 +38,7 @@ pnpm install --frozen-lockfile
 
 Với ứng viên local, truyền thư mục artifact đã nhận qua `--assets-dir` như trên. Khi manifest trỏ release đã công bố, script cũng hỗ trợ tải bằng GitHub CLI. Script lấy bundle source và tarball theo `infra/core-dependency.json`, kiểm SHA-256, checkout đúng commit Core vào `.local/core-checkout`, rồi đặt tarball vào `vendor/`. Lockfile kiểm integrity khi install. Checkout Core đã tồn tại chỉ được dùng lại khi đúng SHA và sạch; script không đổi revision hoặc ghi đè chỉnh sửa của người dùng. Khi chạy lại, giữ checkout và dữ liệu đang dùng; muốn một bản khác hãy dùng clone SchoolOps mới hoặc truyền đường dẫn Core mới cho script. Checksum sai phải đối chiếu asset/manifest, không sửa hash để bỏ qua kiểm tra.
 
-Nếu được giao review theo SHA, checkout đúng SHA trước bước chuẩn bị dependency và không pull giữa lượt thử. SchoolOps `0.2.0-rc.1` dùng thư viện Core `0.1.0-rc.4`; ghi cả hai SHA trong manifest. `.local/`, `vendor/`, `.env` và cấu hình sinh ra không được commit.
+Nếu được giao review theo SHA, checkout đúng SHA trước bước chuẩn bị dependency và không pull giữa lượt thử. SchoolOps `0.2.0-rc.2` dùng thư viện Core `0.1.0-rc.4`; ghi cả hai SHA trong manifest. `.local/`, `vendor/`, `.env` và cấu hình sinh ra không được commit.
 
 ## Khởi động và đăng nhập
 

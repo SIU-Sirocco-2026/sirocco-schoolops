@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Sirocco SchoolOps API
-  version: 0.2.0-rc.1
+  version: 0.2.0-rc.2
   description: Foundation, G01/G02/G03, evidence, versioned packs and scoped reports. All non-public endpoints verify JWT and current database membership. Local demo only; APISIX enforces 300 requests per minute per client IP. HTTP 429 includes X-RateLimit-Reset in seconds and may have an HTML body; clients must not assume every error is JSON.
 servers:
   - url: http://localhost:8088
@@ -920,10 +920,11 @@ paths:
           in: path,
           name: id,
           required: true,
-          schema: { type: string, enum: [demo-pm25] },
+          schema: { type: string, minLength: 1 },
         }
     post:
-      description: environment_ingestor only. Stores raw/normalized/source/event/observed/received/quality/revision. Serializes by source. Valid samples evaluate versioned rule; invalid/late excluded. Same event/content replay returns existing; conflicting content cannot overwrite. Observation/episode/case/outbox commit atomically.
+      description: >-
+        Only an environment_ingestor can submit samples. The API saves raw and normalized data with the source, event, timestamps, quality and rule revision. Valid samples evaluate the rule in source order. The observation, episode and routing job commit together. The worker can assign a case after that commit. An identical event returns the existing observation. A conflicting event cannot overwrite it.
       requestBody:
         required: true
         content:
@@ -935,7 +936,7 @@ paths:
                 [eventId, stationId, observedAt, quantity, value, unit, label]
               properties:
                 eventId: { type: string, minLength: 1, maxLength: 100 }
-                stationId: { const: A101-PM25 }
+                stationId: { type: string, minLength: 1 }
                 observedAt: { type: string, format: date-time }
                 quantity: { const: pm25 }
                 value: { type: number }
@@ -949,21 +950,50 @@ paths:
           }
         "200": { description: duplicate=true; existing observation }
         "202":
-          {
-            description: Invalid/late observation stored with qualityErrors; excluded from rule,
-          }
+          description: >-
+            Invalid or late sample stored with quality errors, or a valid sample whose episode is waiting for routing.
         "403": { description: Missing ingestion role or disabled membership }
         "404": { description: Source missing/disabled }
-        "409":
-          {
-            description: EVENT_ID_CONFLICT or assigned officer unavailable; transaction retained safely or rolled back for retry,
-          }
+        "409": { description: EVENT_ID_CONFLICT. Original observation retained }
     get:
       description: Current assigned environment_officer only. Up to 200 recent observations with raw/normalized, units, timestamps, labels, quality/errors, gap and cooldown flags.
       responses:
         "200": { description: Observation items }
         "403": { description: Missing officer role }
         "404": { description: Source outside current scope }
+  /api/g02/routing:
+    get:
+      description: Technical admin reads source assignments and pending episode counts.
+      responses:
+        "200": { description: Source assignments and pending episode counts }
+        "403": { description: Missing admin role }
+  /api/g02/sources/{id}/routing:
+    parameters:
+      - {
+          in: path,
+          name: id,
+          required: true,
+          schema: { type: string, minLength: 1 },
+        }
+    post:
+      description: Technical admin changes the officer for pending and future episodes. The API records the reason and schedules pending routing again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [officerId, reason]
+              properties:
+                officerId: { type: string, format: uuid }
+                reason: { type: string, minLength: 5, maxLength: 1000 }
+      responses:
+        "200": { description: Source ID and new officer ID }
+        "400":
+          { description: Officer is inactive or lacks the environment role }
+        "403": { description: Missing admin role }
+        "404": { description: Source not found }
   /api/g02/sources:
     get:
       description: Assigned environment_officer sources and active illustrative rule. No sensor/admin implicit read.

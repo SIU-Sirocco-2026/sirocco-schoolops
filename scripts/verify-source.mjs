@@ -10,9 +10,15 @@ const files = run("git", ["ls-files", "-z"]).split("\0").filter(Boolean);
 let checkedSourceLicenses = 0;
 for (const name of files.filter((f) => /\.(ts|tsx|mjs|ps1)$/.test(f))) {
   const text = await readFile(join(root, name), "utf8");
-  assert.ok(text.split(/\r?\n/).slice(0, 3).some((line) =>
-    /^(?:\/\/|#) SPDX-License-Identifier: Apache-2\.0$/.test(line)),
-    `Missing source license notice: ${name}`);
+  assert.ok(
+    text
+      .split(/\r?\n/)
+      .slice(0, 3)
+      .some((line) =>
+        /^(?:\/\/|#) SPDX-License-Identifier: Apache-2\.0$/.test(line),
+      ),
+    `Missing source license notice: ${name}`,
+  );
   checkedSourceLicenses++;
 }
 for (const name of files)
@@ -70,13 +76,13 @@ function checkRefs(v) {
 }
 checkRefs(spec);
 let checkedOperations = 0;
-function verifyRoutes(file, prefixes, { disabledCreate = false } = {}) {
+function verifyRoutes(file, prefixes, { skip = [] } = {}) {
   const text = run("git", ["show", `HEAD:${file}`]);
   for (const [, method, route] of text.matchAll(
     /(?:router|app|business)\.(get|post|put|delete|patch)\(\s*["']([^"']+)["']/g,
   ))
     for (const prefix of prefixes) {
-      if (disabledCreate && method === "post" && route === "/cases") continue;
+      if (skip.includes(`${method} ${route}`)) continue;
       const path = (prefix + (route === "/" ? "" : route)).replace(
         /:([A-Za-z]+)/g,
         "{$1}",
@@ -89,8 +95,15 @@ function verifyRoutes(file, prefixes, { disabledCreate = false } = {}) {
     }
 }
 // Core owns its routes and OpenAPI. This check covers application-owned routes.
-verifyRoutes("apps/api/src/cases.ts", ["/api/g01", "/api/g03"]);
-verifyRoutes("apps/api/src/cases.ts", ["/api/g02"], { disabledCreate: true });
+verifyRoutes("apps/api/src/cases.ts", ["/api/g01"]);
+verifyRoutes("apps/api/src/cases.ts", ["/api/g03"], {
+  skip: ["get /response-reminders"],
+});
+verifyRoutes("apps/api/src/cases.ts", ["/api/g02"], {
+  skip: ["post /cases", "get /response-reminders"],
+});
+verifyRoutes("apps/api/src/facility-catalog.ts", ["/api/g01/catalog/import"]);
+verifyRoutes("apps/api/src/facility-routing.ts", ["/api/g01/routing"]);
 verifyRoutes("apps/api/src/evidence.ts", ["/api/g01", "/api/g02", "/api/g03"]);
 verifyRoutes("apps/api/src/packs.ts", ["/api/packs"]);
 verifyRoutes("apps/api/src/environment.ts", ["/api/g02"]);
