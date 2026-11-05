@@ -45,9 +45,14 @@ test("overview totals retain their permission scope, drill into real lists and p
   ).toHaveText(String(report.total));
   await expect(summary.getByRole("img")).toHaveAttribute(
     "aria-label",
-    `${report.open} đang mở, ${report.completed} hoàn thành trên tổng ${report.total} hồ sơ`,
+    `${report.open} đang mở, ${report.completed} đã khắc phục, ${report.closed_other} đóng theo kết quả khác trên tổng ${report.total} hồ sơ`,
   );
-  await expect(summary.locator(".distribution-filter")).toHaveCount(3);
+  expect(report.total).toBe(
+    report.open + report.completed + report.closed_other,
+  );
+  await expect(summary.locator(".distribution-filter")).toHaveCount(
+    report.closed_other > 0 ? 4 : 3,
+  );
   await summary
     .getByRole("button", {
       name: `Xem nhóm Hoàn thành: ${report.completed} hồ sơ`,

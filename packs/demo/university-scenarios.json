@@ -29,14 +29,29 @@
       "title": "Facility Management Unified Classification Database v1",
       "url": "https://doi.org/10.17632/cb8d2nsjss.1",
       "license": "CC BY 4.0",
-      "use": "Tham khảo lược đồ mã phòng, tài sản và hồ sơ công việc. Không sao chép dòng dữ liệu."
+      "use": "Tham khảo lược đồ mã phòng, tài sản và hồ sơ công việc. Không sao chép dòng dữ liệu.",
+      "creators": [
+        "Ashish Kumar Pampana",
+        "JungHo Jeon",
+        "Soojin Yoon",
+        "Theodore Weidner"
+      ],
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceVersion": "1 (2024-03-28)"
     },
     {
       "id": "UCI",
       "title": "Incident management process enriched event log",
       "url": "https://doi.org/10.24432/C57S4H",
       "license": "CC BY 4.0",
-      "use": "Tham khảo tình huống đổi người phụ trách. Không sao chép dòng dữ liệu."
+      "use": "Tham khảo tình huống đổi người phụ trách. Không sao chép dòng dữ liệu.",
+      "creators": [
+        "Claudio Amaral",
+        "Marcelo Fantinato",
+        "Sarajane Peres"
+      ],
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceVersion": "2018 citation, 2019 repository deposit"
     }
   ],
   "cases": [
@@ -48,7 +63,10 @@
       "assetId": "A102-LIGHT",
       "description": "Dữ liệu giả lập. Đèn hàng giữa phòng A102 chập chờn khi bật. Cần kiểm tra và sửa nội bộ.",
       "priority": "normal",
-      "sources": ["HUAF", "FMUCD"]
+      "sources": [
+        "HUAF",
+        "FMUCD"
+      ]
     },
     {
       "scenario": "external",
@@ -58,7 +76,11 @@
       "assetId": "A101-PROJECTOR",
       "description": "Dữ liệu giả lập. Máy chiếu mất tín hiệu sau vài phút. Cần kiểm tra khả năng thuê ngoài; dự toán và kết quả do người thử nhập.",
       "priority": "high",
-      "sources": ["IU-2025", "HUAF", "DUT"]
+      "sources": [
+        "IU-2025",
+        "HUAF",
+        "DUT"
+      ]
     },
     {
       "scenario": "reassign",
@@ -68,7 +90,10 @@
       "assetId": "B201-PC",
       "description": "Dữ liệu giả lập. Máy tính giảng đường không nhận thiết bị ngoại vi. Người xử lý đổi ca trước khi hoàn tất.",
       "priority": "normal",
-      "sources": ["FMUCD", "UCI"]
+      "sources": [
+        "FMUCD",
+        "UCI"
+      ]
     }
   ]
 }
