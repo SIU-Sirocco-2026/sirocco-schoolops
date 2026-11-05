@@ -153,6 +153,44 @@ export async function executeCommand(
             command.variables,
           )
         ).id;
+    } else if (
+      [
+        "claim_intake",
+        "transfer_coordinator",
+        "reassign_technician",
+        "replace_approver",
+      ].includes(command.action)
+    ) {
+      if (
+        !processId ||
+        !command.old_task_id ||
+        !row.task_key ||
+        row.adapter !== "facility-v2"
+      )
+        throw new Error("Missing assignment engine reference");
+      const binding =
+        command.action === "reassign_technician"
+          ? "technician"
+          : command.action === "replace_approver"
+            ? "approver"
+            : "coordinator";
+      const field = binding + "_id";
+      await workflow.changeTaskAssignment({
+        businessKey: row.id,
+        processId,
+        definitionId: row.definition_id,
+        taskId: command.old_task_id,
+        taskKey: row.task_key,
+        expectedAssignee: expectedAssignee(row) || null,
+        assignee: expectedAssignee(next) || null,
+        bindings: [
+          {
+            name: binding,
+            expectedValue: row[field] || "",
+            value: next[field] || "",
+          },
+        ],
+      });
     } else {
       if (!processId || !command.old_task_id)
         throw new Error("Missing command engine reference");
@@ -188,7 +226,7 @@ export async function executeCommand(
         `UPDATE cases SET title=$2,room_id=$3,asset_id=$4,description=$5,
       technician_id=$6,team_id=$7,approver_id=$8,due_at=$9,status=$10,task_id=$11,task_key=$12,
       measures=$13,result=$14,decision_by=$15,closed_at=CASE WHEN $10='closed' THEN now() ELSE closed_at END,
-      process_id=$16,access_ids=$17,sync_status='ready',updated_at=now() WHERE id=$1 RETURNING *`,
+      process_id=$16,access_ids=$17,coordinator_id=$18,intake_team_id=$19,outcome=$20,related_case_id=$21,facility_work=$22,first_response_at=$23,safety_details=$24,sync_status='ready',updated_at=now() WHERE id=$1 RETURNING *`,
         [
           row.id,
           next.title,
@@ -207,6 +245,18 @@ export async function executeCommand(
           next.decision_by,
           processId,
           next.access_ids || [],
+          next.coordinator_id,
+          next.intake_team_id ?? null,
+          next.outcome ||
+            (next.status === "closed"
+              ? command.action === "dismiss"
+                ? "dismissed"
+                : "resolved"
+              : null),
+          next.related_case_id ?? null,
+          JSON.stringify(next.facility_work || {}),
+          next.first_response_at ?? null,
+          next.safety_details ? JSON.stringify(next.safety_details) : null,
         ],
       )
     ).rows[0];

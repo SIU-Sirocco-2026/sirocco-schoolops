@@ -2,6 +2,7 @@
 // See LICENSE and NOTICE in the repository root.
 import { useEffect, useState } from "react";
 import { CaseWorkspace } from "./CaseWorkspace.js";
+import { useUnsavedChanges } from "./unsaved.js";
 import { navigate } from "./workspace-state.js";
 import { IconShieldCheck, IconRefresh, IconBell } from "@tabler/icons-react";
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -134,5 +135,194 @@ export function AccessLog({
         </ul>
       )}
     </section>
+  );
+}
+
+export const hazardNames = {
+  electrical: "Điện và thiết bị điện",
+  fire_exit: "Lối thoát và vật cản",
+  slip_fall: "Trượt, ngã hoặc vật rơi",
+  structure: "Hư hỏng kết cấu",
+  other_physical: "Nguy cơ vật lý khác",
+};
+export const severityNames = {
+  routine: "Thông thường",
+  priority: "Ưu tiên",
+  urgent: "Khẩn",
+};
+export function SafetyTriage({
+  caseId,
+  immediate,
+  blocked,
+  act,
+}: {
+  caseId: string;
+  immediate: boolean;
+  blocked: boolean;
+  act: (action: string, fields: Record<string, unknown>) => Promise<void>;
+}) {
+  const [dirty, setDirty] = useState(false);
+  const [severity, setSeverity] = useState(immediate ? "urgent" : "routine");
+  useUnsavedChanges(dirty, { view: "safety", caseId });
+  return (
+    <form
+      onChange={() => setDirty(true)}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        void act("triage_safety", {
+          triage: {
+            severity,
+            containment: data.get("containment"),
+            referred: data.has("referred"),
+          },
+        });
+      }}
+    >
+      <fieldset disabled={blocked}>
+        <label>
+          Mức xử lý
+          <select
+            value={severity}
+            onChange={(e) => setSeverity(e.target.value)}
+          >
+            {Object.entries(severityNames)
+              .filter(([value]) => !immediate || value === "urgent")
+              .map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Biện pháp kiểm soát ban đầu
+          <textarea
+            name="containment"
+            required
+            minLength={5}
+            maxLength={2000}
+          />
+        </label>
+        {severity === "urgent" && (
+          <>
+            <p className="hint">
+              Liên hệ ngay đầu mối trực hoặc bảo vệ của trường theo thông báo
+              tại cơ sở. Quy trình khẩn của trường triển khai cần được xác nhận.
+            </p>
+            <label className="check-filter">
+              <input name="referred" type="checkbox" required /> Đã liên hệ đầu
+              mối trực
+            </label>
+          </>
+        )}
+        <button className="button secondary" type="submit">
+          Lưu phân loại
+        </button>
+      </fieldset>
+    </form>
+  );
+}
+export function SafetyNotes({
+  request,
+  caseId,
+}: {
+  request: Request;
+  caseId: string;
+}) {
+  const [items, setItems] = useState<
+    { id: string; body: string; actorName: string; createdAt: string }[] | null
+  >(null);
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const saved = useUnsavedChanges(Boolean(body), { view: "safety", caseId });
+  const path = "/api/g03/cases/" + caseId + "/internal-notes";
+  async function refresh() {
+    setItems((await request<{ items: NonNullable<typeof items> }>(path)).items);
+  }
+  async function run(job: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await job();
+    } catch (e) {
+      setItems(null);
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className="return-action">
+      <summary>Ghi chú nội bộ</summary>
+      <p>Chỉ cán bộ an toàn được cấp quyền của hồ sơ xem phần này.</p>
+      <button
+        className="button secondary"
+        type="button"
+        disabled={busy}
+        onClick={() => void run(refresh)}
+      >
+        Tải ghi chú
+      </button>
+      {error && (
+        <p className="message error" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="message success" role="status">
+          {notice}
+        </p>
+      )}
+      {items &&
+        (items.length ? (
+          <ul className="evidence-list">
+            {items.map((item) => (
+              <li key={item.id}>
+                <p>{item.body}</p>
+                <small>
+                  {item.actorName} ·{" "}
+                  {new Date(item.createdAt).toLocaleString("vi-VN")}
+                </small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>Chưa có ghi chú.</p>
+        ))}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void run(async () => {
+            await request(path, {
+              method: "POST",
+              body: JSON.stringify({ body }),
+            });
+            setBody("");
+            saved();
+            setNotice("Đã lưu ghi chú.");
+            await refresh();
+          });
+        }}
+      >
+        <label>
+          Nội dung ghi chú
+          <textarea
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            disabled={busy}
+            required
+            minLength={5}
+            maxLength={4000}
+          />
+        </label>
+        <button className="button secondary" disabled={busy}>
+          Lưu ghi chú nội bộ
+        </button>
+      </form>
+    </details>
   );
 }

@@ -1,21 +1,38 @@
 // SPDX-License-Identifier: Apache-2.0
 import { IconArrowUpRight, IconAlertTriangle } from "@tabler/icons-react";
 
+export type CaseSummary = {
+  total: number;
+  open: number;
+  completed: number;
+  overdue: number;
+  closed?: number;
+  closed_other?: number;
+  response_overdue?: number;
+  response_missed?: number;
+  response_reminded?: number;
+  waiting?: number;
+  duplicates?: number;
+};
+
 export function CaseDistribution({
   summary,
   select,
 }: {
-  summary: { total: number; open: number; completed: number; overdue: number };
+  summary: CaseSummary;
   select: (bucket: string) => void;
 }) {
   const completed = summary.total ? summary.completed / summary.total : 0;
   const overdue = summary.total ? summary.overdue / summary.total : 0;
+  const closedOther = summary.total
+    ? (summary.closed_other || 0) / summary.total
+    : 0;
   return (
     <div className="report-distribution visual-distribution">
       <div
         className="distribution-donut"
         role="img"
-        aria-label={`${summary.open} đang mở, ${summary.completed} hoàn thành trên tổng ${summary.total} hồ sơ`}
+        aria-label={`${summary.open} đang mở, ${summary.completed} đã khắc phục, ${summary.closed_other || 0} đóng theo kết quả khác trên tổng ${summary.total} hồ sơ`}
       >
         <svg viewBox="0 0 200 200" aria-hidden="true">
           <circle
@@ -38,6 +55,20 @@ export function CaseDistribution({
             strokeDasharray={`${completed * 100} 100`}
             transform="rotate(-90 100 100)"
           />
+          {closedOther > 0 && (
+            <circle
+              cx="100"
+              cy="100"
+              r="78"
+              fill="none"
+              stroke="#69768a"
+              strokeWidth="20"
+              pathLength="100"
+              strokeDasharray={`${closedOther * 100} 100`}
+              strokeDashoffset={-completed * 100}
+              transform="rotate(-90 100 100)"
+            />
+          )}
           <circle
             cx="100"
             cy="100"
@@ -72,6 +103,16 @@ export function CaseDistribution({
           ["open", "Đang mở", summary.open, "#206bc4"],
           ["completed", "Hoàn thành", summary.completed, "#2b8a57"],
           ["overdue", "Quá hạn", summary.overdue, "#bc3543"],
+          ...(summary.closed_other
+            ? [
+                [
+                  "closed_other",
+                  "Đóng theo kết quả khác",
+                  summary.closed_other,
+                  "#69768a",
+                ],
+              ]
+            : []),
         ].map(([id, label, count, color]) => (
           <button
             type="button"

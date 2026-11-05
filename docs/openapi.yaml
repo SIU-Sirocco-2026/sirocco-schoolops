@@ -60,13 +60,22 @@ paths:
                 method: { type: string, enum: [GET, POST], default: GET }
                 body: { type: object }
       responses:
-        "200": { description: Wrapped workflow response in data, null for an empty result }
+        "200":
+          {
+            description: Wrapped workflow response in data,
+            null for an empty result,
+          }
         "400": { description: Operation outside the supported contract }
         "401": { description: Invalid server connector credential }
         "503": { description: Workflow unavailable or uncertain result }
   /api/core/connector/objects:
     parameters:
-      - { in: header, name: X-Core-Object, required: true, schema: { type: string, maxLength: 600 } }
+      - {
+          in: header,
+          name: X-Core-Object,
+          required: true,
+          schema: { type: string, maxLength: 600 },
+        }
     post:
       security: [{ coreConnector: [] }]
       description: Stores up to 10 MiB in the application quarantine prefix.
@@ -84,7 +93,11 @@ paths:
     get:
       security: [{ coreConnector: [] }]
       parameters:
-        - { in: header, name: X-Core-Clean, schema: { type: string, enum: ["true", "false"] } }
+        - {
+            in: header,
+            name: X-Core-Clean,
+            schema: { type: string, enum: ["true", "false"] },
+          }
       description: Reads an object in the application prefix. Quarantine access is limited to the trusted server scanner path.
       responses:
         "200": { description: Binary object content }
@@ -95,7 +108,12 @@ paths:
     post:
       security: [{ coreConnector: [] }]
       parameters:
-        - { in: header, name: X-Core-Object, required: true, schema: { type: string, maxLength: 600 } }
+        - {
+            in: header,
+            name: X-Core-Object,
+            required: true,
+            schema: { type: string, maxLength: 600 },
+          }
       requestBody:
         required: true
         content:
@@ -163,7 +181,12 @@ paths:
                       realm: { type: string, example: sirocco }
                       clientId: { type: string, example: schoolops-web }
                   phase: { type: integer, example: 7 }
-                  runtime: { type: string, const: core, description: Present in the Core-only runtime }
+                  runtime:
+                    {
+                      type: string,
+                      const: core,
+                      description: Present in the Core-only runtime,
+                    }
                   version: { type: string, example: 0.1.0-rc.1 }
                   sourceRevision:
                     {
@@ -239,12 +262,28 @@ paths:
           }
   /api/foundation/tasks/{taskId}/files:
     parameters:
-      - { in: path, name: taskId, required: true, schema: { type: string, format: uuid } }
+      - {
+          in: path,
+          name: taskId,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
     post:
       description: The requester or assignee may attach a file to an open Foundation task. Accepted bytes are quarantined for scanning.
       parameters:
-        - { in: header, name: Idempotency-Key, required: true, schema: { type: string, format: uuid } }
-        - { in: header, name: X-File-Name, required: true, description: Percent-encoded filename, schema: { type: string } }
+        - {
+            in: header,
+            name: Idempotency-Key,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            in: header,
+            name: X-File-Name,
+            required: true,
+            description: Percent-encoded filename,
+            schema: { type: string },
+          }
       requestBody:
         required: true
         content:
@@ -252,29 +291,56 @@ paths:
             schema: { type: string, format: binary }
       responses:
         "201": { description: File metadata with pending scan status }
-        "200": { description: Metadata of the existing file for an identical request }
+        "200":
+          {
+            description: Metadata of the existing file for an identical request,
+          }
         "400": { description: Invalid task ID, input or file format }
         "401": { description: Missing or invalid authentication }
         "403": { description: Disabled membership }
         "404": { description: Task missing or outside the caller's scope }
-        "409": { description: Key already used for a different file or task no longer open }
+        "409":
+          {
+            description: Key already used for a different file or task no longer open,
+          }
         "413": { description: Maximum file size is 10 MiB }
         "503": { description: Temporary service failure }
   /api/foundation/tasks/{taskId}/files/{id}:
     parameters:
-      - { in: path, name: taskId, required: true, schema: { type: string, format: uuid } }
-      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      - {
+          in: path,
+          name: taskId,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+      - {
+          in: path,
+          name: id,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
     get:
       responses:
         "200": { description: File metadata including checksum and scan status }
         "400": { description: Invalid task or file ID }
         "401": { description: Missing or invalid authentication }
         "403": { description: Disabled membership }
-        "404": { description: File or task missing or outside the caller's scope }
+        "404":
+          { description: File or task missing or outside the caller's scope }
   /api/foundation/tasks/{taskId}/files/{id}/download:
     parameters:
-      - { in: path, name: taskId, required: true, schema: { type: string, format: uuid } }
-      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      - {
+          in: path,
+          name: taskId,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+      - {
+          in: path,
+          name: id,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
     get:
       responses:
         "200":
@@ -285,9 +351,52 @@ paths:
         "400": { description: Invalid task or file ID }
         "401": { description: Missing or invalid authentication }
         "403": { description: Disabled membership }
-        "404": { description: File or task missing or outside the caller's scope }
+        "404":
+          { description: File or task missing or outside the caller's scope }
         "409": { description: Scan not clean or file integrity check failed }
         "503": { description: Temporary service failure }
+  /api/g01/routing:
+    get:
+      description: Technical admin reads routing rules, team membership and response policy.
+      responses:
+        "200":
+          { description: Current routes, eligible staff, revision and policy }
+        "403": { description: Technical admin required }
+    post:
+      description: Technical admin validates a complete route set. Preview does not write. Apply checks the same revision and records the replacement.
+      responses:
+        "200": { description: Valid preview or committed rules }
+        "400": { description: Invalid route or catalog references }
+        "403": { description: Technical admin required }
+        "409": { description: Revision changed }
+  /api/g01/routing/teams:
+    post:
+      description: Technical admin creates a team or replaces its roster at the supplied revision. Current team membership controls coordinator access.
+      responses:
+        "200": { description: Committed team and new revision }
+        "403": { description: Technical admin required }
+        "409": { description: Stale revision or ineligible member }
+  /api/g01/routing/response-policy:
+    post:
+      description: Technical admin updates the ICT work schedule and priority-specific response targets. New cases pin the policy.
+      responses:
+        "200": { description: Updated policy }
+        "403": { description: Technical admin required }
+        "409": { description: Stale revision }
+  /api/g01/catalog/import:
+    post:
+      description: Technical admin validates up to 150 room/asset rows, then applies the exact preview token. Existing asset location cannot be changed.
+      responses:
+        "200": { description: Catalog preview or committed rows }
+        "400": { description: Invalid catalog input }
+        "403": { description: Technical admin required }
+        "409": { description: Stale preview or asset location conflict }
+  /api/g01/response-reminders:
+    get:
+      description: Due intake reminders visible to current coordinators within the same case scope.
+      responses:
+        "200": { description: Visible reminder items }
+        "403": { description: Coordinator role required }
   /api/g01/catalog:
     get:
       responses:
@@ -306,7 +415,16 @@ paths:
           schema:
             {
               type: string,
-              enum: [all, open, overdue, completed],
+              enum:
+                [
+                  all,
+                  open,
+                  overdue,
+                  completed,
+                  closed_other,
+                  response_overdue,
+                  waiting,
+                ],
               default: all,
             }
           description: Report drill-down using exactly the same current-role case scope
@@ -454,7 +572,7 @@ paths:
                   additionalProperties: false
                   required: [action, revision]
                   properties:
-                    action: { enum: [accept, receive, approve] }
+                    action: { enum: [accept, receive] }
                     revision: { $ref: "#/components/schemas/Revision" }
                 - type: object
                   additionalProperties: false
@@ -486,14 +604,121 @@ paths:
                     teamId: { type: [string, "null"], maxLength: 60 }
                     approverId: { type: string, format: uuid }
                     dueAt: { type: string, format: date-time }
+                    repairMode: { enum: [internal, funded, external, warranty] }
                 - type: object
                   additionalProperties: false
                   required: [action, revision, measures, result]
                   properties:
                     action: { enum: [save_work, submit] }
                     revision: { $ref: "#/components/schemas/Revision" }
-                    measures: { type: string, minLength: 5, maxLength: 4000 }
-                    result: { type: string, minLength: 5, maxLength: 4000 }
+                    measures: { type: string, maxLength: 4000 }
+                    result: { type: string, maxLength: 4000 }
+                  description: Submit and legacy save_work require both fields to contain at least five characters.
+                - type: object
+                  additionalProperties: false
+                  required: [action, revision]
+                  properties:
+                    action: { const: approve }
+                    revision: { $ref: "#/components/schemas/Revision" }
+                    acceptance:
+                      type: object
+                      description: Required for facility-v2.
+                      additionalProperties: false
+                      required:
+                        [
+                          functionPassed,
+                          handoverConfirmed,
+                          functionTest,
+                          handoverTo,
+                        ]
+                      properties:
+                        functionPassed: { const: true }
+                        handoverConfirmed: { const: true }
+                        functionTest:
+                          { type: string, minLength: 5, maxLength: 2000 }
+                        handoverTo:
+                          { type: string, minLength: 2, maxLength: 160 }
+                        note: { type: string, maxLength: 2000 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, revision]
+                  properties:
+                    action: { const: claim_intake }
+                    revision: { $ref: "#/components/schemas/Revision" }
+                - type: object
+                  additionalProperties: false
+                  required: [action, revision, reason]
+                  properties:
+                    action:
+                      {
+                        enum:
+                          [
+                            transfer_coordinator,
+                            reject,
+                            withdraw,
+                            approve_budget,
+                            reject_budget,
+                            resume_work,
+                          ],
+                      }
+                    revision: { $ref: "#/components/schemas/Revision" }
+                    reason: { type: string, minLength: 5, maxLength: 2000 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, revision, reason, technicianId]
+                  properties:
+                    action: { const: reassign_technician }
+                    revision: { $ref: "#/components/schemas/Revision" }
+                    reason: { type: string, minLength: 5, maxLength: 2000 }
+                    technicianId: { type: string, format: uuid }
+                - type: object
+                  additionalProperties: false
+                  required: [action, revision, reason, approverId]
+                  properties:
+                    action: { const: replace_approver }
+                    revision: { $ref: "#/components/schemas/Revision" }
+                    reason: { type: string, minLength: 5, maxLength: 2000 }
+                    approverId: { type: string, format: uuid }
+                - type: object
+                  additionalProperties: false
+                  required: [action, revision, reason, relatedCaseId]
+                  properties:
+                    action: { const: mark_duplicate }
+                    revision: { $ref: "#/components/schemas/Revision" }
+                    reason: { type: string, minLength: 5, maxLength: 2000 }
+                    relatedCaseId: { type: string, format: uuid }
+                - type: object
+                  additionalProperties: false
+                  required: [action, revision, diagnosis]
+                  properties:
+                    action: { const: save_diagnosis }
+                    revision: { $ref: "#/components/schemas/Revision" }
+                    diagnosis: { type: string, minLength: 5, maxLength: 4000 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, revision, reason, blocker, reviewAt]
+                  properties:
+                    action: { const: wait_work }
+                    revision: { $ref: "#/components/schemas/Revision" }
+                    reason: { type: string, minLength: 5, maxLength: 2000 }
+                    blocker: { enum: [materials, warranty, vendor, access] }
+                    reviewAt: { type: string, format: date-time }
+                - type: object
+                  additionalProperties: false
+                  required: [action, revision, reason, amount]
+                  properties:
+                    action: { const: request_budget }
+                    revision: { $ref: "#/components/schemas/Revision" }
+                    reason: { type: string, minLength: 5, maxLength: 2000 }
+                    amount: { type: integer, minimum: 1, maximum: 1000000000 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, revision, reason, priority]
+                  properties:
+                    action: { const: set_priority }
+                    revision: { $ref: "#/components/schemas/Revision" }
+                    reason: { type: string, minLength: 5, maxLength: 2000 }
+                    priority: { enum: [normal, high, urgent] }
       responses:
         "200": { $ref: "#/components/responses/CaseResult" }
         "202":
@@ -529,7 +754,19 @@ paths:
                 properties:
                   open: { type: integer, minimum: 0 }
                   overdue: { type: integer, minimum: 0 }
-                  completed: { type: integer, minimum: 0 }
+                  completed:
+                    {
+                      type: integer,
+                      minimum: 0,
+                      description: Only resolved outcomes,
+                    }
+                  closed: { type: integer, minimum: 0 }
+                  closed_other: { type: integer, minimum: 0 }
+                  response_overdue: { type: integer, minimum: 0 }
+                  response_missed: { type: integer, minimum: 0 }
+                  response_reminded: { type: integer, minimum: 0 }
+                  waiting: { type: integer, minimum: 0 }
+                  duplicates: { type: integer, minimum: 0 }
                   total: { type: integer, minimum: 0 }
                   generatedAt: { type: string, format: date-time }
         "401": { description: Missing or invalid token }
@@ -857,7 +1094,8 @@ paths:
       responses:
         "201": { description: Quarantined evidence }
         "200": { description: Idempotent replay }
-        "400": { description: Invalid upload headers/file or INVALID_UPLOAD_TASK }
+        "400":
+          { description: Invalid upload headers/file or INVALID_UPLOAD_TASK }
         "403": { description: Forbidden officer/step }
         "404": { description: Outside scope }
         "409": { description: STALE_TASK or IDEMPOTENCY_CONFLICT }
@@ -970,6 +1208,36 @@ paths:
           {
             description: Up to 100 scoped notifications; unauthorized callers see empty items,
           }
+  /api/g03/cases/{id}/internal-notes:
+    parameters:
+      - {
+          in: path,
+          name: id,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+    get:
+      description: Read append-only G03 v2 notes as a current safety officer who is in the case ACL and participates in the case.
+      responses:
+        "200": { description: Restricted notes }
+        "403": { description: Safety officer role required }
+        "404": { description: Case outside scope or version unsupported }
+    post:
+      description: Append a restricted note. Notes are returned only through this endpoint.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [body]
+              properties:
+                body: { type: string, minLength: 5, maxLength: 4000 }
+      responses:
+        "201": { description: Note saved with author and timestamp }
+        "403": { description: Safety officer role required }
+        "404": { description: Case outside scope or version unsupported }
   /api/g03/cases/{id}/access-log:
     parameters:
       - {
@@ -1022,7 +1290,8 @@ paths:
       responses:
         "201": { description: Quarantined file }
         "200": { description: Authorized idempotent replay }
-        "400": { description: Invalid upload headers/file or INVALID_UPLOAD_TASK }
+        "400":
+          { description: Invalid upload headers/file or INVALID_UPLOAD_TASK }
         "403": { description: Reader lacks upload permission at current step }
         "404": { description: Outside G03 scope }
         "409": { description: STALE_TASK or IDEMPOTENCY_CONFLICT }
@@ -1094,6 +1363,7 @@ components:
             assignment,
             assigned,
             in_progress,
+            budget_review,
             acceptance,
             closed,
           ],
@@ -1107,6 +1377,29 @@ components:
         roomId: { type: string, minLength: 1, maxLength: 40 }
         assetId: { type: [string, "null"], minLength: 1, maxLength: 60 }
         description: { type: string, minLength: 10, maxLength: 4000 }
+        relatedCaseId:
+          {
+            type: string,
+            format: uuid,
+            description: G01 v3 recurrence from a visible resolved case,
+          }
+        priority:
+          {
+            enum: [normal, high, urgent],
+            description: G01 v3 proposed priority,
+          }
+        safety:
+          type: object
+          description: Required for G03 v2.
+          additionalProperties: false
+          required: [category, immediate]
+          properties:
+            category:
+              {
+                enum:
+                  [electrical, fire_exit, slip_fall, structure, other_physical],
+              }
+            immediate: { type: boolean }
     Evidence:
       type: object
       properties:
@@ -1140,7 +1433,13 @@ components:
         assetId: { type: [string, "null"] }
         description: { type: string }
         reporterId: { type: string, format: uuid }
-        coordinatorId: { type: string, format: uuid }
+        coordinatorId: { type: [string, "null"], format: uuid }
+        intakeTeamId: { type: [string, "null"] }
+        outcome:
+          { enum: [resolved, rejected, duplicate, withdrawn, dismissed, null] }
+        priority: { enum: [normal, high, urgent, null] }
+        responseDueAt: { type: [string, "null"], format: date-time }
+        firstResponseAt: { type: [string, "null"], format: date-time }
         technicianId: { type: [string, "null"], format: uuid }
         teamId: { type: [string, "null"] }
         approverId: { type: [string, "null"], format: uuid }

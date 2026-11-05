@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
 import { readFile } from "node:fs/promises";
-import { Flowable } from "./workflow.js";
+import { Flowable, type TaskAssignment, type EngineTask } from "./workflow.js";
 import type { VirusScanner } from "./scanner.js";
 import type { EvidenceStore } from "./storage.js";
 
@@ -68,6 +68,12 @@ export class RemoteWorkflow extends Flowable {
       ...(init.body ? { body: JSON.parse(String(init.body)) } : {}),
     });
     return (result.data === null ? undefined : result.data) as T;
+  }
+  override async changeTaskAssignment(
+    input: TaskAssignment,
+  ): Promise<EngineTask> {
+    const result = await this.core.request("/workflow/assignment", input);
+    return result.task as EngineTask;
   }
   override async deployXml(
     xml: string | (() => Promise<string>),

@@ -4,6 +4,13 @@ import type pg from "pg";
 import { phase3Migration } from "./phase3-db.js";
 import { packsMigration } from "./packs.js";
 import { environmentMigration } from "./environment-db.js";
+import { facilityLifecycleMigration } from "./facility-lifecycle-db.js";
+import {
+  facilityResponseMigration,
+  facilityTeamMigration,
+} from "./facility-response-db.js";
+import { facilityMigration } from "./facility-db.js";
+import { safetyScopeMigration } from "./safety-scope.js";
 import { safetyMigration } from "./safety.js";
 
 export async function migrateSchoolOps(client: pg.PoolClient) {
@@ -52,4 +59,9 @@ export async function migrateSchoolOps(client: pg.PoolClient) {
   await packsMigration(client);
   await environmentMigration(client);
   await safetyMigration(client);
+  await facilityMigration(client);
+  await facilityLifecycleMigration(client);
+  await facilityResponseMigration(client);
+  await safetyScopeMigration(client);
+  await facilityTeamMigration(client);
 }

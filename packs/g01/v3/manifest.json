@@ -1,0 +1,79 @@
+{
+  "id": "g01",
+  "version": "3.0.0",
+  "name": "Cơ sở vật chất đại học",
+  "adapter": "facility-v2",
+  "schema": "g01-case@3.0.0",
+  "workflow": "g01-facilities@3.0.0",
+  "evidence": "g01-evidence@3.0.0",
+  "roles": {
+    "reporter": "reporter",
+    "coordinator": "coordinator",
+    "technician": "technician",
+    "approver": "approver"
+  },
+  "tasks": {
+    "verify": {
+      "role": "coordinator",
+      "actions": [
+        "accept",
+        "return_info",
+        "reject",
+        "mark_duplicate",
+        "withdraw",
+        "claim_intake",
+        "transfer_coordinator",
+        "set_priority"
+      ]
+    },
+    "supplement": {
+      "role": "reporter",
+      "actions": ["resubmit", "withdraw", "transfer_coordinator"]
+    },
+    "assign": {
+      "role": "coordinator",
+      "actions": ["assign", "transfer_coordinator"]
+    },
+    "receive": {
+      "role": "technician",
+      "actions": [
+        "receive",
+        "reassign_technician",
+        "replace_approver",
+        "transfer_coordinator"
+      ]
+    },
+    "repair": {
+      "role": "technician",
+      "actions": [
+        "save_work",
+        "submit",
+        "save_diagnosis",
+        "wait_work",
+        "resume_work",
+        "request_budget",
+        "reassign_technician",
+        "replace_approver",
+        "transfer_coordinator"
+      ]
+    },
+    "approve": {
+      "role": "approver",
+      "actions": [
+        "approve",
+        "return_work",
+        "replace_approver",
+        "transfer_coordinator"
+      ]
+    },
+    "budget": {
+      "role": "approver",
+      "actions": [
+        "approve_budget",
+        "reject_budget",
+        "replace_approver",
+        "transfer_coordinator"
+      ]
+    }
+  }
+}

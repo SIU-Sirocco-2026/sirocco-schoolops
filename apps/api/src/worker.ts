@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
+import { remindOverdueIntake } from "./facility-response.js";
 import { pool, migrate } from "./db.js";
 import { Flowable } from "./workflow.js";
 import { ObjectStore } from "./storage.js";
@@ -60,6 +61,13 @@ async function lane(job: () => Promise<unknown>, interval: number) {
 }
 await Promise.all([
   lane(() => executeCommand(pool, workflow), 1000),
+  lane(
+    () =>
+      enabledPacks().includes("g01")
+        ? remindOverdueIntake(pool)
+        : Promise.resolve(),
+    15000,
+  ),
   lane(async () => {
     if (!enabledPacks().includes("g02")) return;
     const routed = await routeEnvironmentEpisode(pool);

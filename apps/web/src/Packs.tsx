@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
+import { FacilitySettings } from "./FacilitySettings.js";
 import { useEffect, useState } from "react";
 import { IconPackage, IconRefresh } from "@tabler/icons-react";
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -19,7 +20,13 @@ type PackEvent = {
   errors: string[];
   createdAt: string;
 };
-export function Packs({ request }: { request: Request }) {
+export function Packs({
+  request,
+  facilityEnabled = false,
+}: {
+  request: Request;
+  facilityEnabled?: boolean;
+}) {
   const [data, setData] = useState<{ items: Revision[]; events: PackEvent[] }>({
       items: [],
       events: [],
@@ -76,6 +83,7 @@ export function Packs({ request }: { request: Request }) {
           {error}
         </p>
       )}
+      {facilityEnabled && <FacilitySettings request={request} />}
       <ul className="evidence-list">
         {data.items.map((r) => (
           <li key={r.id}>

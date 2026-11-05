@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "dataType": "synthetic",
+  "attribution": [
+    {
+      "id": "IU-2025",
+      "title": "Thư mời chào giá sửa máy chiếu",
+      "publisher": "Trường Đại học Quốc tế, ĐHQG-HCM",
+      "date": "2025-07",
+      "url": "https://hcmiu.edu.vn/wp-content/uploads/2025/07/Thu-moi-chao-gia-dich-vu-sua-chua-may-chieu-Signed.pdf",
+      "use": "Chỉ tham khảo bối cảnh mời chào giá. Không sử dụng tên người, dữ liệu cá nhân hay suy diễn việc đã sửa xong."
+    },
+    {
+      "id": "HUAF",
+      "title": "Quy trình sửa chữa, khắc phục hư hỏng đột xuất",
+      "publisher": "Đại học Nông Lâm, Đại học Huế",
+      "url": "https://dvctt.huaf.edu.vn/xem-quy-trinh/40",
+      "use": "Tham khảo các bước kiểm tra, dự toán, phê duyệt và bàn giao."
+    },
+    {
+      "id": "DUT",
+      "title": "Biểu mẫu cơ sở vật chất",
+      "publisher": "Trường Đại học Bách khoa, Đại học Đà Nẵng",
+      "url": "https://dut.udn.vn/Phong/VatChat/Thongbao/id/9134",
+      "use": "Tham khảo loại trường dữ liệu và nội dung kiểm tra khi bàn giao."
+    },
+    {
+      "id": "FMUCD",
+      "title": "Facility Management Unified Classification Database v1",
+      "url": "https://doi.org/10.17632/cb8d2nsjss.1",
+      "license": "CC BY 4.0",
+      "use": "Tham khảo lược đồ mã phòng, tài sản và hồ sơ công việc. Không sao chép dòng dữ liệu."
+    },
+    {
+      "id": "UCI",
+      "title": "Incident management process enriched event log",
+      "url": "https://doi.org/10.24432/C57S4H",
+      "license": "CC BY 4.0",
+      "use": "Tham khảo tình huống đổi người phụ trách. Không sao chép dòng dữ liệu."
+    }
+  ],
+  "cases": [
+    {
+      "scenario": "internal",
+      "idempotencyKey": "21974f15-9e6d-47b5-9f6c-0cd58ed50b9d",
+      "title": "Demo A · Đèn phòng học chập chờn",
+      "roomId": "A102",
+      "assetId": "A102-LIGHT",
+      "description": "Dữ liệu giả lập. Đèn hàng giữa phòng A102 chập chờn khi bật. Cần kiểm tra và sửa nội bộ.",
+      "priority": "normal",
+      "sources": ["HUAF", "FMUCD"]
+    },
+    {
+      "scenario": "external",
+      "idempotencyKey": "c09416d7-5873-426b-87b9-90e253158ebe",
+      "title": "Demo B · Máy chiếu cần dự toán",
+      "roomId": "A101",
+      "assetId": "A101-PROJECTOR",
+      "description": "Dữ liệu giả lập. Máy chiếu mất tín hiệu sau vài phút. Cần kiểm tra khả năng thuê ngoài; dự toán và kết quả do người thử nhập.",
+      "priority": "high",
+      "sources": ["IU-2025", "HUAF", "DUT"]
+    },
+    {
+      "scenario": "reassign",
+      "idempotencyKey": "83df453f-1a7a-4cb9-8d77-2a6f9d3695aa",
+      "title": "Demo C · Máy tính cần đổi người xử lý",
+      "roomId": "B201",
+      "assetId": "B201-PC",
+      "description": "Dữ liệu giả lập. Máy tính giảng đường không nhận thiết bị ngoại vi. Người xử lý đổi ca trước khi hoàn tất.",
+      "priority": "normal",
+      "sources": ["FMUCD", "UCI"]
+    }
+  ]
+}

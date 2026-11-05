@@ -18,7 +18,13 @@ export const manifestSchema = z
     id: z.enum(["g01", "g02", "g03"]),
     version,
     name: z.string().min(3).max(120),
-    adapter: z.enum(["facility-v1", "environment-v1", "safety-v1"]),
+    adapter: z.enum([
+      "facility-v1",
+      "facility-v2",
+      "environment-v1",
+      "safety-v1",
+      "safety-v2",
+    ]),
     schema: ref,
     workflow: ref,
     evidence: ref,
@@ -105,6 +111,67 @@ export const facilityTasks: Record<
   receive: { role: "technician", actions: ["receive"] },
   repair: { role: "technician", actions: ["save_work", "submit"] },
   approve: { role: "approver", actions: ["approve", "return_work"] },
+};
+const facilityV2Tasks = {
+  verify: {
+    role: "coordinator",
+    actions: [
+      "accept",
+      "return_info",
+      "reject",
+      "mark_duplicate",
+      "withdraw",
+      "claim_intake",
+      "transfer_coordinator",
+      "set_priority",
+    ],
+  },
+  supplement: {
+    role: "reporter",
+    actions: ["resubmit", "withdraw", "transfer_coordinator"],
+  },
+  assign: { role: "coordinator", actions: ["assign", "transfer_coordinator"] },
+  receive: {
+    role: "technician",
+    actions: [
+      "receive",
+      "reassign_technician",
+      "replace_approver",
+      "transfer_coordinator",
+    ],
+  },
+  repair: {
+    role: "technician",
+    actions: [
+      "save_work",
+      "submit",
+      "save_diagnosis",
+      "wait_work",
+      "resume_work",
+      "request_budget",
+      "reassign_technician",
+      "replace_approver",
+      "transfer_coordinator",
+    ],
+  },
+  budget: {
+    role: "approver",
+    actions: [
+      "approve_budget",
+      "reject_budget",
+      "replace_approver",
+      "transfer_coordinator",
+    ],
+  },
+  approve: {
+    role: "approver",
+    actions: [
+      "approve",
+      "return_work",
+      "replace_approver",
+      "transfer_coordinator",
+    ],
+  },
 };
 export function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -227,9 +294,20 @@ export async function validatePack(input: unknown): Promise<{
       throw new Error("Tham chiếu schema/evidence không khớp manifest.");
     const env = pack.manifest.id === "g02",
       restricted = pack.manifest.id === "g03";
+    const adapter = pack.manifest.adapter;
+    const safetyV2 = restricted && adapter === "safety-v2";
+    const facilityV2 = !env && !restricted && adapter === "facility-v2";
     if (
-      pack.manifest.adapter !==
-      (env ? "environment-v1" : restricted ? "safety-v1" : "facility-v1")
+      adapter !==
+      (env
+        ? "environment-v1"
+        : restricted
+          ? safetyV2
+            ? "safety-v2"
+            : "safety-v1"
+          : facilityV2
+            ? "facility-v2"
+            : "facility-v1")
     )
       throw new Error("Adapter không đúng gói.");
     const expectedRoles = env
@@ -254,7 +332,17 @@ export async function validatePack(input: unknown): Promise<{
           verify: { role: "officer", actions: ["confirm", "dismiss"] },
           repair: { role: "officer", actions: ["save_work", "resolve"] },
         }
-      : facilityTasks;
+      : facilityV2
+        ? facilityV2Tasks
+        : safetyV2
+          ? {
+              ...facilityTasks,
+              verify: {
+                ...facilityTasks.verify,
+                actions: [...facilityTasks.verify!.actions, "triage_safety"],
+              },
+            }
+          : facilityTasks;
     if (canonical(pack.manifest.tasks) !== canonical(expectedTasks))
       throw new Error(
         "Task/role/action thiếu hoặc không đúng hợp đồng adapter.",
@@ -284,7 +372,7 @@ export async function validatePack(input: unknown): Promise<{
       trusted = normalizeXml(
         await readFile(
           new URL(
-            `../../../packs/${pack.manifest.id}/v1/workflow.bpmn20.xml`,
+            `../../../packs/${pack.manifest.id}/${facilityV2 ? "v3" : "v1"}/workflow.bpmn20.xml`,
             import.meta.url,
           ),
           "utf8",

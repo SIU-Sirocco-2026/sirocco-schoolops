@@ -72,9 +72,11 @@ export function safetyRouter(pool: pg.Pool) {
           ? "case_action"
           : req.path.includes("/evidence")
             ? "case_evidence"
-            : req.path.endsWith("/access-log")
-              ? "case_access_log"
-              : "case_detail"
+            : req.path.endsWith("/internal-notes")
+              ? "internal_notes"
+              : req.path.endsWith("/access-log")
+                ? "case_access_log"
+                : "case_detail"
       : req.path === "/reports"
         ? "report"
         : req.path === "/notifications"
@@ -134,6 +136,83 @@ export function safetyRouter(pool: pg.Pool) {
         message: "Có cập nhật hồ sơ an toàn trong phạm vi được cấp quyền.",
       })),
     });
+  });
+  async function noteCase(
+    db: pg.Pool | pg.PoolClient,
+    user: Principal,
+    id: string,
+    lock = false,
+  ) {
+    if (!user.roles.includes("safety_officer"))
+      throw new HttpError(
+        403,
+        "SAFETY_NOTES_FORBIDDEN",
+        "Chỉ cán bộ an toàn được truy cập ghi chú nội bộ.",
+      );
+    const row = (
+      await db.query(
+        "SELECT * FROM cases WHERE id=$1 AND pack_id='g03'" +
+          (lock ? " FOR UPDATE" : ""),
+        [id],
+      )
+    ).rows[0];
+    if (!row || row.adapter !== "safety-v2" || !canReadCase(user, row, []))
+      throw new HttpError(
+        404,
+        "NOT_FOUND",
+        "Không tìm thấy hồ sơ trong quyền xem.",
+      );
+    return row;
+  }
+  router.get("/cases/:id/internal-notes", async (req, res) => {
+    const row = await noteCase(
+      pool,
+      res.locals.principal,
+      String(req.params.id),
+    );
+    const data = await pool.query(
+      `
+      SELECT n.id::text,n.body,n.created_at AS "createdAt",m.display_name AS "actorName"
+      FROM restricted_case_notes n JOIN memberships m ON m.subject_id=n.actor_id
+      WHERE n.case_id=$1 ORDER BY n.id DESC LIMIT 100`,
+      [row.id],
+    );
+    res.json({ items: data.rows });
+  });
+  router.post("/cases/:id/internal-notes", async (req, res) => {
+    const user = res.locals.principal as Principal;
+    const input = z
+      .object({ body: z.string().trim().min(5).max(4000) })
+      .strict()
+      .parse(req.body);
+    const db = await pool.connect();
+    try {
+      await db.query("BEGIN");
+      const row = await noteCase(db, user, String(req.params.id), true);
+      const member = await db.query(
+        "SELECT 1 FROM memberships WHERE subject_id=$1 AND enabled AND 'safety_officer'=ANY(roles) FOR SHARE",
+        [user.id],
+      );
+      if (!member.rowCount)
+        throw new HttpError(
+          403,
+          "SAFETY_NOTES_FORBIDDEN",
+          "Quyền cán bộ đã thay đổi.",
+        );
+      const item = (
+        await db.query(
+          'INSERT INTO restricted_case_notes(case_id,actor_id,body) VALUES($1,$2,$3) RETURNING id::text,created_at AS "createdAt"',
+          [row.id, user.id, input.body],
+        )
+      ).rows[0];
+      await db.query("COMMIT");
+      res.status(201).json({ item });
+    } catch (error) {
+      await db.query("ROLLBACK");
+      throw error;
+    } finally {
+      db.release();
+    }
   });
   router.get("/cases/:id/access-log", async (req, res) => {
     if (!res.locals.principal.roles.includes("safety_officer"))

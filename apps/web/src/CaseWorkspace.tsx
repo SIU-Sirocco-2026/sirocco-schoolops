@@ -25,8 +25,21 @@ import {
   IconArrowRight,
   IconBuilding,
 } from "@tabler/icons-react";
-import { CaseDistribution } from "./CaseDistribution.js";
-import { AccessLog } from "./Safety.js";
+import {
+  FacilityActions,
+  blockers,
+  outcomes,
+  priorities,
+  repairModes,
+} from "./FacilityActions.js";
+import { CaseDistribution, type CaseSummary } from "./CaseDistribution.js";
+import {
+  AccessLog,
+  SafetyNotes,
+  SafetyTriage,
+  hazardNames,
+  severityNames,
+} from "./Safety.js";
 import { Evidence } from "./Evidence.js";
 import { ApiError, isVerifiedAccessDenial } from "./http.js";
 import {
@@ -47,8 +60,10 @@ type Catalog = {
   assets: { id: string; room_id: string; name: string }[];
   people: Person[];
   teams: { id: string; name: string }[];
+  intakeTeams?: { id: string; name: string }[];
   canCreate: boolean;
   canAudit?: boolean;
+  versions?: { adapter?: string };
 };
 type Case = {
   id: string;
@@ -61,7 +76,40 @@ type Case = {
   syncStatus: string;
   revision: number;
   reporterId: string;
-  coordinatorId: string;
+  coordinatorId: string | null;
+  intakeTeamId?: string | null;
+  adapter?: string;
+  outcome?: keyof typeof outcomes | null;
+  relatedCase?: { id: string; code: string } | null;
+  priority?: keyof typeof priorities | null;
+  safetyDetails?: {
+    intake: { category: keyof typeof hazardNames; immediate: boolean };
+    triage?: {
+      severity: keyof typeof severityNames;
+      containment: string;
+      referred: boolean;
+    };
+  };
+  canReadInternalNotes?: boolean;
+  responseDueAt?: string | null;
+  firstResponseAt?: string | null;
+  facilityWork?: {
+    mode?: keyof typeof repairModes;
+    diagnosis?: string;
+    wait?: {
+      blocker: keyof typeof blockers;
+      reason: string;
+      reviewAt: string;
+      ownerId: string;
+    };
+    budget?: {
+      status: "requested" | "approved" | "rejected";
+      amount: number;
+      reason: string;
+      decisionReason?: string;
+    };
+    acceptance?: { functionTest: string; handoverTo: string; note?: string };
+  };
   technicianId: string | null;
   teamId: string | null;
   approverId: string | null;
@@ -92,7 +140,11 @@ type Event = {
   details: Record<string, string | null>;
   revision: number;
 };
-type Detail = { item: Case; timeline: Event[] };
+type Detail = {
+  item: Case;
+  timeline: Event[];
+  duplicateCandidates?: { id: string; code: string; title: string }[];
+};
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>;
 export const statusNames: Record<string, string> = {
   verification: "Chờ xác minh",
@@ -101,6 +153,7 @@ export const statusNames: Record<string, string> = {
   assigned: "Chờ nhận việc",
   in_progress: "Đang xử lý",
   acceptance: "Chờ nghiệm thu",
+  budget_review: "Chờ duyệt chi phí",
   closed: "Đã đóng",
 };
 const actionNames: Record<string, string> = {
@@ -112,6 +165,21 @@ const actionNames: Record<string, string> = {
   return_info: "Yêu cầu bổ sung",
   resubmit: "Bổ sung và gửi lại",
   assign: "Giao việc",
+  claim_intake: "Nhận hồ sơ từ tổ",
+  transfer_coordinator: "Đổi điều phối",
+  reassign_technician: "Đổi kỹ thuật viên",
+  replace_approver: "Đổi người nghiệm thu",
+  save_diagnosis: "Lưu chẩn đoán",
+  wait_work: "Ghi tình trạng chờ",
+  resume_work: "Tiếp tục xử lý",
+  request_budget: "Gửi duyệt chi phí",
+  approve_budget: "Duyệt chi phí",
+  reject_budget: "Từ chối dự toán",
+  reject: "Đóng vì không xác nhận sự cố",
+  mark_duplicate: "Đóng hồ sơ trùng",
+  withdraw: "Rút yêu cầu",
+  set_priority: "Đổi mức ưu tiên",
+  triage_safety: "Phân loại nguy cơ",
   receive: "Nhận việc",
   save_work: "Lưu kết quả xử lý",
   submit: "Gửi nghiệm thu",
@@ -161,12 +229,7 @@ export function CaseWorkspace({
   }, [initialCase]);
   const [bucket, setBucket] = useState("all"),
     [evidenceReady, setEvidenceReady] = useState(false);
-  const [summary, setSummary] = useState<{
-    open: number;
-    overdue: number;
-    completed: number;
-    total: number;
-  } | null>(null);
+  const [summary, setSummary] = useState<CaseSummary | null>(null);
   const [catalog, setCatalog] = useState<Catalog | null>(null),
     [items, setItems] = useState<Case[]>([]),
     [total, setTotal] = useState(0);
@@ -186,8 +249,23 @@ export function CaseWorkspace({
     [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false),
     [form, setForm] = useState(initial),
+    [proposedPriority, setProposedPriority] = useState("normal"),
+    [hazard, setHazard] = useState(""),
+    [immediate, setImmediate] = useState(false),
+    [recurrence, setRecurrence] = useState<{ id: string; code: string } | null>(
+      null,
+    ),
     [key, setKey] = useState(() => crypto.randomUUID());
-  const hasCreationDraft = JSON.stringify(form) !== JSON.stringify(initial);
+  const hasCreationDraft =
+    JSON.stringify(form) !== JSON.stringify(initial) ||
+    proposedPriority !== "normal" ||
+    !!recurrence ||
+    !!hazard ||
+    immediate;
+  const university =
+    prefix === "g01" && catalog?.versions?.adapter === "facility-v2";
+  const physicalSafety =
+    prefix === "g03" && catalog?.versions?.adapter === "safety-v2";
   const creationSaved = useUnsavedChanges(hasCreationDraft, {
     view: caseViews[prefix]!,
   });
@@ -253,12 +331,7 @@ export function CaseWorkspace({
         request<{ items: Case[]; total: number }>(
           `${basePath}/cases?${params}`,
         ),
-        request<{
-          open: number;
-          overdue: number;
-          completed: number;
-          total: number;
-        }>(`${basePath}/reports`),
+        request<CaseSummary>(`${basePath}/reports`),
       ]);
       if (n === generation.current) {
         setSummary(report);
@@ -416,13 +489,29 @@ export function CaseWorkspace({
         {
           method: "POST",
           headers: { "Idempotency-Key": key },
-          body: JSON.stringify({ ...form, assetId: form.assetId || null }),
+          body: JSON.stringify({
+            ...form,
+            assetId: form.assetId || null,
+            ...(university
+              ? {
+                  priority: proposedPriority,
+                  ...(recurrence ? { relatedCaseId: recurrence.id } : {}),
+                }
+              : {}),
+            ...(physicalSafety
+              ? { safety: { category: hazard, immediate } }
+              : {}),
+          }),
         },
       );
       creationSaved();
       chooseCase(data.item.id);
       setKey(crypto.randomUUID());
       setForm(initial);
+      setRecurrence(null);
+      setProposedPriority("normal");
+      setHazard("");
+      setImmediate(false);
       setShowCreate(false);
       setNotice(
         data.message ||
@@ -504,39 +593,54 @@ export function CaseWorkspace({
     (detail.item.syncStatus !== "ready"
       ? "Đang xác nhận…"
       : detail.item.status === "closed"
-        ? "Hồ sơ hoàn tất"
-        : detail.item.actions.includes("assign")
-          ? "Giao người xử lý"
-          : detail.item.actions.includes("approve")
-            ? "Kiểm tra & nghiệm thu"
-            : detail.item.actions.includes("resolve")
-              ? "Hoàn tất ứng phó"
-              : detail.item.actions.includes("submit")
-                ? "Hoàn tất xử lý"
-                : detail.item.actions.includes("receive")
-                  ? "Nhận việc"
-                  : detail.item.actions.includes("resubmit")
-                    ? "Bổ sung hồ sơ"
-                    : detail.item.actions.length
-                      ? "Xác minh sự cố"
-                      : "Chờ người phụ trách");
+        ? detail.item.outcome
+          ? outcomes[detail.item.outcome]
+          : "Hồ sơ đã đóng"
+        : detail.item.status === "budget_review"
+          ? "Duyệt dự toán"
+          : detail.item.facilityWork?.wait
+            ? blockers[detail.item.facilityWork.wait.blocker]
+            : detail.item.actions.includes("claim_intake")
+              ? "Nhận hồ sơ từ tổ"
+              : detail.item.actions.includes("assign")
+                ? "Giao người xử lý"
+                : detail.item.actions.includes("approve")
+                  ? "Kiểm tra & nghiệm thu"
+                  : detail.item.actions.includes("resolve")
+                    ? "Hoàn tất ứng phó"
+                    : detail.item.actions.includes("submit")
+                      ? "Hoàn tất xử lý"
+                      : detail.item.actions.includes("receive")
+                        ? "Nhận việc"
+                        : detail.item.actions.includes("resubmit")
+                          ? "Bổ sung hồ sơ"
+                          : detail.item.actions.length
+                            ? "Xác minh sự cố"
+                            : "Chờ người phụ trách");
   const nextOwner =
     detail &&
     (detail.item.status === "supplement"
       ? name(detail.item.reporterId)
-      : ["acceptance", "closed"].includes(detail.item.status)
+      : ["budget_review", "acceptance", "closed"].includes(detail.item.status)
         ? name(detail.item.approverId)
         : ["assigned", "in_progress"].includes(detail.item.status)
           ? detail.item.technicianId
             ? name(detail.item.technicianId)
             : catalog?.teams.find((t) => t.id === detail.item.teamId)?.name ||
               "Chưa giao"
-          : name(detail.item.coordinatorId));
+          : detail.item.coordinatorId
+            ? name(detail.item.coordinatorId)
+            : catalog?.intakeTeams?.find(
+                (team) => team.id === detail.item.intakeTeamId,
+              )?.name || "Chờ tổ tiếp nhận");
   const bucketLabels: Record<string, string> = {
     all: "Tất cả",
     open: "Đang mở",
     overdue: "Quá hạn",
     completed: "Hoàn thành",
+    closed_other: "Đóng theo kết quả khác",
+    response_overdue: "Trễ phản hồi",
+    waiting: "Đang chờ điều kiện xử lý",
   };
   function selectBucket(id: string) {
     setBucket(id);
@@ -640,6 +744,25 @@ export function CaseWorkspace({
               ["open", "Đang mở", summary.open],
               ["overdue", "Quá hạn", summary.overdue],
               ["completed", "Hoàn thành", summary.completed],
+              ...(summary.closed_other
+                ? [
+                    [
+                      "closed_other",
+                      "Đóng theo kết quả khác",
+                      summary.closed_other,
+                    ] as const,
+                  ]
+                : []),
+              ...(university
+                ? [
+                    [
+                      "response_overdue",
+                      "Trễ phản hồi",
+                      summary.response_overdue ?? 0,
+                    ] as const,
+                    ["waiting", "Đang chờ", summary.waiting ?? 0] as const,
+                  ]
+                : []),
             ] as const
           ).map(([id, label, count]) => (
             <button
@@ -673,6 +796,14 @@ export function CaseWorkspace({
           ))}
           <details className="report-scope" id={`report-scope-${prefix}`}>
             <summary>Cách đọc số liệu</summary>
+            {university && (
+              <p>
+                {summary.closed ?? 0} hồ sơ đã đóng, gồm {summary.completed} đã
+                khắc phục và {summary.closed_other ?? 0} kết quả khác. Có{" "}
+                {summary.response_reminded ?? 0} hồ sơ đang được nhắc phản hồi
+                và {summary.response_missed ?? 0} hồ sơ đã phản hồi trễ.
+              </p>
+            )}
             <p>
               {usesCaseLayout
                 ? "Số tổng không phụ thuộc bộ lọc danh sách. Quá hạn là một phần của đang mở; không cộng hai số này với nhau."
@@ -735,6 +866,50 @@ export function CaseWorkspace({
             </div>
           </div>
           <form onSubmit={create}>
+            {recurrence && (
+              <p className="hint">Báo tái phát từ hồ sơ {recurrence.code}.</p>
+            )}
+            {physicalSafety && (
+              <>
+                <label>
+                  Loại nguy cơ vật lý
+                  <select
+                    value={hazard}
+                    required
+                    disabled={busy}
+                    onChange={(e) => {
+                      setHazard(e.target.value);
+                      setKey(crypto.randomUUID());
+                    }}
+                  >
+                    <option value="">Chọn loại nguy cơ</option>
+                    {Object.entries(hazardNames).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="check-filter">
+                  <input
+                    type="checkbox"
+                    checked={immediate}
+                    disabled={busy}
+                    onChange={(e) => {
+                      setImmediate(e.target.checked);
+                      setKey(crypto.randomUUID());
+                    }}
+                  />{" "}
+                  Nguy cơ đang xảy ra, cần xử lý ngay
+                </label>
+                {immediate && (
+                  <p className="message error">
+                    Liên hệ ngay đầu mối trực hoặc bảo vệ tại cơ sở. Gửi hồ sơ
+                    để lưu dấu vết xử lý.
+                  </p>
+                )}
+              </>
+            )}
             <ReportFields
               noun={labels.noun}
               value={form}
@@ -746,6 +921,25 @@ export function CaseWorkspace({
                 setKey(crypto.randomUUID());
               }}
             />
+            {university && (
+              <label>
+                Mức ưu tiên đề xuất
+                <select
+                  value={proposedPriority}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setProposedPriority(event.target.value);
+                    setKey(crypto.randomUUID());
+                  }}
+                >
+                  {Object.entries(priorities).map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button type="submit" className="button primary" disabled={busy}>
               {busy ? "Đang gửi…" : labels.submit}
             </button>
@@ -808,11 +1002,13 @@ export function CaseWorkspace({
               }}
             >
               <option value="">Tất cả trạng thái</option>
-              {Object.entries(statusNames).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
+              {Object.entries(statusNames)
+                .filter(([k]) => k !== "budget_review" || prefix === "g01")
+                .map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
             </select>
           </label>
           <label className="check-filter">
@@ -848,6 +1044,19 @@ export function CaseWorkspace({
           </button>
         </div>
       </form>
+      {university &&
+        !selected &&
+        !showCreate &&
+        workspaceTab === "cases" &&
+        !!summary?.response_reminded && (
+          <button
+            className="button secondary"
+            type="button"
+            onClick={() => selectBucket("response_overdue")}
+          >
+            {summary.response_reminded} hồ sơ đến hạn cần phản hồi
+          </button>
+        )}
       {!loading && !listError && (
         <p
           className="filter-summary"
@@ -1088,9 +1297,11 @@ export function CaseWorkspace({
               <h3 ref={detailHeading} tabIndex={-1}>
                 {detail.item.title}
               </h3>
-              {usesCaseLayout && (
-                <CaseProgress status={detail.item.status} prefix={prefix} />
-              )}
+              {usesCaseLayout &&
+                (!detail.item.outcome ||
+                  detail.item.outcome === "resolved") && (
+                  <CaseProgress status={detail.item.status} prefix={prefix} />
+                )}
               <p className="case-description">{detail.item.description}</p>
               <div className="next-step">
                 {usesCaseLayout && (
@@ -1157,7 +1368,13 @@ export function CaseWorkspace({
                 </div>
                 <div className="secondary-fact">
                   <dt>Điều phối</dt>
-                  <dd>{name(detail.item.coordinatorId)}</dd>
+                  <dd>
+                    {detail.item.coordinatorId
+                      ? name(detail.item.coordinatorId)
+                      : catalog?.intakeTeams?.find(
+                          (team) => team.id === detail.item.intakeTeamId,
+                        )?.name || "Chờ tổ tiếp nhận"}
+                  </dd>
                 </div>
                 <div>
                   <dt>
@@ -1258,12 +1475,136 @@ export function CaseWorkspace({
                     evidenceReady={evidenceReady}
                     prefix={prefix}
                     notice={notice}
+                    duplicates={detail.duplicateCandidates || []}
                   />
                 )
               )}
+              {detail.item.safetyDetails && (
+                <section className="case-facts" aria-label="Phân loại nguy cơ">
+                  <p>
+                    {hazardNames[detail.item.safetyDetails.intake.category]} ·{" "}
+                    {detail.item.safetyDetails.intake.immediate
+                      ? "Người báo đánh dấu khẩn"
+                      : "Theo quy trình tiếp nhận"}
+                  </p>
+                  {detail.item.safetyDetails.triage && (
+                    <p>
+                      {severityNames[detail.item.safetyDetails.triage.severity]}
+                      . {detail.item.safetyDetails.triage.containment}
+                    </p>
+                  )}
+                </section>
+              )}
+              {detail.item.canReadInternalNotes && (
+                <SafetyNotes
+                  key={detail.item.id}
+                  caseId={detail.item.id}
+                  request={request}
+                />
+              )}
+              {detail.item.facilityWork && (
+                <section
+                  className="case-facts"
+                  aria-label="Chẩn đoán và tiến độ"
+                >
+                  {detail.item.priority && (
+                    <p>Mức ưu tiên {priorities[detail.item.priority]}.</p>
+                  )}
+                  {detail.item.responseDueAt && (
+                    <p>
+                      Hạn phản hồi {date(detail.item.responseDueAt)}.
+                      {detail.item.firstResponseAt
+                        ? " Đã phản hồi " +
+                          date(detail.item.firstResponseAt) +
+                          "."
+                        : " Chưa phản hồi."}
+                    </p>
+                  )}
+                  {detail.item.facilityWork.mode && (
+                    <p>
+                      Phương án {repairModes[detail.item.facilityWork.mode]}.
+                    </p>
+                  )}
+                  {detail.item.facilityWork.diagnosis && (
+                    <p>Chẩn đoán. {detail.item.facilityWork.diagnosis}</p>
+                  )}
+                  {detail.item.facilityWork.wait && (
+                    <p>
+                      {blockers[detail.item.facilityWork.wait.blocker]}.{" "}
+                      {detail.item.facilityWork.wait.reason}. Xem lại{" "}
+                      {date(detail.item.facilityWork.wait.reviewAt)} ·{" "}
+                      {name(detail.item.facilityWork.wait.ownerId)}
+                    </p>
+                  )}
+                  {detail.item.facilityWork.budget && (
+                    <p>
+                      Dự toán{" "}
+                      {new Intl.NumberFormat("vi-VN").format(
+                        detail.item.facilityWork.budget.amount,
+                      )}{" "}
+                      ₫ ·
+                      {
+                        {
+                          requested: " Chờ duyệt",
+                          approved: " Đã duyệt",
+                          rejected: " Đã từ chối",
+                        }[detail.item.facilityWork.budget.status]
+                      }
+                      . {detail.item.facilityWork.budget.decisionReason}
+                    </p>
+                  )}
+                  {detail.item.facilityWork.acceptance && (
+                    <p>
+                      Kiểm tra chức năng.{" "}
+                      {detail.item.facilityWork.acceptance.functionTest}. Bàn
+                      giao cho {detail.item.facilityWork.acceptance.handoverTo}.{" "}
+                      {detail.item.facilityWork.acceptance.note}
+                    </p>
+                  )}
+                </section>
+              )}
+              {detail.item.relatedCase && (
+                <p>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => chooseCase(detail.item.relatedCase!.id)}
+                  >
+                    Xem hồ sơ liên quan {detail.item.relatedCase.code}
+                  </button>
+                </p>
+              )}
+              {university &&
+                catalog?.canCreate &&
+                detail.item.outcome === "resolved" && (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => {
+                      if (!navigate(caseViews[prefix]!, null)) return;
+                      setRecurrence({
+                        id: detail.item.id,
+                        code: detail.item.code,
+                      });
+                      setForm({
+                        ...initial,
+                        roomId: detail.item.roomId,
+                        assetId: detail.item.assetId || "",
+                      });
+                      setKey(crypto.randomUUID());
+                      setWorkspaceTab("cases");
+                      setShowCreate(true);
+                    }}
+                  >
+                    Báo tái phát
+                  </button>
+                )}
               {detail.item.closedAt && (
                 <p className="closure">
-                  Đã đóng lúc {date(detail.item.closedAt)} · Quyết định bởi{" "}
+                  {detail.item.outcome
+                    ? outcomes[detail.item.outcome]
+                    : "Đã đóng"}{" "}
+                  lúc {date(detail.item.closedAt)} · Quyết định bởi{" "}
                   {name(detail.item.decisionBy)}
                 </p>
               )}
@@ -1439,6 +1780,7 @@ function CaseProgress({ status, prefix }: { status: string; prefix: string }) {
           assignment: 2,
           assigned: 3,
           in_progress: 3,
+          budget_review: 3,
           acceptance: 4,
           closed: 5,
         } as Record<string, number>
@@ -1582,6 +1924,7 @@ function Actions({
   blocked,
   act,
   notice,
+  duplicates,
 }: {
   item: Case;
   catalog: Catalog;
@@ -1591,11 +1934,15 @@ function Actions({
   prefix: string;
   notice: string;
   act: (action: string, fields?: Record<string, unknown>) => Promise<void>;
+  duplicates: { id: string; code: string; title: string }[];
 }) {
   const [reason, setReason] = useState(""),
     [assignment, setAssignment] = useState(""),
     [approver, setApprover] = useState(""),
-    [due, setDue] = useState("");
+    [due, setDue] = useState(""),
+    [mode, setMode] = useState("internal"),
+    [assignmentDirty, setAssignmentDirty] = useState(false);
+  const university = prefix === "g01" && item.adapter === "facility-v2";
   const [measures, setMeasures] = useState(item.measures || ""),
     [result, setResult] = useState(item.result || "");
   const [form, setForm] = useState({
@@ -1610,6 +1957,8 @@ function Actions({
       !!assignment ||
       !!approver ||
       !!due ||
+      mode !== "internal" ||
+      assignmentDirty ||
       measures !== (item.measures || "") ||
       result !== (item.result || "") ||
       form.title !== item.title ||
@@ -1619,6 +1968,21 @@ function Actions({
     { view: caseViews[prefix]!, caseId: item.id },
   );
   const has = (a: string) => item.actions.includes(a);
+  const assignmentChanges = [
+    { action: "transfer_coordinator", role: null, field: null, current: null },
+    {
+      action: "reassign_technician",
+      role: "technician",
+      field: "technicianId",
+      current: item.technicianId,
+    },
+    {
+      action: "replace_approver",
+      role: "approver",
+      field: "approverId",
+      current: item.approverId,
+    },
+  ].filter(({ action }) => has(action));
   if (!item.actions.length)
     return item.status === "closed" || prefix === "g01" ? null : (
       <p className="hint">
@@ -1639,7 +2003,18 @@ function Actions({
           chứng trước khi phê duyệt hoặc yêu cầu xử lý lại.
         </p>
       )}
-      {has("approve") && (
+      {university && (
+        <FacilityActions
+          caseId={item.id}
+          actions={item.actions}
+          diagnosis={item.facilityWork?.diagnosis}
+          priority={item.priority}
+          duplicates={duplicates}
+          blocked={busy || blocked}
+          act={act}
+        />
+      )}
+      {has("approve") && !university && (
         <button
           className="button primary"
           disabled={busy || blocked}
@@ -1647,6 +2022,14 @@ function Actions({
         >
           Phê duyệt và đóng hồ sơ
         </button>
+      )}
+      {has("triage_safety") && (
+        <SafetyTriage
+          caseId={item.id}
+          immediate={!!item.safetyDetails?.intake.immediate}
+          blocked={busy || blocked}
+          act={act}
+        />
       )}
       {has("confirm") && (
         <button
@@ -1752,6 +2135,7 @@ function Actions({
               teamId: kind === "team" ? id : null,
               approverId: approver,
               dueAt: new Date(due).toISOString(),
+              ...(university ? { repairMode: mode } : {}),
             });
           }}
         >
@@ -1811,12 +2195,89 @@ function Actions({
                 onChange={(e) => setDue(e.target.value)}
               />
             </label>
+            {university && (
+              <label>
+                Phương án xử lý
+                <select value={mode} onChange={(e) => setMode(e.target.value)}>
+                  {Object.entries(repairModes).map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </fieldset>
           <button className="button primary" disabled={busy || blocked}>
             Giao xử lý
           </button>
         </form>
       )}
+      {has("claim_intake") && (
+        <button
+          className="button primary"
+          disabled={busy || blocked}
+          onClick={() => void act("claim_intake")}
+        >
+          Nhận hồ sơ từ tổ
+        </button>
+      )}
+      {assignmentChanges.map(({ action, role, field, current }) => (
+        <details className="return-action" key={action}>
+          <summary>{actionNames[action]}</summary>
+          <form
+            onChange={() => setAssignmentDirty(true)}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const fields = new FormData(e.currentTarget);
+              void act(action, {
+                reason: fields.get("reason"),
+                ...(field ? { [field]: fields.get("participant") } : {}),
+              });
+            }}
+          >
+            <fieldset disabled={busy || blocked}>
+              {role && (
+                <label>
+                  {role === "technician"
+                    ? "Kỹ thuật viên mới"
+                    : "Người nghiệm thu mới"}
+                  <select name="participant" required defaultValue="">
+                    <option value="">Chọn người phụ trách</option>
+                    {catalog.people
+                      .filter(
+                        (person) =>
+                          person.roles.includes(role) &&
+                          person.id !== current &&
+                          person.id !==
+                            (role === "technician"
+                              ? item.approverId
+                              : item.technicianId),
+                      )
+                      .map((person) => (
+                        <option value={person.id} key={person.id}>
+                          {person.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              )}
+              <label>
+                Lý do đổi người phụ trách
+                <textarea
+                  name="reason"
+                  required
+                  minLength={5}
+                  maxLength={2000}
+                />
+              </label>
+              <button className="button secondary" type="submit">
+                {field ? "Xác nhận đổi người" : "Tiếp quản hồ sơ"}
+              </button>
+            </fieldset>
+          </form>
+        </details>
+      ))}
       {has("receive") && (
         <button
           className="button primary"
@@ -1844,8 +2305,8 @@ function Actions({
             Biện pháp xử lý
             <textarea
               aria-label="Biện pháp xử lý"
-              required
-              minLength={5}
+              required={!university}
+              minLength={university ? undefined : 5}
               maxLength={4000}
               value={measures}
               onChange={(e) => setMeasures(e.target.value)}
@@ -1856,8 +2317,8 @@ function Actions({
             Kết quả xử lý
             <textarea
               aria-label="Kết quả xử lý"
-              required
-              minLength={5}
+              required={!university}
+              minLength={university ? undefined : 5}
               maxLength={4000}
               value={result}
               onChange={(e) => setResult(e.target.value)}
@@ -1884,13 +2345,21 @@ function Actions({
               aria-describedby={notice ? `work-feedback-${prefix}` : undefined}
               disabled={busy || blocked}
             >
-              Lưu kết quả
+              {university ? "Lưu bản nháp" : "Lưu kết quả"}
             </button>
             <button
               className="button primary"
               type="submit"
               value={has("resolve") ? "resolve" : "submit"}
-              disabled={busy || blocked || !evidenceReady}
+              disabled={
+                busy ||
+                blocked ||
+                !evidenceReady ||
+                (university &&
+                  (!item.facilityWork?.diagnosis ||
+                    measures.trim().length < 5 ||
+                    result.trim().length < 5))
+              }
             >
               {has("resolve") ? "Hoàn tất ứng phó và đóng" : "Gửi nghiệm thu"}
             </button>

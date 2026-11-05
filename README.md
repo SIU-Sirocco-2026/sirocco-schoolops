@@ -4,18 +4,17 @@
 
 ## Tải đúng bản để thử
 
-Nhánh `work/release-candidate` là ứng viên SchoolOps `0.2.0-rc.1` với kiến trúc hai repo. Core chạy độc lập và cung cấp Identity, workflow, kho đối tượng, scanner cùng API nền tảng. SchoolOps giữ giao diện, luật nghiệp vụ và database hồ sơ. Đọc [kiến trúc](docs/ARCHITECTURE.md) và [ranh giới ba gói](docs/BUSINESS-MODULES.md).
+Nhánh local `work/university-workflows` đang nâng cấp nghiệp vụ từ ứng viên SchoolOps `0.2.0-rc.1`. Core SDK hiện dùng `0.1.0-rc.4`; artifact ứng viên được bàn giao local, chưa có release online cho cặp này. Core chạy độc lập và cung cấp Identity, workflow, kho đối tượng, scanner cùng API nền tảng. SchoolOps giữ giao diện, luật nghiệp vụ và database hồ sơ. Đọc [kiến trúc](docs/ARCHITECTURE.md) và [ranh giới ba gói](docs/BUSINESS-MODULES.md).
 
 Đây là nhánh ứng viên, chưa phải release dự thi. Lấy đúng SHA khi được giao review và kiểm tra CI của chính commit đó. `main`, `develop` và tag `v0.1.0-rc.2` có thể còn dùng cách dựng tích hợp trước khi tách repo. Review độc lập và nghiệm thu người dùng thật còn chờ.
 
 ```powershell
-git clone --branch work/release-candidate --single-branch https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
+# Mở thư mục source SchoolOps được bàn giao cùng manifest
 cd sirocco-schoolops
-git rev-parse HEAD
-node scripts/prepare-core-dependency.mjs
+node scripts/prepare-core-dependency.mjs --assets-dir "/path/to/core-artifacts"
 ```
 
-Cần Git, Node 22.16.0, pnpm 11.25.0, Docker Compose và GitHub CLI đã có quyền đọc repo. Lệnh trên kiểm checksum, lấy đúng source Core vào `.local/core-checkout` và tarball build vào `vendor/` trước khi cài dependency SchoolOps. Làm tiếp theo [hướng dẫn cài đặt](docs/INSTALL.md) và [quy trình khởi động hai repo](docs/CONNECTED-CORE.md). Ví dụ dùng Core cổng 18095, Identity 18185 và SchoolOps 18096.
+Cần Git, Node 22.16.0, pnpm 11.25.0, Docker Compose và bộ artifact Core được bàn giao. Thay `/path/to/core-artifacts` bằng thư mục chứa bundle và SDK. Lệnh trên kiểm checksum, lấy đúng source Core vào `.local/core-checkout` và tarball build vào `vendor/` trước khi cài dependency SchoolOps. Làm tiếp theo [hướng dẫn cài đặt](docs/INSTALL.md) và [quy trình khởi động hai repo](docs/CONNECTED-CORE.md). Ví dụ dùng Core cổng 18095, Identity 18185 và SchoolOps 18096.
 
 Muốn chỉ thử Core, dùng README của repo Core. [Hướng dẫn Core-only cũ](docs/CORE-ONLY.md) giữ lại để truy vết chế độ dựng cùng source trước đây.
 
@@ -25,7 +24,9 @@ Ghi lại `git rev-parse HEAD` trước khi thử. Nếu reviewer được giao 
 
 Đăng nhập thử bằng `reporter`, `coordinator`, `technician`, `approver` theo [hướng dẫn vai trò](docs/USER-GUIDE.md). Mỗi bản cài riêng có database riêng; để cùng bàn giao một hồ sơ giữa các thành viên, dùng [một môi trường chung](docs/SHARED-EVALUATION.md).
 
-[Bản thử v0.1.0-rc.2](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.1.0-rc.2) được giữ nguyên để tái lập lịch sử. Ứng viên mới dùng SchoolOps `0.2.0-rc.1` và thư viện Core `0.1.0-rc.2`; hai phía có phiên bản/source riêng. Đối chiếu `sourceRevision` cùng manifest. [Quy trình đóng gói hai repo](docs/RELEASE-PAIR.md) tạo source, SBOM/notices và kiểm cài từ archive trước bàn giao.
+[Bản thử v0.1.0-rc.2](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.1.0-rc.2) được giữ nguyên để tái lập lịch sử. Ứng viên mới dùng SchoolOps `0.2.0-rc.1` và thư viện Core `0.1.0-rc.4`; hai phía có phiên bản/source riêng. Đối chiếu `sourceRevision` cùng manifest. [Quy trình đóng gói hai repo](docs/RELEASE-PAIR.md) tạo source, SBOM/notices và kiểm cài từ archive trước bàn giao.
+
+Các thao tác mới và cách tạo dữ liệu giả lập nằm trong [hướng dẫn nghiệp vụ đại học](docs/UNIVERSITY-WORKFLOWS.md).
 
 ## Bài toán và người sử dụng
 
@@ -89,12 +90,12 @@ docs/        Kiến trúc, API và hướng dẫn
 
 ## Lộ trình
 
-| Mốc                       | Đầu ra                                                                                   |
-| ------------------------- | ---------------------------------------------------------------------------------------- |
-| Ứng viên hai repo | Core độc lập, SchoolOps kết nối, G01/G02/G03, v1/v2, archive G02 và backup/restore cặp deployment |
-| Chờ người thực hiện       | Review mã độc lập, thử trong đội trên một môi trường chung, phản hồi người dùng mục tiêu |
-| Đề xuất tiếp theo         | Image dựng sẵn, macOS/arm64, a11y, tải/hiệu năng và đánh giá bảo mật có phạm vi riêng    |
-| Mục tiêu trước hạn nộp    | Đối chiếu thể lệ hiện hành, khép lỗi chặn luồng, chốt bằng chứng và bản phát hành dự thi |
+| Mốc                    | Đầu ra                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| Ứng viên hai repo      | Core độc lập, SchoolOps kết nối, G01/G02/G03, v1/v2, archive G02 và backup/restore cặp deployment |
+| Chờ người thực hiện    | Review mã độc lập, thử trong đội trên một môi trường chung, phản hồi người dùng mục tiêu          |
+| Đề xuất tiếp theo      | Image dựng sẵn, macOS/arm64, a11y, tải/hiệu năng và đánh giá bảo mật có phạm vi riêng             |
+| Mục tiêu trước hạn nộp | Đối chiếu thể lệ hiện hành, khép lỗi chặn luồng, chốt bằng chứng và bản phát hành dự thi          |
 
 Ngày trong kế hoạch ban đầu không phải ngày xác nhận hoàn thành. Xem [phạm vi bằng chứng](docs/verification/EVIDENCE.md) và [kế hoạch thử người dùng](docs/verification/USER-STUDY.md) để biết phần đã đo và phần chưa có dữ liệu.
 

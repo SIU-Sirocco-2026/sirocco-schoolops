@@ -4,13 +4,13 @@ Hướng dẫn này dành cho nhánh kiến trúc hai repo. Core chạy dịch v
 
 ## Chuẩn bị công cụ
 
-| Công cụ | Phiên bản dùng kiểm chứng | Kiểm tra |
-| --- | --- | --- |
-| Node.js | 22.16.0 | `node --version` |
-| pnpm | 11.25.0 | `pnpm --version` |
-| Git | Hỗ trợ bundle | `git --version` |
-| GitHub CLI | Có quyền đọc repo SchoolOps | `gh auth status` |
-| Docker | Linux containers; Compose từ 2.24.4 | `docker info`, `docker compose version` |
+| Công cụ    | Phiên bản dùng kiểm chứng           | Kiểm tra                                |
+| ---------- | ----------------------------------- | --------------------------------------- |
+| Node.js    | 22.16.0                             | `node --version`                        |
+| pnpm       | 11.25.0                             | `pnpm --version`                        |
+| Git        | Hỗ trợ bundle                       | `git --version`                         |
+| GitHub CLI | Có quyền đọc repo SchoolOps         | `gh auth status`                        |
+| Docker     | Linux containers; Compose từ 2.24.4 | `docker info`, `docker compose version` |
 
 Nếu PowerShell báo không nhận `pnpm`, kiểm tra Node/npm rồi cài đúng phiên bản theo [cách cài bằng npm](https://pnpm.io/installation#using-npm):
 
@@ -30,17 +30,15 @@ Docker cần RAM cho Java/ClamAV và đĩa cho image, database, tệp, snapshot.
 Repo hiện yêu cầu quyền đọc. Đăng nhập GitHub CLI, clone vào thư mục mới rồi chuẩn bị Core trước khi cài dependency:
 
 ```powershell
-gh auth status
-git clone --branch work/release-candidate --single-branch https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
+# Mở source ứng viên được bàn giao cùng manifest
 cd sirocco-schoolops
-git rev-parse HEAD
-node scripts/prepare-core-dependency.mjs
+node scripts/prepare-core-dependency.mjs --assets-dir "/path/to/core-artifacts"
 pnpm install --frozen-lockfile
 ```
 
-Script lấy bundle source và tarball từ release trong `infra/core-dependency.json`, kiểm SHA-256, checkout đúng commit Core vào `.local/core-checkout`, rồi đặt tarball vào `vendor/`. Lockfile kiểm integrity khi install. Đích checkout Core phải chưa tồn tại. Khi chạy lại, giữ checkout và dữ liệu đang dùng; muốn một bản khác hãy dùng clone SchoolOps mới hoặc truyền đường dẫn Core mới cho script. Checksum sai phải đối chiếu asset/manifest, không sửa hash để bỏ qua kiểm tra.
+Với ứng viên local, truyền thư mục artifact đã nhận qua `--assets-dir` như trên. Khi manifest trỏ release đã công bố, script cũng hỗ trợ tải bằng GitHub CLI. Script lấy bundle source và tarball theo `infra/core-dependency.json`, kiểm SHA-256, checkout đúng commit Core vào `.local/core-checkout`, rồi đặt tarball vào `vendor/`. Lockfile kiểm integrity khi install. Checkout Core đã tồn tại chỉ được dùng lại khi đúng SHA và sạch; script không đổi revision hoặc ghi đè chỉnh sửa của người dùng. Khi chạy lại, giữ checkout và dữ liệu đang dùng; muốn một bản khác hãy dùng clone SchoolOps mới hoặc truyền đường dẫn Core mới cho script. Checksum sai phải đối chiếu asset/manifest, không sửa hash để bỏ qua kiểm tra.
 
-Nếu được giao review theo SHA, checkout đúng SHA trước bước chuẩn bị dependency và không pull giữa lượt thử. SchoolOps `0.2.0-rc.1` dùng thư viện Core `0.1.0-rc.2`; ghi cả hai SHA trong manifest. `.local/`, `vendor/`, `.env` và cấu hình sinh ra không được commit.
+Nếu được giao review theo SHA, checkout đúng SHA trước bước chuẩn bị dependency và không pull giữa lượt thử. SchoolOps `0.2.0-rc.1` dùng thư viện Core `0.1.0-rc.4`; ghi cả hai SHA trong manifest. `.local/`, `vendor/`, `.env` và cấu hình sinh ra không được commit.
 
 ## Khởi động và đăng nhập
 
@@ -54,13 +52,13 @@ Mở [SchoolOps](http://localhost:18096). Tài khoản theo [hướng dẫn vai 
 
 Tên project Compose quyết định container, network và volume. Hai thư mục có cùng tên project vẫn dùng chung tài nguyên Docker. Mỗi cặp thử mới cần hai tên project chưa dùng và ba cổng trống. Trước init lần đầu, đổi các giá trị trong ví dụ kết nối:
 
-| Phía | Biến | Ví dụ cặp thứ hai |
-| --- | --- | --- |
-| Core | `COMPOSE_PROJECT_NAME` | `sirocco-core-trial2` |
-| Core | `SIROCCO_WEB_PORT` | `18295` |
-| Core | `SIROCCO_AUTH_PORT` | `18385` |
-| Core | `SIROCCO_APP_WEB_PORT` | `18296` |
-| SchoolOps | `COMPOSE_PROJECT_NAME` | `schoolops-trial2` |
+| Phía      | Biến                   | Ví dụ cặp thứ hai     |
+| --------- | ---------------------- | --------------------- |
+| Core      | `COMPOSE_PROJECT_NAME` | `sirocco-core-trial2` |
+| Core      | `SIROCCO_WEB_PORT`     | `18295`               |
+| Core      | `SIROCCO_AUTH_PORT`    | `18385`               |
+| Core      | `SIROCCO_APP_WEB_PORT` | `18296`               |
+| SchoolOps | `COMPOSE_PROJECT_NAME` | `schoolops-trial2`    |
 
 SchoolOps lấy cổng đã đăng ký từ Core khi connect. Ba biến `SIROCCO_CORE_DIRECTORY`, `SIROCCO_CORE_PROJECT`, `SIROCCO_CORE_ORIGIN` của bộ kiểm cũng phải trỏ đúng Core đó. Không trộn secret mới với volume cũ. Ví dụ cài mới không phải công cụ đổi issuer/cổng hoặc di chuyển dữ liệu của bản đã có.
 

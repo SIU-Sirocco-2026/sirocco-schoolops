@@ -27,8 +27,8 @@ importers:
         specifier: 3.1156.0
         version: 3.1156.0
       '@sirocco/core':
-        specifier: file:../../vendor/sirocco-core-0.1.0-rc.2.tgz
-        version: file:vendor/sirocco-core-0.1.0-rc.2.tgz
+        specifier: file:../../vendor/sirocco-core-0.1.0-rc.4.tgz
+        version: file:vendor/sirocco-core-0.1.0-rc.4.tgz
       ajv:
         specifier: 8.18.0
         version: 8.18.0
@@ -441,9 +441,9 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
-  '@sirocco/core@file:vendor/sirocco-core-0.1.0-rc.2.tgz':
-    resolution: {integrity: sha512-JcL5grWtGWBgBfSDp79lE5/Asr/BtcF7NsOvRumBuR2NtBXazNaP1x13eT4CBREsyuyfZHHrDOiTTJrD5I6deA==, tarball: file:vendor/sirocco-core-0.1.0-rc.2.tgz}
-    version: 0.1.0-rc.2
+  '@sirocco/core@file:vendor/sirocco-core-0.1.0-rc.4.tgz':
+    resolution: {integrity: sha512-6Ly6Yrxk+4YleWX2RxzfW5Pl+mctkkYXzl3KdMrBQCJLkwGgc81JDDQxPULdlC5J+035VPD0mhDiNfq87IrgRw==, tarball: file:vendor/sirocco-core-0.1.0-rc.4.tgz}
+    version: 0.1.0-rc.4
     engines: {node: '>=22.16.0'}
 
   '@smithy/core@3.36.2':
@@ -1434,7 +1434,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@sirocco/core@file:vendor/sirocco-core-0.1.0-rc.2.tgz':
+  '@sirocco/core@file:vendor/sirocco-core-0.1.0-rc.4.tgz':
     dependencies:
       '@aws-sdk/client-s3': 3.1156.0
       express: 5.3.0

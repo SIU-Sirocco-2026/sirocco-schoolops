@@ -2,7 +2,7 @@
 
 Core và SchoolOps có source, lockfile, database và deployment riêng. SchoolOps dùng HTTP connector Core cho workflow, object storage và scanner; trình duyệt đăng nhập qua Identity Core. Gateway Core dùng alias `sirocco-foundation-api` để tránh trùng tên API trên mạng kết nối.
 
-Ứng viên pin Core `03d17c470965265a31849b8582b1f4c9b68e115a`. `infra/core-dependency.json` ghi source, release và hash hai asset. Repo Core là nơi phát triển source; release phụ thuộc trong repo SchoolOps phân phối bundle/tarball để CI chỉ cần quyền đọc SchoolOps. Cách phân phối hiện phục vụ hai repo Private.
+Ứng viên pin Core `764ab38cb2aa7cbb6329dd306d140da3a587136a`. `infra/core-dependency.json` ghi source, release và hash hai asset. Repo Core là nơi phát triển source. Ứng viên này dùng bộ bundle/tarball local có checksum; thay `/path/to/core-artifacts` bằng đường dẫn được bàn giao. Chưa công bố release phụ thuộc mới.
 
 ## Khởi động từ checkout SchoolOps mới
 
@@ -11,7 +11,7 @@ Cài công cụ theo [INSTALL](INSTALL.md). Docker Linux engine phải sẵn sà
 Chuẩn bị dependency một lần. Nếu đã làm trong INSTALL, bỏ lệnh script đầu tiên:
 
 ```powershell
-node scripts/prepare-core-dependency.mjs
+node scripts/prepare-core-dependency.mjs --assets-dir "/path/to/core-artifacts"
 pnpm install --frozen-lockfile
 $schoolopsDirectory = (Get-Location).Path
 $coreDirectory = Join-Path $schoolopsDirectory '.local/core-checkout'
@@ -59,7 +59,7 @@ SchoolOps chỉ chạy gateway/web/API/worker/PostgreSQL của mình. Identity, 
 Trong checkout SchoolOps mới, với công cụ đã cài theo INSTALL, dùng Bash bên dưới. Nếu đã chuẩn bị Core một lần thì bỏ lệnh đầu tiên:
 
 ```bash
-node scripts/prepare-core-dependency.mjs
+node scripts/prepare-core-dependency.mjs --assets-dir "/path/to/core-artifacts"
 pnpm install --frozen-lockfile
 schoolops_dir="$PWD"
 core_dir="$schoolops_dir/.local/core-checkout"
@@ -84,7 +84,7 @@ pnpm demo:verify:connection
 
 ### Phiên bản và quyền connector
 
-Gói build `@sirocco/core@0.1.0-rc.2` cung cấp thư viện cho SchoolOps, khóa bằng integrity trong lockfile. Tarball ứng viên có SHA-256 `c14cf7ba32e458da7e1f1d3490c5ca02df901476a409d27f1ee00b61ea1fc59f`. Core đóng gói Git sạch bằng image Linux cố định. Khi đổi Core, phát hành asset/manifest/lock mới và kiểm lại cặp phiên bản; không thay tarball dưới cùng manifest.
+Gói build `@sirocco/core@0.1.0-rc.4` cung cấp thư viện cho SchoolOps, khóa bằng integrity trong lockfile. Tarball ứng viên có SHA-256 `1a2230f6c90b35a3e9de3285c216521a6adf3d399fe035d7a186299ce5db89c4`. Artifact local hiện được đóng gói bằng pnpm từ source Core sạch đã build; khả năng cài và dựng độc lập phải qua gate bản ứng viên. Khi đổi Core, phát hành asset/manifest/lock mới và kiểm lại cặp phiên bản; không thay tarball dưới cùng manifest.
 
 Connector dùng credential giữa server, giới hạn workflow hỗ trợ và namespace tệp SchoolOps. SchoolOps kiểm quyền người dùng trước khi gọi; token người dùng không thay credential connector. SchoolOps không nhận credential quản trị trực tiếp Flowable/S3 Core. Đây là kết nối demo local, chưa chứng minh plugin/BPMN tùy ý, HA hoặc production.
 
@@ -104,14 +104,14 @@ pnpm demo:verify:modules --isolated-demo
 pnpm demo:verify:recovery --with-g02-history
 ```
 
-| Bộ kiểm | Phạm vi |
-| --- | --- |
-| `connection` | Core độc lập, danh tính/credential, G01 hoàn thành, byte bằng chứng |
-| `g02-history` | Chuyển tầng JSON, giữ truy nguyên, replay xung đột |
-| `phase4` | Gói v1/v2 và case giữ revision đã pin |
-| `test:e2e` | Browser, vai trò, quyền, biểu mẫu, responsive |
-| `modules` | Tắt G02 khi G01 hoạt động; tắt cả ba khi Foundation còn phục vụ; bật lại giữ dữ liệu |
-| `recovery --with-g02-history` | Engine gián đoạn, chống lặp, restore, G03 ACL, tiếp tục G01, đọc archive G02 |
+| Bộ kiểm                       | Phạm vi                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------ |
+| `connection`                  | Core độc lập, danh tính/credential, G01 hoàn thành, byte bằng chứng                  |
+| `g02-history`                 | Chuyển tầng JSON, giữ truy nguyên, replay xung đột                                   |
+| `phase4`                      | Gói v1/v2 và case giữ revision đã pin                                                |
+| `test:e2e`                    | Browser, vai trò, quyền, biểu mẫu, responsive                                        |
+| `modules`                     | Tắt G02 khi G01 hoạt động; tắt cả ba khi Foundation còn phục vụ; bật lại giữ dữ liệu |
+| `recovery --with-g02-history` | Engine gián đoạn, chống lặp, restore, G03 ACL, tiếp tục G01, đọc archive G02         |
 
 Modules thay cấu hình API; recovery tạm dừng nguồn. Không chạy cùng người đang tự test. Report trong `test-results/` ghi source/điều kiện; [CI connected](../.github/workflows/connected.yml) chạy trên Linux. Kiểm tĩnh/nguồn/giấy phép theo INSTALL. Các kết quả không thay review độc lập và phản hồi người dùng thật.
 

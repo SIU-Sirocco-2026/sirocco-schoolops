@@ -1,14 +1,15 @@
 {
   "repository": "SIU-Sirocco-2026/sirocco-core",
-  "source": "03d17c470965265a31849b8582b1f4c9b68e115a",
+  "source": "764ab38cb2aa7cbb6329dd306d140da3a587136a",
   "releaseRepository": "SIU-Sirocco-2026/sirocco-schoolops",
-  "release": "core-integration-0.1.0-rc.2",
+  "release": "core-integration-0.1.0-rc.4",
+  "distribution": "local-candidate",
   "bundle": {
-    "name": "sirocco-core-03d17c4.bundle",
-    "sha256": "0f88f11455aef3466410fe2ee8148fc889b25f790cbf380f8280068f682a1048"
+    "name": "sirocco-core-764ab38.bundle",
+    "sha256": "4a702522fbe7e8157be988088892fbd876d0998de4d47c1fe0a9a49d3b8103b1"
   },
   "package": {
-    "name": "sirocco-core-0.1.0-rc.2.tgz",
-    "sha256": "c14cf7ba32e458da7e1f1d3490c5ca02df901476a409d27f1ee00b61ea1fc59f"
+    "name": "sirocco-core-0.1.0-rc.4.tgz",
+    "sha256": "1a2230f6c90b35a3e9de3285c216521a6adf3d399fe035d7a186299ce5db89c4"
   }
 }

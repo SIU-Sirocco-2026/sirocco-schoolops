@@ -461,7 +461,10 @@ function App() {
           ) : mode === "environment" ? (
             <Environment request={request} />
           ) : mode === "packs" ? (
-            <Packs request={request} />
+            <Packs
+              request={request}
+              facilityEnabled={enabledPacks.includes("g01")}
+            />
           ) : mode === "g01" ? (
             <CaseWorkspace
               request={request}
