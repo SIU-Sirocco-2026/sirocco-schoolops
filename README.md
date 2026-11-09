@@ -2,19 +2,20 @@
 
 Ứng dụng vận hành trường học gồm G01 cơ sở vật chất, G03 an toàn hạn chế và danh mục cơ sở/tài sản SIU, sử dụng dịch vụ của [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core). Dự án của đội SIU Sirocco, Olympic Phần mềm nguồn mở 2026.
 
-## Tải đúng bản để thử
+## Bắt đầu phát triển
 
-Nhánh local `work/university-workflows` đang hoàn thiện ứng viên SchoolOps `0.2.0-rc.6`. Core SDK được ghim trong `infra/core-dependency.json`; artifact ứng viên được bàn giao local, chưa có release online cho cặp này. Core chạy độc lập và cung cấp Identity, workflow, kho đối tượng, scanner cùng API nền tảng. SchoolOps giữ giao diện, luật nghiệp vụ và database hồ sơ. Đọc [kiến trúc](docs/ARCHITECTURE.md) và [ranh giới nghiệp vụ](docs/BUSINESS-MODULES.md).
+Nhánh `work/university-workflows` là bản SchoolOps `0.2.0-rc.6` để phát triển tiếp. Cần quyền đọc repo SchoolOps, Git, GitHub CLI, Node.js 22.16.0, pnpm 11.25.0 và Docker Compose. Nếu chưa đăng nhập GitHub CLI, chạy `gh auth login --hostname github.com`.
 
-Đây là nhánh ứng viên, chưa phải release dự thi. Lấy đúng SHA khi được giao review và kiểm tra CI của chính commit đó. `main`, `develop` và tag `v0.1.0-rc.2` có thể còn dùng cách dựng tích hợp trước khi tách repo. Review độc lập và nghiệm thu người dùng thật còn chờ.
-
-```powershell
-# Mở thư mục source SchoolOps được bàn giao cùng manifest
+```bash
+git clone --branch work/university-workflows https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
 cd sirocco-schoolops
-node scripts/prepare-core-dependency.mjs --assets-dir "/path/to/core-artifacts"
+node scripts/prepare-core-dependency.mjs
+pnpm install --frozen-lockfile
 ```
 
-Cần Git, Node 22.16.0, pnpm 11.25.0, Docker Compose và bộ artifact Core được bàn giao. Thay `/path/to/core-artifacts` bằng thư mục chứa bundle và SDK. Lệnh trên kiểm checksum, lấy đúng source Core vào `.local/core-checkout` và tarball build vào `vendor/` trước khi cài dependency SchoolOps. Làm tiếp theo [hướng dẫn cài đặt](docs/INSTALL.md) và [quy trình khởi động hai repo](docs/CONNECTED-CORE.md). Ví dụ dùng Core cổng 18095, Identity 18185 và SchoolOps 18096.
+Script tải source và SDK Core đã ghim từ GitHub Releases của SchoolOps, kiểm checksum và checkout Core vào `.local/core-checkout`. Dùng [hướng dẫn chạy Core rồi SchoolOps](docs/CONNECTED-CORE.md#khởi-động-từ-checkout-schoolops-mới) để mở ứng dụng ở `http://localhost:18096`. Xem [yêu cầu cài đặt](docs/INSTALL.md) và [ranh giới nghiệp vụ](docs/BUSINESS-MODULES.md).
+
+Nhánh này dành cho phát triển và đánh giá nội bộ. Khi review, lấy đúng SHA được giao. Các nhánh `main`, `develop` và tag `v0.1.0-rc.2` có thể còn dùng cách dựng trước khi tách repo.
 
 Muốn chỉ thử Core, dùng README của repo Core. [Hướng dẫn Core-only cũ](docs/CORE-ONLY.md) giữ lại để truy vết chế độ dựng cùng source trước đây.
 

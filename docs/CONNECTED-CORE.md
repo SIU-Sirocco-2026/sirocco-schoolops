@@ -2,7 +2,7 @@
 
 Core và SchoolOps có source, lockfile, database và deployment riêng. SchoolOps dùng HTTP connector Core cho workflow, object storage và scanner; trình duyệt đăng nhập qua Identity Core. Gateway Core dùng alias `sirocco-foundation-api` để tránh trùng tên API trên mạng kết nối.
 
-Ứng viên pin source Core trong `infra/core-dependency.json`. `infra/core-dependency.json` ghi source, release và hash hai asset. Repo Core là nơi phát triển source. Ứng viên này dùng bộ bundle/tarball local có checksum; thay `/path/to/core-artifacts` bằng đường dẫn được bàn giao. Chưa công bố release phụ thuộc mới.
+SchoolOps lấy source và SDK Core đã ghim trong `infra/core-dependency.json` từ GitHub Releases của repo SchoolOps. Dùng tài khoản GitHub CLI có quyền đọc repo. Script kiểm SHA-256 trước khi checkout Core.
 
 ## Khởi động từ checkout SchoolOps mới
 
@@ -11,7 +11,7 @@ Cài công cụ theo [INSTALL](INSTALL.md). Docker Linux engine phải sẵn sà
 Chuẩn bị dependency một lần. Nếu đã làm trong INSTALL, bỏ lệnh script đầu tiên:
 
 ```powershell
-node scripts/prepare-core-dependency.mjs --assets-dir "/path/to/core-artifacts"
+node scripts/prepare-core-dependency.mjs
 pnpm install --frozen-lockfile
 $schoolopsDirectory = (Get-Location).Path
 $coreDirectory = Join-Path $schoolopsDirectory '.local/core-checkout'
@@ -60,7 +60,7 @@ SchoolOps chỉ chạy gateway/web/API/worker/PostgreSQL của mình. Identity, 
 Trong checkout SchoolOps mới, với công cụ đã cài theo INSTALL, dùng Bash bên dưới. Nếu đã chuẩn bị Core một lần thì bỏ lệnh đầu tiên:
 
 ```bash
-node scripts/prepare-core-dependency.mjs --assets-dir "/path/to/core-artifacts"
+node scripts/prepare-core-dependency.mjs
 pnpm install --frozen-lockfile
 schoolops_dir="$PWD"
 core_dir="$schoolops_dir/.local/core-checkout"
