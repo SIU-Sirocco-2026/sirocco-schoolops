@@ -2,6 +2,7 @@
 // See LICENSE and NOTICE in the repository root.
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useUnsavedChanges } from "./unsaved.js";
+import { ActionButton } from "./ActionFeedback.js";
 
 export const priorities = {
   normal: "Thông thường",
@@ -26,13 +27,44 @@ export const outcomes = {
   duplicate: "Trùng hồ sơ",
   withdrawn: "Người báo đã rút",
   dismissed: "Đóng sau xác minh",
+  unresolved: "Đóng khi chưa khắc phục",
 };
+
+export type CostLedger = {
+  estimates: {
+    revision: number;
+    hash: string;
+    amount: number;
+    scope: string;
+    reason: string;
+    actualHash: string | null;
+    requestedAt: string;
+    decision?: { status: "approved" | "rejected"; reason: string };
+  }[];
+  actuals: {
+    revision: number;
+    hash: string;
+    amount: number;
+    reason: string;
+    scopeChanged: boolean;
+    recordedAt: string;
+  }[];
+};
+
+export const amountVnd = (amount: number) =>
+  new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount);
+
+export const estimateStatus = (estimate: CostLedger["estimates"][number]) =>
+  estimate.decision?.status === "approved" ? "Đã duyệt" :
+  estimate.decision?.status === "rejected" ? "Đã từ chối" : "Chờ duyệt";
 
 type Act = (name: string, fields?: Record<string, unknown>) => Promise<void>;
 export function FacilityActions({
   caseId,
   actions,
   diagnosis,
+  versionedCosts,
+  costs,
   priority,
   duplicates,
   blocked,
@@ -41,6 +73,8 @@ export function FacilityActions({
   caseId: string;
   actions: string[];
   diagnosis?: string;
+  versionedCosts: boolean;
+  costs?: CostLedger;
   priority?: string | null;
   duplicates: { id: string; code: string; title: string }[];
   blocked: boolean;
@@ -68,23 +102,35 @@ export function FacilityActions({
       void act(action, values(new FormData(e.currentTarget)));
     }
     return (
-      <details className="return-action" open={primary || undefined}>
+      <details
+        className={`return-action ${primary ? "primary-action" : ""}`}
+        open={primary || undefined}
+      >
         <summary>{label}</summary>
         <form onChange={() => setDirty(true)} onSubmit={submit}>
           <fieldset disabled={blocked}>
             {fields}
-            <button
+            <ActionButton
+              action={action}
               className={primary ? "button primary" : "button secondary"}
               type="submit"
             >
               {label}
-            </button>
+            </ActionButton>
           </fieldset>
         </form>
       </details>
     );
   }
   const withReason = (data: FormData) => ({ reason: data.get("reason") });
+  const estimate = costs?.estimates.at(-1);
+  const actual = costs?.actuals.at(-1);
+  const exactEstimate = (data: FormData) => ({
+    ...withReason(data),
+    ...(versionedCosts && estimate
+      ? { estimateRevision: estimate.revision, estimateHash: estimate.hash }
+      : {}),
+  });
   return (
     <>
       {form(
@@ -158,18 +204,54 @@ export function FacilityActions({
               name="amount"
               type="number"
               step={1}
-              min={1}
+              min={Math.max(1, actual?.amount ?? 0)}
               max={1000000000}
               required
             />
           </label>
+          {versionedCosts && (
+            <label>
+              Phạm vi chi phí
+              <textarea name="scope" required minLength={5} maxLength={2000} />
+            </label>
+          )}
           {reason}
         </>,
-        (data) => ({ ...withReason(data), amount: Number(data.get("amount")) }),
+        (data) => ({
+          ...withReason(data),
+          amount: Number(data.get("amount")),
+          ...(versionedCosts ? { scope: data.get("scope") } : {}),
+        }),
         true,
       )}
-      {form("approve_budget", "Duyệt chi phí", reason, withReason, true)}
-      {form("reject_budget", "Từ chối dự toán", reason, withReason)}
+      {(!versionedCosts || estimate) && (
+        <>
+          {form("approve_budget", "Duyệt chi phí", reason, exactEstimate, true)}
+          {form("reject_budget", "Từ chối dự toán", reason, exactEstimate)}
+        </>
+      )}
+      {form(
+        "record_actual_cost",
+        "Ghi chi phí thực tế",
+        <>
+          <label>
+            Chi phí thực tế (VND)
+            <input name="amount" type="number" step={1} min={0} max={1000000000}
+              defaultValue={actual?.amount} required />
+          </label>
+          <label className="check-filter">
+            <input name="scopeChanged" type="checkbox" defaultChecked={actual?.scopeChanged} />
+            Phạm vi thực hiện đã thay đổi
+          </label>
+          {reason}
+        </>,
+        (data) => ({
+          ...withReason(data),
+          amount: Number(data.get("amount")),
+          scopeChanged: data.has("scopeChanged"),
+        }),
+      )}
+      {form("close_without_repair", "Đóng khi chưa khắc phục", reason, withReason)}
       {form(
         "approve",
         "Nghiệm thu và bàn giao",

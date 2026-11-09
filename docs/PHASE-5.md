@@ -1,3 +1,5 @@
+> Lịch sử G02 trước retirement: giữ để truy vết phiên bản cũ. Các endpoint/lệnh bên dưới không còn hoạt động trong bản hiện hành. Xem [runbook gỡ G02](G02-RETIREMENT.md).
+
 # Giai đoạn 5 — Môi trường PM2.5 có truy nguồn
 
 G02 dùng một nguồn `demo-pm25`, trạm `A101-PM25` tại A101. Đây là **dữ liệu phát lại có nhãn** và **ngưỡng minh họa, không phải khuyến cáo sức khỏe**. Không quy đổi PM2.5 sang AQI hay tuyên bố dự báo/đo cảm biến thật.

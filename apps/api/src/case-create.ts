@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
+import { assertPackOperational } from "./retired-packs.js";
+import { slaPolicySchema, startSla } from "./facility-sla.js";
+import { usesFacilityRouting } from "./facility-lifecycle.js";
 import type pg from "pg";
 import { randomUUID } from "node:crypto";
 import type { SafetyDetails } from "./safety-scope.js";
@@ -10,6 +13,7 @@ import {
 } from "./facility-response.js";
 import type { z } from "zod";
 import { enqueueCommand, recordCaseEvent } from "./outbox.js";
+import type { IntakeRouting } from "./facility-routing.js";
 import { validatePayload, type PackRevision } from "./packs.js";
 
 export async function createCaseRecord(
@@ -24,7 +28,7 @@ export async function createCaseRecord(
     pack: PackRevision;
     reporterId: string;
     coordinatorId: string | null;
-    intakeTeamId?: string;
+    intakeRouting?: IntakeRouting;
     relatedCaseId?: string;
     priority?: z.infer<typeof prioritySchema>;
     safety?: SafetyDetails["intake"];
@@ -32,11 +36,14 @@ export async function createCaseRecord(
     actorId: string;
     key: string;
     hash: string;
+    requestId?: string;
   },
 ) {
   const { payload: p, pack: r } = input;
+  assertPackOperational(r.pack_id);
+  assertPackOperational(r.bundle.manifest.id);
   validatePayload(r.bundle.schema, p);
-  const university = r.bundle.manifest.adapter === "facility-v2";
+  const university = usesFacilityRouting(r.bundle.manifest.adapter);
   const priority = university ? input.priority || "normal" : null;
   const timing = university
     ? (
@@ -46,14 +53,32 @@ export async function createCaseRecord(
       ).rows[0]
     : null;
   const policy = timing ? responsePolicy.parse(timing.config) : null;
-  const responseDue =
-    policy && priority
-      ? responseDeadline(timing.started_at, policy, priority)
+  const config =
+    r.bundle.manifest.adapter === "facility-v3"
+      ? (
+          await db.query(
+            "SELECT config,revision FROM facility_sla_policy ORDER BY revision DESC LIMIT 1",
+          )
+        ).rows[0]
+      : undefined;
+  const sla =
+    config && priority
+      ? startSla(
+          timing.started_at.toISOString(),
+          slaPolicySchema.parse(config.config),
+          config.revision,
+          priority,
+        )
       : null;
+  const responseDue =
+    sla?.responseDueAt ??
+    (policy && priority
+      ? responseDeadline(timing.started_at, policy, priority)
+      : null);
   const inserted = await db.query(
     `INSERT INTO cases(id,code,title,room_id,asset_id,description,reporter_id,coordinator_id,technician_id,status,sync_status,
-  definition_id,package_version,schema_version,workflow_version,schema_snapshot,idempotency_key,request_hash,evidence_policy,evidence_policy_version,pack_revision_id,pack_id,access_ids,adapter,intake_team_id,related_case_id,priority,response_policy,response_due_at,safety_details)
-  VALUES($1,upper($18)||'-'||lpad(nextval('g01_case_number')::text,6,'0'),$2,$3,$4,$5,$6,$7,$19,'verification','pending',$8,$9,$10,$11,$12,$13,$14,$15,$16, $17,$18,$20,$21,$22,$23,$24,$25,$26,$27)
+  definition_id,package_version,schema_version,workflow_version,schema_snapshot,idempotency_key,request_hash,evidence_policy,evidence_policy_version,pack_revision_id,pack_id,access_ids,adapter,intake_team_id,related_case_id,priority,response_policy,response_due_at,safety_details,facility_sla)
+  VALUES($1,upper($18)||'-'||lpad(nextval('g01_case_number')::text,6,'0'),$2,$3,$4,$5,$6,$7,$19,'verification','pending',$8,$9,$10,$11,$12,$13,$14,$15,$16, $17,$18,$20,$21,$22,$23,$24,$25,$26,$27,$28)
   ON CONFLICT(pack_id,reporter_id,idempotency_key) DO NOTHING RETURNING *`,
     [
       randomUUID(),
@@ -77,17 +102,22 @@ export async function createCaseRecord(
       input.technicianId || null,
       r.pack_id === "g03" ? [input.reporterId, input.coordinatorId] : [],
       r.bundle.manifest.adapter,
-      input.intakeTeamId || null,
+      input.intakeRouting?.teamId || null,
       input.relatedCaseId || null,
       priority,
       policy && JSON.stringify(policy),
       responseDue,
       input.safety ? JSON.stringify({ intake: input.safety }) : null,
+      sla,
     ],
   );
   if (!inserted.rowCount) return null;
   const row = inserted.rows[0];
-  await recordCaseEvent(db, row, input.actorId, "created", null, p);
+  const details = {
+    ...p,
+    requestId: input.requestId,
+    intakeRouting: input.intakeRouting,
+  };
   const commandId = await enqueueCommand(
     db,
     row,
@@ -102,11 +132,15 @@ export async function createCaseRecord(
       team: "",
       approver: "",
       dueAt: "",
-      ...(r.bundle.manifest.adapter === "facility-v2"
+      ...(usesFacilityRouting(r.bundle.manifest.adapter)
         ? { closureOutcome: "", budgetRequested: false }
         : {}),
     },
-    p,
+    details,
   );
+  await recordCaseEvent(db, row, input.actorId, "created", null, {
+    ...details,
+    commandId,
+  });
   return { row, commandId };
 }

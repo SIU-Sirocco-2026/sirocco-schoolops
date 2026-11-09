@@ -6,28 +6,44 @@ import type pg from "pg";
 import type { Principal } from "./auth.js";
 import { HttpError } from "./errors.js";
 import { canonical } from "./packs.js";
+import { slaPolicySchema } from "./facility-sla.js";
 import { responsePolicy } from "./facility-response.js";
 import { createHash } from "node:crypto";
 
-export async function intakeTeam(
+type RouteCandidate = { teamId: string; scope: "asset" | "room" | "default" };
+export type IntakeRouting = RouteCandidate & { skipped: RouteCandidate[] };
+
+export async function selectIntakeRoute(
   db: pg.PoolClient,
   roomId: string,
   assetId: string | null,
-) {
-  const result = await db.query<{ team_id: string }>(
+): Promise<IntakeRouting> {
+  await db.query("SELECT pg_advisory_xact_lock_shared(731043)");
+  const result = await db.query<RouteCandidate & { staffed: boolean }>(
     `
-    SELECT team_id FROM facility_routes
-    WHERE room_id IS NULL OR (room_id=$1 AND (asset_id IS NULL OR asset_id=$2))
-    ORDER BY (asset_id IS NOT NULL) DESC, (room_id IS NOT NULL) DESC LIMIT 1`,
+    SELECT r.team_id AS "teamId",
+      CASE WHEN r.asset_id IS NOT NULL THEN 'asset'
+           WHEN r.room_id IS NOT NULL THEN 'room' ELSE 'default' END AS scope,
+      EXISTS (
+        SELECT 1 FROM team_members tm JOIN memberships m ON m.subject_id=tm.subject_id
+        WHERE tm.team_id=r.team_id AND m.enabled AND 'coordinator'=ANY(m.roles)
+        FOR SHARE OF tm,m
+      ) AS staffed
+    FROM facility_routes r
+    WHERE r.room_id IS NULL OR (r.room_id=$1 AND (r.asset_id IS NULL OR r.asset_id=$2))
+    ORDER BY (r.asset_id IS NOT NULL) DESC, (r.room_id IS NOT NULL) DESC`,
     [roomId, assetId],
   );
-  if (!result.rows[0])
-    throw new HttpError(
-      503,
-      "NO_INTAKE_ROUTE",
-      "Danh mục cần một tổ tiếp nhận mặc định.",
-    );
-  return result.rows[0].team_id;
+  const skipped: RouteCandidate[] = [];
+  for (const { staffed, ...candidate } of result.rows) {
+    if (staffed) return { ...candidate, skipped };
+    skipped.push(candidate);
+  }
+  throw new HttpError(
+    503,
+    "NO_INTAKE_ROUTE",
+    "Chưa có tổ tiếp nhận với điều phối viên đang hoạt động. Giữ bản nháp và liên hệ quản trị để bổ sung nhân sự hoặc tuyến mặc định.",
+  );
 }
 
 const route = z
@@ -94,15 +110,30 @@ export function facilityRoutingRouter(pool: pg.Pool) {
   });
   router.get("/", async (_req, res) => {
     const routes = await readRoutes(pool);
-    const teams = (await readTeams(pool)).map((team) => ({
-      ...team,
-      revision: revisionOf(team),
-    }));
     const eligible = (
       await pool.query(
         "SELECT subject_id AS id,display_name AS name,roles FROM memberships WHERE enabled AND roles && ARRAY['coordinator','technician'] ORDER BY display_name,subject_id",
       )
     ).rows;
+    const coordinatorIds = new Set<string>(
+      eligible
+        .filter((person) => person.roles.includes("coordinator"))
+        .map((person) => person.id),
+    );
+    const open = await pool.query<{ teamId: string; count: number }>(
+      `SELECT intake_team_id AS "teamId", count(*)::int AS count FROM cases
+       WHERE pack_id='g01' AND intake_team_id IS NOT NULL AND archived_at IS NULL AND status<>'closed'
+       GROUP BY intake_team_id`,
+    );
+    const openByTeam = new Map(open.rows.map((row) => [row.teamId, row.count]));
+    const teams = (await readTeams(pool)).map((team) => ({
+      ...team,
+      revision: revisionOf(team),
+      activeCoordinatorCount: team.members.filter((id) =>
+        coordinatorIds.has(id),
+      ).length,
+      openIntakeCount: openByTeam.get(team.id) ?? 0,
+    }));
     const policy = (
       await pool.query(
         "SELECT config,revision FROM facility_response_policy WHERE id",
@@ -114,6 +145,11 @@ export function facilityRoutingRouter(pool: pg.Pool) {
       eligible,
       revision: revisionOf(routes),
       responsePolicy: policy,
+      slaPolicy: (
+        await pool.query(
+          "SELECT config,revision FROM facility_sla_policy ORDER BY revision DESC LIMIT 1",
+        )
+      ).rows[0],
     });
   });
   router.post("/teams", async (req, res) => {
@@ -146,7 +182,7 @@ export function facilityRoutingRouter(pool: pg.Pool) {
           "Thành viên của tổ đã đổi hoặc mã tổ đã được dùng.",
         );
       const eligible = await db.query(
-        "SELECT subject_id FROM memberships WHERE enabled AND subject_id=ANY($1::uuid[]) AND roles && ARRAY['coordinator','technician'] FOR SHARE",
+        "SELECT subject_id,roles FROM memberships WHERE enabled AND subject_id=ANY($1::uuid[]) AND roles && ARRAY['coordinator','technician'] FOR SHARE",
         [members],
       );
       if (eligible.rowCount !== members.length)
@@ -155,6 +191,24 @@ export function facilityRoutingRouter(pool: pg.Pool) {
           "INVALID_TEAM_MEMBERS",
           "Chỉ chọn điều phối viên và kỹ thuật viên đang hoạt động.",
         );
+      if (
+        !eligible.rows.some((person) => person.roles.includes("coordinator"))
+      ) {
+        const inUse = await db.query(
+          `SELECT 1 FROM facility_routes WHERE team_id=$1
+           UNION ALL
+           SELECT 1 FROM cases WHERE pack_id='g01' AND intake_team_id=$1
+             AND archived_at IS NULL AND status<>'closed'
+           LIMIT 1`,
+          [input.id],
+        );
+        if (inUse.rowCount)
+          throw new HttpError(
+            409,
+            "INTAKE_TEAM_NEEDS_COORDINATOR",
+            "Tổ có tuyến tiếp nhận hoặc hồ sơ đang mở. Hãy bổ sung điều phối viên đang hoạt động trong cùng lần lưu.",
+          );
+      }
       await db.query(
         "INSERT INTO teams(id,name) VALUES($1,$2) ON CONFLICT(id) DO UPDATE SET name=excluded.name",
         [input.id, input.name],
@@ -176,6 +230,45 @@ export function facilityRoutingRouter(pool: pg.Pool) {
       );
       await db.query("COMMIT");
       res.json({ ...team, revision: revisionOf(team) });
+    } catch (error) {
+      await db.query("ROLLBACK");
+      throw error;
+    } finally {
+      db.release();
+    }
+  });
+  router.post("/sla-policy", async (req, res) => {
+    const input = z
+      .object({
+        revision: z.number().int().positive(),
+        config: slaPolicySchema,
+      })
+      .strict()
+      .parse(req.body);
+    const actor = res.locals.principal as Principal;
+    const db = await pool.connect();
+    try {
+      await db.query("BEGIN");
+      await db.query("SELECT pg_advisory_xact_lock(731053)");
+      const current = (
+        await db.query<{ revision: number }>(
+          "SELECT revision FROM facility_sla_policy ORDER BY revision DESC LIMIT 1",
+        )
+      ).rows[0]!;
+      if (current.revision !== input.revision)
+        throw new HttpError(
+          409,
+          "STALE_SLA_POLICY",
+          "Lịch SLA đã đổi. Hãy tải lại.",
+        );
+      const next = (
+        await db.query(
+          "INSERT INTO facility_sla_policy(revision,config,actor_id) VALUES($1,$2,$3) RETURNING revision,config",
+          [input.revision + 1, input.config, actor.id],
+        )
+      ).rows[0];
+      await db.query("COMMIT");
+      res.json(next);
     } catch (error) {
       await db.query("ROLLBACK");
       throw error;

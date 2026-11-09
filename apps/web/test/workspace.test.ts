@@ -21,7 +21,10 @@ test("first login opens work appropriate to the membership, including non-facili
   for (const role of ["reporter", "coordinator", "technician", "approver"])
     assert.equal(defaultView([role]), "g01");
   assert.equal(defaultView(["admin"]), "packs");
-  assert.equal(defaultView(["environment_officer"]), "environment");
+  assert.equal(
+    defaultView(["environment_officer"], ["g01", "g02", "g03"]),
+    "campus",
+  );
   assert.equal(defaultView(["safety_reporter"]), "safety");
   assert.equal(defaultView(["safety_officer"]), "safety");
 });
@@ -61,4 +64,14 @@ test("file guidance distinguishes unsupported, empty and oversized files", () =>
     })!,
     /10 MB/,
   );
+});
+
+test("retired bookmarks never load a case in a different module", () => {
+  for (const view of ["environment", "g02", "retired"])
+    assert.deepEqual(
+      parseLocation(
+        "?view=" + view + "&case=11111111-1111-4111-8111-111111111111",
+      ),
+      { view: "retired", caseId: null },
+    );
 });

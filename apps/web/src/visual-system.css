@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: Apache-2.0
+ * Identity and motion live on meaningful context, not repeating page decorations. */
+.workspace-modern #workspace { overflow-x: clip; }
+.workspace-modern .page-heading { display: flex; align-items: center; justify-content: flex-start; gap: 16px; }
+.workspace-modern .page-heading[hidden] { display: none; }
+.workspace-modern .page-heading > div { min-width: 0; }
+.module-emblem {
+  --module-ink: #1f5ba5;
+  --module-wash: #edf4fd;
+  display: inline-grid; place-items: center; position: relative; flex: none;
+  width: 56px; height: 56px; border-radius: 16px;
+  color: var(--module-ink); background: linear-gradient(145deg, #fff, var(--module-wash));
+  border: 1px solid #ffffff; box-shadow: 0 4px 12px #2920330d;
+}
+.module-emblem[data-module="environment"] { --module-ink: #246353; --module-wash: #eaf5ef; }
+.module-emblem[data-module="safety"] { --module-ink: #81571c; --module-wash: #fbf1dc; }
+.module-emblem[data-module="campus"] { --module-ink: #831b39; --module-wash: #f6eaf0; }
+.module-emblem[data-module="packs"] { --module-ink: #5b4895; --module-wash: #f0ecfa; }
+.module-emblem[data-module="foundation"] { --module-ink: #20646c; --module-wash: #e8f4f5; }
+.module-emblem > svg:not(.emblem-frame) { position: relative; }
+.emblem-frame { position: absolute; inset: 0; width: 100%; height: 100%; stroke: currentColor; stroke-width: 1; opacity: .3; }
+.module-emblem-small { width: 40px; height: 40px; border-radius: 11px; }
+.pack-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pack-identity h3 { min-width: 0; overflow-wrap: anywhere; }
+.role-avatar {
+  position: relative; display: inline-grid; place-items: center; flex: none;
+  width: 42px; height: 42px; border-radius: 14px;
+  border: 1px solid #dfc9d1; background: linear-gradient(140deg, #fff8fb, #f0e0e7);
+  color: #651329; font-size: 13px; font-weight: 750; letter-spacing: -.02em;
+}
+.role-avatar i { position: absolute; right: -4px; bottom: -3px; display: grid; place-items: center; width: 21px; height: 21px; border: 2px solid #fff; border-radius: 8px; background: #831b39; color: white; }
+.role-avatar[data-role="environment_officer"] i { background: #246353; }
+.role-avatar[data-role^="safety"] i { background: #81571c; }
+.role-avatar[data-role="technician"] i { background: #1f5ba5; }
+.role-avatar[data-role="admin"] i { background: #5b4895; }
+.role-avatar-compact { width: 30px; height: 30px; border-radius: 10px; font-size: 10px; }
+.role-avatar-compact i { width: 16px; height: 16px; border-radius: 6px; }
+.workspace-modern .topbar-user { display: flex; flex-direction: row; align-items: center; gap: 10px; min-width: 0; }
+.account-name { min-width: 0; }
+.account-name strong, .account-name small { display: block; }
+.workspace-modern .workflow-journey .journey-track { height: 6px; border: 1px solid #cadbed; background: #dfe9f4; }
+.journey-track > .journey-fill { background: linear-gradient(90deg, #206bc4, #559be9); border-radius: inherit; }
+.workspace-modern .workflow-journey .progress-marker { border-radius: 14px; box-shadow: 0 3px 8px #1f5ba50b; }
+.workspace-modern .workflow-journey .current .progress-marker { box-shadow: 0 4px 12px #1f5ba52e; }
+.journey-courier { background: #206bc4; }
+.task-journey { position: relative; margin: 20px 0; padding: 0 8px; }
+.task-journey-track { position: absolute; top: 16px; left: calc(100% / 6); right: calc(100% / 6); height: 4px; border-radius: 4px; background: #dfe9f4; overflow: hidden; }
+.task-journey-track > span { display: block; height: 100%; width: 100%; transform-origin: left; background: #206bc4; }
+.task-journey ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: relative; margin: 0; padding: 0; list-style: none; }
+.task-journey li { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: #525968; font-size: 11px; }
+.task-journey li > svg { box-sizing: content-box; width: 19px; height: 19px; padding: 8px; border: 1px solid #d4deeb; border-radius: 12px; background: #f8fafc; }
+.task-journey li[data-reached="true"] > svg { color: #1f5ba5; background: #edf4fd; border-color: #bdd4f0; }
+.task-journey li[aria-current="step"] > svg { color: white; background: #206bc4; border-color: #206bc4; }
+.settings-content { overflow: clip; padding: 3px; margin: -3px; }
+@media (max-width: 1100px) {
+  .workspace-foundation .work-grid { grid-template-columns: minmax(0, 1fr); }
+}
+html[data-motion-input="keyboard"] .workspace-modern *,
+html[data-motion-input="keyboard"] .workspace-modern *::before,
+html[data-motion-input="keyboard"] .workspace-modern *::after,
+html[data-motion-input="keyboard"] .handoff-notice { animation: none !important; transition: none !important; }
+@media (max-width: 760px) {
+  .workspace-modern .page-heading { gap: 12px; }
+  .page-heading > .module-emblem { width: 44px; height: 44px; border-radius: 13px; }
+  .page-heading > .module-emblem > svg:not(.emblem-frame) { width: 24px; height: 24px; }
+  .workspace-modern .topbar-user { gap: 8px; }
+  .pack-identity { gap: 8px; }
+  .pack-identity .module-emblem-small { width: 34px; height: 34px; }
+}
+@media (max-width: 360px) {
+  .topbar-user .role-avatar-compact { display: none; }
+  .workspace-modern .topbar-user { gap: 6px; }
+}
+@media (max-width: 480px) {
+  /* Six full labels collide on a phone; the heading names the current stage. */
+  .workflow-journey .case-progress li > span:last-child {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .workspace-modern .workflow-journey .case-progress .progress-marker {
+    width: 30px; height: 30px; border-radius: 11px;
+  }
+}
+@media (forced-colors: active) {
+  .module-emblem, .role-avatar, .role-avatar i { background: Canvas; color: CanvasText; border-color: ButtonText; box-shadow: none; }
+  .task-journey-track, .journey-track > .journey-fill { background: Highlight; }
+}

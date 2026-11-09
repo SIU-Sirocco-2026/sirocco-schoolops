@@ -6,6 +6,7 @@ import { z } from "zod";
 import { canReadCase, caseScopeSql } from "./g01-policy.js";
 import type { Principal } from "./auth.js";
 import { HttpError } from "./errors.js";
+import { usesSafetyTriage } from "./safety-scope.js";
 export const safetyUsers = [
   {
     id: "88888888-8888-4888-8888-888888888888",
@@ -156,7 +157,7 @@ export function safetyRouter(pool: pg.Pool) {
         [id],
       )
     ).rows[0];
-    if (!row || row.adapter !== "safety-v2" || !canReadCase(user, row, []))
+    if (!row || !usesSafetyTriage(row.adapter) || !canReadCase(user, row, []))
       throw new HttpError(
         404,
         "NOT_FOUND",

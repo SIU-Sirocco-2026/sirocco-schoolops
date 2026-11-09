@@ -28,7 +28,7 @@ async function login(page: Page, user: string) {
     });
     if (!(await nav.isVisible()))
       await page
-        .getByRole("button", { name: "Không gian làm việc", exact: true })
+        .getByRole("button", { name: /^Không gian làm việc · / })
         .click();
     await page
       .getByRole("button", { name: "An toàn hạn chế", exact: true })
@@ -57,11 +57,17 @@ test("three safety roles complete a restricted case with shared UI, clean eviden
     ),
     [r, s, a, outsider] = await Promise.all(contexts.map((c) => c.newPage()));
   const title = `Kiểm tra vật cản hành lang giả lập ${Date.now()}`;
+  await r!.emulateMedia({ reducedMotion: "no-preference" });
   await login(r!, "safety_reporter");
   await r!
     .getByRole("button", { name: "Phản ánh an toàn mới", exact: true })
     .click();
   await r!.getByLabel("Tiêu đề phản ánh", { exact: true }).fill(title);
+  const hazard = r!.getByRole("combobox", {
+    name: "Loại nguy cơ vật lý",
+    exact: true,
+  });
+  if (await hazard.isVisible()) await hazard.selectOption("fire_exit");
   await r!.getByLabel("Thiết bị", { exact: true }).selectOption("");
   await r!
     .getByLabel("Mô tả phản ánh", { exact: true })
@@ -84,6 +90,18 @@ test("three safety roles complete a restricted case with shared UI, clean eviden
   ).toHaveCount(0);
   await login(s!, "safety");
   await open(s!, title);
+  const containment = s!.getByLabel("Biện pháp kiểm soát ban đầu", {
+    exact: true,
+  });
+  if (await containment.isVisible()) {
+    await containment.fill(
+      "Đặt biển cảnh báo và giữ lối đi thay thế trong tình huống giả lập.",
+    );
+    await s!
+      .getByRole("button", { name: "Lưu phân loại", exact: true })
+      .click();
+    await expect(s!.locator(".next-step")).toContainText("Xác minh phản ánh");
+  }
   await s!
     .getByRole("button", { name: "Tiếp nhận phản ánh", exact: true })
     .click();
@@ -125,7 +143,26 @@ test("three safety roles complete a restricted case with shared UI, clean eviden
     s!.getByRole("button", { name: "Gửi nghiệm thu", exact: true }),
   ).toBeEnabled({ timeout: 90000 });
   await s!.getByRole("button", { name: "Gửi nghiệm thu", exact: true }).click();
+  await expect(s!.locator(".case-detail > .status")).toHaveText(
+    "Chờ nghiệm thu",
+  );
+  await r!
+    .getByRole("button", { name: "Về danh sách hồ sơ", exact: true })
+    .click();
+  await r!
+    .getByRole("button", { name: "Làm mới thông báo", exact: true })
+    .click();
+  const newNotification = r!.getByText("Có thông báo mới", { exact: true });
+  await expect(newNotification).toBeVisible();
+  await r!
+    .getByRole("button", { name: "Làm mới thông báo", exact: true })
+    .click();
+  await expect(newNotification).toHaveCount(0);
   await login(a!, "safety_reviewer");
+  await a!
+    .locator(".module-disclosure > summary")
+    .filter({ hasText: "Xem thông báo" })
+    .click();
   await a!
     .getByRole("button", { name: `Mở thông báo ${code}`, exact: true })
     .first()

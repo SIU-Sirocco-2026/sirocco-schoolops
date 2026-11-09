@@ -14,7 +14,11 @@ try {
 }
 let env = parseLocalEnv(existing);
 // Persist these inputs so Compose and commands run in a later shell agree.
-for (const name of ["SIROCCO_WEB_PORT", "SIROCCO_AUTH_PORT", "COMPOSE_PROJECT_NAME"])
+for (const name of [
+  "SIROCCO_WEB_PORT",
+  "SIROCCO_AUTH_PORT",
+  "COMPOSE_PROJECT_NAME",
+])
   if (process.env[name] !== undefined) env[name] = process.env[name];
 const urls = localUrls(env);
 env = prepareLocalSecrets(env, root);
@@ -55,20 +59,6 @@ const users = [
     "admin",
   ],
 ];
-users.push(
-  [
-    "66666666-6666-4666-8666-666666666666",
-    "environment",
-    "Cán bộ môi trường",
-    "environment_officer",
-  ],
-  [
-    "77777777-7777-4777-8777-777777777777",
-    "sensor",
-    "Nguồn phát lại",
-    "environment_ingestor",
-  ],
-);
 users.push(
   [
     "88888888-8888-4888-8888-888888888888",
@@ -169,9 +159,7 @@ console.log(
   "Đã tạo cấu hình local. Thông tin đăng nhập nằm trong .env (DEMO_PASSWORD).",
 );
 console.log("Tài khoản demo: " + users.map((u) => u[1]).join(", ") + ".");
-console.log(
-  `Chạy pnpm demo:up; mở ${urls.webOrigin} khi dịch vụ sẵn sàng.`,
-);
+console.log(`Chạy pnpm demo:up; mở ${urls.webOrigin} khi dịch vụ sẵn sàng.`);
 
 await writeFile(
   resolve(root, "infra/generated/s3.json"),

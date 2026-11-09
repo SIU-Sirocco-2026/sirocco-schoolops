@@ -6,6 +6,10 @@ const revision = z.number().int().positive();
 const reason = z.string().trim().min(5).max(2000);
 const futureDate = z.iso.datetime({ offset: true });
 
+export function usesFacilityRouting(adapter?: string) {
+  return adapter === "facility-v2" || adapter === "facility-v3";
+}
+
 export const repairMode = z.enum([
   "internal",
   "funded",
@@ -56,10 +60,45 @@ export const facilityLifecycleActions = [
       revision,
       reason,
       amount: z.number().int().min(1).max(1_000_000_000),
+      scope: z.string().trim().min(5).max(2000).optional(),
     })
     .strict(),
-  z.object({ action: z.literal("approve_budget"), revision, reason }).strict(),
-  z.object({ action: z.literal("reject_budget"), revision, reason }).strict(),
+  z
+    .object({
+      action: z.literal("approve_budget"),
+      revision,
+      reason,
+      estimateRevision: revision.optional(),
+      estimateHash: z
+        .string()
+        .regex(/^[a-f0-9]{64}$/)
+        .optional(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("reject_budget"),
+      revision,
+      reason,
+      estimateRevision: revision.optional(),
+      estimateHash: z
+        .string()
+        .regex(/^[a-f0-9]{64}$/)
+        .optional(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("record_actual_cost"),
+      revision,
+      reason,
+      amount: z.number().int().min(0).max(1_000_000_000),
+      scopeChanged: z.boolean(),
+    })
+    .strict(),
+  z
+    .object({ action: z.literal("close_without_repair"), revision, reason })
+    .strict(),
 ] as const;
 
 export type FacilityWork = {
@@ -76,6 +115,7 @@ export type FacilityWork = {
     decisionAt?: string;
     decisionReason?: string;
   };
+  costs?: import("./facility-costs.js").CostLedger;
   acceptance?: z.infer<typeof acceptanceRecord>;
 };
 

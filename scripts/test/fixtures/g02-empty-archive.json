@@ -1,0 +1,61 @@
+{
+  "manifest": {
+    "packId": "g02",
+    "payloadSha256": "48be84ef4ae0ba7c54f68796168fa3b5e9a4df46ccb4c3dac63838f0e3bf8a35",
+    "tables": {
+      "cases": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "pack_revisions": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "environment_sources": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "environment_observations": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "environment_episodes": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "environment_episode_observations": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "workflow_commands": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "case_events": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "evidence": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "objects": 0
+  },
+  "manifestSha256": "1c6691828262edba79adb5955db45d0fd0f61d4fe18b1a929fa497b1e7b42593",
+  "payload": {
+    "format": "schoolops.retired-g02@1",
+    "records": {
+      "cases": [],
+      "pack_revisions": [],
+      "environment_sources": [],
+      "environment_observations": [],
+      "environment_episodes": [],
+      "environment_episode_observations": [],
+      "workflow_commands": [],
+      "case_events": [],
+      "evidence": []
+    },
+    "objects": []
+  }
+}

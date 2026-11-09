@@ -3,8 +3,8 @@ import { useRef, useState } from "react";
 import {
   IconArrowRight,
   IconArrowDown,
+  IconArrowUpRight,
   IconTool,
-  IconLeaf,
   IconShieldCheck,
   IconClipboardText,
   IconUsers,
@@ -16,6 +16,9 @@ import {
   IconServer,
 } from "@tabler/icons-react";
 import "./home.css";
+import { HallDirectory } from "./HallDirectory.js";
+import type { Institution } from "./Campus.js";
+import { useSceneMotion } from "./scene-motion.js";
 
 const spaces = [
   {
@@ -31,20 +34,6 @@ const spaces = [
       "Kiểm tra bằng chứng, nghiệm thu kết quả",
     ],
     roles: "Người báo · Điều phối · Kỹ thuật · Nghiệm thu",
-  },
-  {
-    id: "environment",
-    name: "Môi trường",
-    icon: IconLeaf,
-    title: "Từ cảnh báo đến hành động cụ thể.",
-    description:
-      "Theo dõi PM2.5, xem nguồn số liệu và xác minh trước khi xử lý cảnh báo.",
-    actions: [
-      "Xem số đo và nguồn dữ liệu phát lại",
-      "Xác minh, chọn phương án ứng phó",
-      "Lưu bằng chứng trước khi đóng cảnh báo",
-    ],
-    roles: "Cán bộ môi trường · Nguồn phát lại",
   },
   {
     id: "safety",
@@ -90,16 +79,20 @@ const stages = [
 ];
 
 export function Home({
+  institution,
   ready,
   login,
   reconnect,
 }: {
+  institution: Institution | null;
   ready: boolean;
   login: () => void;
   reconnect: () => void;
 }) {
   const [space, setSpace] = useState(0);
   const [stage, setStage] = useState(0);
+  const stageCopy = useRef<HTMLDivElement>(null);
+  useSceneMotion(stageCopy, stage);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const active = spaces[space]!;
   const ModuleIcon = active.icon;
@@ -107,15 +100,24 @@ export function Home({
     <div className="home">
       <section className="welcome home-hero" aria-labelledby="home-title">
         <div className="home-intro">
-          <span className="home-label">SchoolOps · Sirocco</span>
           <h1 id="home-title">
-            Vận hành <span>trường học</span>
+            {institution?.branding?.code === "siu" ? (
+              <>
+                Cổng vận hành <span>cơ sở SIU</span>
+              </>
+            ) : (
+              <>
+                Vận hành <span>trường học</span>
+              </>
+            )}
           </h1>
           <p className="home-lead">
-            Ghi nhận dễ dàng.
-            <br />
-            Phối hợp rõ ràng. Theo dõi đến cùng.
+            Báo sự cố tại phòng học, theo dõi xử lý thiết bị và phối hợp giải
+            quyết phản ánh an toàn trong cùng một cổng.
           </p>
+          {institution && institution.branding?.code !== "siu" && (
+            <p className="home-label">{institution.name}</p>
+          )}
           <div className="home-actions">
             <button
               className="button primary home-login"
@@ -125,8 +127,18 @@ export function Home({
               Đăng nhập vào SchoolOps{" "}
               <IconArrowRight size={19} aria-hidden="true" />
             </button>
-            <a className="home-explore" href="#home-spaces">
-              Khám phá tính năng <IconArrowDown size={17} aria-hidden="true" />
+            <a
+              className="home-explore"
+              href={
+                institution?.branding?.code === "siu"
+                  ? "#siu-halls-heading"
+                  : "#home-spaces"
+              }
+            >
+              {institution?.branding?.code === "siu"
+                ? "Khám phá cơ sở"
+                : "Khám phá tính năng"}
+              <IconArrowDown size={17} aria-hidden="true" />
             </a>
           </div>
           {!ready && (
@@ -139,47 +151,115 @@ export function Home({
             vào đúng không gian của bạn.
           </p>
         </div>
-        <div className="home-flow" aria-label="Minh họa quy trình phối hợp">
-          <div className="home-flow-heading">
-            <strong>Từ phản ánh đến hoàn tất</strong>
-            <span>Minh họa quy trình</span>
-          </div>
-          <div className="home-stage-list" aria-label="Các bước minh họa">
-            {stages.map((item, index) => {
-              const StageIcon = item.icon;
-              return (
-                <button
-                  type="button"
-                  className="home-stage"
-                  key={item.title}
-                  aria-pressed={stage === index}
-                  onClick={() => setStage(index)}
+        <div className="home-hero-side">
+          {institution?.branding?.code === "siu" && (
+            <figure className="siu-campus-photo">
+              <div className="home-photo-window">
+                <img
+                  src="/brand/siu-lewis-hall.jpg"
+                  alt="Mặt tiền Lewis Hall, ảnh từ website SIU"
+                  width="531"
+                  height="394"
+                />
+                <span className="home-photo-curtain" aria-hidden="true" />
+              </div>
+              <figcaption>
+                <span>
+                  <strong>Lewis Hall</strong> · 8C Tống Hữu Định
+                </span>
+                <a
+                  href="https://siu.edu.vn/wp-content/uploads/2023/12/siu-background-menu.jpg"
+                  target="_blank"
+                  rel="noreferrer"
                 >
-                  <span className="home-stage-icon">
-                    <StageIcon size={23} aria-hidden="true" />
-                  </span>
-                  <span>
-                    <strong>{item.title}</strong>
-                    <small>{item.role}</small>
-                  </span>
-                  <IconArrowRight
-                    className="home-stage-arrow"
-                    size={18}
-                    aria-hidden="true"
-                  />
-                </button>
-              );
-            })}
-          </div>
-          <div
-            className="home-stage-description"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <p key={stage}>{stages[stage]!.description}</p>
-          </div>
+                  Ảnh từ SIU <IconArrowUpRight size={14} aria-hidden="true" />
+                </a>
+              </figcaption>
+            </figure>
+          )}
         </div>
       </section>
+      <section className="home-flow" aria-label="Minh họa quy trình phối hợp">
+        <div className="home-flow-heading">
+          <strong>Từ phản ánh đến hoàn tất</strong>
+          <span>Minh họa quy trình</span>
+        </div>
+        <div className="home-stage-list" role="group" aria-label="Các bước minh họa">
+          {stages.map((item, index) => {
+            const StageIcon = item.icon;
+            return (
+              <button
+                type="button"
+                className="home-stage"
+                key={item.title}
+                aria-pressed={stage === index}
+                aria-controls="home-stage-description"
+                onClick={() => setStage(index)}
+              >
+                <span className="home-stage-icon">
+                  <StageIcon size={23} aria-hidden="true" />
+                </span>
+                <span>
+                  <strong>{item.title}</strong>
+                  <small>{item.role}</small>
+                </span>
+                <IconArrowRight
+                  className="home-stage-arrow"
+                  size={18}
+                  aria-hidden="true"
+                />
+              </button>
+            );
+          })}
+        </div>
+        <div
+          className="home-stage-description"
+          ref={stageCopy}
+          id="home-stage-description"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <p>{stages[stage]!.description}</p>
+        </div>
+      </section>
+      {institution && institution.counts.buildings > 0 && (
+        <div className="institution-strip">
+          {institution.branding?.code === "siu" && (
+            <div className="siu-wordmark">
+              <img
+                src={institution.branding.logoUrl}
+                alt={institution.name}
+                width="616"
+                height="80"
+              />
+            </div>
+          )}
+          <span>
+            {institution.term} · {institution.academicYear}
+          </span>
+          <span>
+            {institution.counts.campuses}{" "}
+            {institution.branding?.code === "siu" ? "cụm cơ sở" : "cơ sở"} ·{" "}
+            {institution.counts.buildings}{" "}
+            {institution.dataMode === "reference"
+              ? "tòa trong demo"
+              : "tòa nhà"}{" "}
+            · {institution.counts.rooms}{" "}
+            {institution.branding?.code === "siu" &&
+            institution.dataMode === "reference"
+              ? "phòng giả lập"
+              : "phòng"}{" "}
+            · {institution.counts.assets}{" "}
+            {institution.branding?.code === "siu" &&
+            institution.dataMode === "reference"
+              ? "thiết bị giả lập"
+              : "thiết bị"}
+          </span>
+        </div>
+      )}
+      {institution?.branding?.code === "siu" && (
+        <HallDirectory institution={institution} />
+      )}
 
       <section
         className="home-spaces"

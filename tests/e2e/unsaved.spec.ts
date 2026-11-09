@@ -13,7 +13,7 @@ async function login(page: Page, user = "reporter") {
 }
 async function tools(page: Page) {
   const navigation = page.getByRole("navigation", { name: "Điều hướng", exact: true });
-  const menu = page.getByRole("button", { name: "Không gian làm việc", exact: true });
+  const menu = page.getByRole("button", { name: /^Không gian làm việc · / });
   if (!await navigation.isVisible() && await menu.isVisible()) await menu.click();
   const summary = page.getByText("Công cụ kiểm tra", { exact: true });
   const button = page.getByRole("button", { name: /Nhiệm vụ nền tảng/ });
@@ -26,7 +26,7 @@ test("unsaved creation survives rejected workspace and Back navigation, and a su
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page);
   await tools(page);
-  if (!await page.getByRole("navigation", { name: "Điều hướng", exact: true }).isVisible()) await page.getByRole("button", { name: "Không gian làm việc", exact: true }).click();
+  if (!await page.getByRole("navigation", { name: "Điều hướng", exact: true }).isVisible()) await page.getByRole("button", { name: /^Không gian làm việc · / }).click();
   await page.getByRole("button", { name: "Sự cố cơ sở vật chất", exact: true }).click();
   await page.getByRole("button", { name: "Báo sự cố mới", exact: true }).click();
   const title = `Bản nháp điều hướng giả lập ${Date.now()}`;
@@ -45,11 +45,16 @@ test("unsaved creation survives rejected workspace and Back navigation, and a su
   await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("g01");
   await expect(page.getByLabel("Tiêu đề sự cố", { exact: true })).toHaveValue(title);
   const beforeCreate = dialogs.length;
-  let posts = 0;
-  page.on("request", request => { if (request.method() === "POST" && request.url().endsWith("/api/g01/cases")) posts++; });
+  await expect(page.getByLabel("Thiết bị", { exact: true })).toHaveValue("");
+  const posts: unknown[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/api/g01/cases"))
+      posts.push(request.postDataJSON());
+  });
   await page.getByRole("button", { name: "Gửi báo sự cố", exact: true }).click();
   await expect(page.locator(".case-code")).toHaveText(/^G01-/);
-  expect(posts).toBe(1);
+  expect(posts).toHaveLength(1);
+  expect(posts[0]).toMatchObject({ assetId: null });
   expect(dialogs.length).toBe(beforeCreate);
   await page.getByRole("button", { name: "Về danh sách hồ sơ", exact: true }).click();
   await page.getByRole("button", { name: "Báo sự cố mới", exact: true }).click();
@@ -110,7 +115,7 @@ test("unsaved work and a selected file can cancel case exit or revision refresh,
   await expect(page.getByLabel("Biện pháp xử lý", { exact: true })).toHaveValue(draft);
   await expect(page.locator(".file-name")).toHaveText("chua-gui.png");
   await c.act(row, "technician", "save_work", { measures: "Kết quả đã lưu từ client khác.", result: "Tình huống giả lập revision mới." });
-  await page.getByRole("button", { name: "Lưu kết quả", exact: true }).click();
+  await page.locator('[data-action="save_work"]').click();
   await expect(page.getByRole("alert").filter({ hasText: "Hồ sơ có phiên bản mới" })).toBeVisible();
   await expect(page.getByLabel("Biện pháp xử lý", { exact: true })).toHaveValue(draft);
   await page.getByRole("button", { name: "Làm mới hồ sơ", exact: true }).click();

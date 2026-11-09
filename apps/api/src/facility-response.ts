@@ -65,7 +65,7 @@ export async function remindOverdueIntake(pool: pg.Pool) {
   await pool.query(`
     INSERT INTO facility_response_reminders(case_id,due_at)
     SELECT c.id,c.response_due_at FROM cases c
-    WHERE c.pack_id='g01' AND c.status IN ('verification','supplement')
+    WHERE c.pack_id='g01' AND c.facility_sla IS NULL AND c.status IN ('verification','supplement')
       AND c.first_response_at IS NULL AND c.response_due_at < now()
       AND NOT EXISTS (SELECT 1 FROM facility_response_reminders n WHERE n.case_id=c.id AND n.due_at=c.response_due_at)
     ORDER BY c.response_due_at,c.id LIMIT 100

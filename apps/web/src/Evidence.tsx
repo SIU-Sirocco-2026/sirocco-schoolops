@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
+import { cycleDialogFocus } from "./dialog-focus.js";
 import { useEffect, useRef, useState } from "react";
 import {
   IconUpload,
@@ -11,10 +12,14 @@ import {
   IconRefresh,
   IconShieldCheck,
   IconClipboard,
+  IconAlertTriangle,
+  IconClock,
+  IconShieldX,
 } from "@tabler/icons-react";
 import "./evidence.css";
 import { ApiError } from "./http.js";
 import { filePolicy } from "./file-policy.js";
+import { ActionButton } from "./ActionFeedback.js";
 import { useUnsavedChanges } from "./unsaved.js";
 import { caseViews } from "./workspace-state.js";
 
@@ -40,6 +45,12 @@ const states: Record<string, string> = {
   rejected: "Bị từ chối",
   error: "Chưa quét được · sẽ tự thử lại",
 };
+const scanIcons = {
+  pending: IconClock,
+  clean: IconShieldCheck,
+  rejected: IconShieldX,
+  error: IconAlertTriangle,
+};
 function fileSize(size: number) {
   return size >= 1024 * 1024
     ? `${(size / (1024 * 1024)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} MB`
@@ -51,7 +62,7 @@ function isImage(file: { type: string; name: string }) {
     (!file.type && /\.(png|jpe?g)$/i.test(file.name))
   );
 }
-function saveBlob(blob: Blob, filename: string) {
+export function saveBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob),
     link = document.createElement("a");
   link.href = url;
@@ -117,7 +128,7 @@ function EvidenceImage({
       <button
         type="button"
         className="evidence-photo-open"
-        aria-label={`Phóng to ảnh đã tải ${filename}`}
+        aria-label={`${failed ? "Chưa đọc được ảnh" : media ? "Xem lớn" : "Đang tải ảnh"} · ${filename}`}
         disabled={!media || failed || blocked}
         onClick={(e) => {
           if (media) open(media.blob, e.currentTarget);
@@ -126,7 +137,7 @@ function EvidenceImage({
         {media && !failed ? (
           <img
             src={media.url}
-            alt={`Bằng chứng: ${filename}`}
+            alt=""
             onError={() => setFailed(true)}
           />
         ) : (
@@ -141,7 +152,7 @@ function EvidenceImage({
         <button
           className="button secondary thumbnail-retry"
           type="button"
-          aria-label={`Tải lại ảnh ${filename}`}
+          aria-label={`Thử lại ảnh ${filename}`}
           onClick={() => setAttempt((n) => n + 1)}
         >
           <IconRefresh size={16} aria-hidden="true" />
@@ -167,7 +178,12 @@ function ImageViewer({
     const objectUrl = URL.createObjectURL(blob);
     setUrl(objectUrl);
     dialog.current?.showModal();
-    return () => URL.revokeObjectURL(objectUrl);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      URL.revokeObjectURL(objectUrl);
+    };
   }, [blob]);
   return (
     <dialog
@@ -175,6 +191,7 @@ function ImageViewer({
       className="image-viewer"
       aria-label={`Xem ảnh: ${name}`}
       onClose={close}
+      onKeyDown={cycleDialogFocus}
       onClick={(e) => {
         if (e.target === e.currentTarget) dialog.current?.close();
       }}
@@ -228,6 +245,8 @@ export function Evidence({
   caseId,
   taskId,
   onReady,
+  onUploadingChange,
+  onCaseChanged,
   policy,
   prefix = "g01",
   disabled = false,
@@ -238,6 +257,8 @@ export function Evidence({
   caseId: string;
   taskId: string | null;
   onReady: (ready: boolean) => void;
+  onUploadingChange?: (uploading: boolean) => void;
+  onCaseChanged?: () => void;
   policy: { minClean: number; mimeTypes?: string[] };
 }) {
   const [files, setFiles] = useState<FileEvidence[]>([]),
@@ -258,8 +279,9 @@ export function Evidence({
     mounted.current = true;
     return () => {
       mounted.current = false;
+      if (uploading.current) onUploadingChange?.(false);
     };
-  }, []);
+  }, [onUploadingChange]);
   const [refreshIndex, setRefreshIndex] = useState(0);
   const [localPreview, setLocalPreview] = useState("");
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -373,7 +395,8 @@ export function Evidence({
   }, [caseId, taskId, prefix, refreshIndex, policy.minClean, mimeTypesKey]);
   async function upload(e: React.FormEvent) {
     e.preventDefault();
-    if (!file || validationError || uploading.current || disabled) return;
+    if (!file || validationError || uploading.current || disabled || !canUpload)
+      return;
     if (!taskId) {
       setError(
         "Chưa xác định được vòng xử lý. Làm mới hồ sơ trước khi tải tệp.",
@@ -381,6 +404,7 @@ export function Evidence({
       return;
     }
     uploading.current = true;
+    onUploadingChange?.(true);
     setBusy(true);
     setError("");
     setNotice("");
@@ -401,16 +425,28 @@ export function Evidence({
       uploadSaved();
       key.current = crypto.randomUUID();
       setNotice(
-        `Đã nhận tệp ${file.name}. Hệ thống sẽ tự cập nhật kết quả kiểm tra; bạn không cần tải lại.`,
+        "Đã tải bằng chứng. Kết quả quét an toàn sẽ tự cập nhật bên dưới.",
       );
       setFile(null);
       if (input.current) input.current.value = "";
       setRefreshIndex((n) => n + 1);
+      onCaseChanged?.();
     } catch (e) {
-      if (mounted.current) setError((e as Error).message);
+      if (mounted.current) {
+        const staleTask = e instanceof ApiError && e.code === "STALE_TASK";
+        setError(
+          staleTask
+            ? "Tệp chưa được tải vì hồ sơ đã chuyển bước. Làm mới hồ sơ để kiểm tra người đang phụ trách."
+            : (e as Error).message,
+        );
+        if (staleTask) onCaseChanged?.();
+      }
     } finally {
       uploading.current = false;
-      if (mounted.current) setBusy(false);
+      if (mounted.current) {
+        setBusy(false);
+        onUploadingChange?.(false);
+      }
     }
   }
   async function download(f: FileEvidence) {
@@ -430,7 +466,12 @@ export function Evidence({
     }
   }
   return (
-    <section className="evidence-section" aria-label="Bằng chứng hồ sơ">
+    <section
+      tabIndex={-1}
+      id={`case-evidence-${prefix}`}
+      className="evidence-section"
+      aria-label="Bằng chứng hồ sơ"
+    >
       <div className="evidence-heading">
         <h3>
           Bằng chứng <span className="evidence-count">{files.length}</span>
@@ -566,7 +607,7 @@ export function Evidence({
                 <button
                   type="button"
                   className="selected-image"
-                  aria-label={`Phóng to ảnh ${file.name}`}
+                  aria-label={`Xem lớn ảnh ${file.name}`}
                   onClick={(e) =>
                     setViewer({
                       blob: file,
@@ -577,7 +618,7 @@ export function Evidence({
                 >
                   <img
                     src={localPreview}
-                    alt={`Ảnh đã chọn: ${file.name}`}
+                    alt=""
                     onError={() => setPreviewFailed(true)}
                   />
                   <span>
@@ -623,13 +664,14 @@ export function Evidence({
               {validationError}
             </p>
           )}
-          <button
+          <ActionButton
+            action="upload"
+            pending={busy}
             className="button primary upload-submit"
             disabled={busy || disabled || !file || !!validationError}
           >
-            <IconUpload size={17} aria-hidden="true" />
-            {busy ? "Đang tải tệp…" : "Tải bằng chứng"}
-          </button>
+            Tải bằng chứng
+          </ActionButton>
           {busy && (
             <p className="upload-status" role="status">
               Đang gửi tệp lên hồ sơ. Vui lòng chờ…
@@ -683,6 +725,11 @@ export function Evidence({
                   <small>{fileSize(f.size)}</small>
                 </div>
                 <span className={`scan-state scan-${f.scanStatus}`}>
+                  {(() => {
+                    const Icon =
+                      scanIcons[f.scanStatus as keyof typeof scanIcons];
+                    return Icon && <Icon size={15} aria-hidden="true" />;
+                  })()}
                   {states[f.scanStatus]}
                 </span>
               </div>

@@ -66,16 +66,16 @@ test("evidence previews, validation, retry and keyboard dialog work on desktop a
     mimeType: "image/png",
     buffer: data,
   });
-  const thumbnail = evidence.getByRole("img", {
-    name: `Ảnh đã chọn: ${filename}`,
+  const thumbnail = evidence.getByRole("button", {
+    name: `Xem lớn ảnh ${filename}`,
     exact: true,
-  });
+  }).locator("img");
   await expect(thumbnail).toBeVisible();
   await expect
     .poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
   const zoom = evidence.getByRole("button", {
-    name: `Phóng to ảnh ${filename}`,
+    name: `Xem lớn ảnh ${filename}`,
     exact: true,
   });
   await zoom.click();
@@ -113,10 +113,10 @@ test("evidence previews, validation, retry and keyboard dialog work on desktop a
     );
   }, pasteUrl);
   await expect(
-    evidence.getByRole("img", {
-      name: "Ảnh đã chọn: anh-dan.png",
+    evidence.getByRole("button", {
+      name: "Xem lớn ảnh anh-dan.png",
       exact: true,
-    }),
+    }).locator("img"),
   ).toBeVisible();
   await expect(evidence.locator(".selected-file-info")).toContainText(
     "anh-dan.png",
@@ -198,12 +198,12 @@ test("evidence previews, validation, retry and keyboard dialog work on desktop a
   });
   await entry.scrollIntoViewIfNeeded();
   await entry
-    .getByRole("button", { name: `Tải lại ảnh ${filename}`, exact: true })
+    .getByRole("button", { name: `Thử lại ảnh ${filename}`, exact: true })
     .click();
-  const savedImage = entry.getByRole("img", {
-    name: `Bằng chứng: ${filename}`,
+  const savedImage = entry.getByRole("button", {
+    name: `Xem lớn · ${filename}`,
     exact: true,
-  });
+  }).locator("img");
   await expect(savedImage).toBeVisible();
   await expect
     .poll(() =>
@@ -211,7 +211,7 @@ test("evidence previews, validation, retry and keyboard dialog work on desktop a
     )
     .toBeGreaterThan(0);
   const imageTile = entry.getByRole("button", {
-    name: `Phóng to ảnh đã tải ${filename}`,
+    name: `Xem lớn · ${filename}`,
     exact: true,
   });
   await imageTile.click();
@@ -260,8 +260,25 @@ test("evidence previews, validation, retry and keyboard dialog work on desktop a
   await expect(evidence.locator(".selected-file-info")).toContainText(
     "bien-ban.txt",
   );
-  await expect(submit).toBeEnabled();
+  const allowedTypes = row.evidencePolicy.submit.mimeTypes;
+  if (!allowedTypes || allowedTypes.includes("text/plain")) {
+    await expect(submit).toBeEnabled();
+  } else {
+    await expect(submit).toBeDisabled();
+    await expect(evidence.getByRole("alert")).toContainText("Loại tệp chưa phù hợp");
+  }
   await expect(evidence.locator(".selected-image")).toHaveCount(0);
+  await page.locator(".upload-form").dispatchEvent("drop", {
+    dataTransfer: await page.evaluateHandle((encoded) => {
+      const transfer = new DataTransfer();
+      const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+      transfer.items.add(new File([bytes], "anh-keo-tha.png", { type: "image/png" }));
+      return transfer;
+    }, data.toString("base64")),
+  });
+  await expect(evidence.locator(".selected-file-info")).toContainText("anh-keo-tha.png");
+  await expect(evidence.locator(".selected-image")).toHaveCount(1);
+  await expect(submit).toBeEnabled();
   await evidence.screenshot({ path: info.outputPath("gallery-desktop.png") });
   await evidence.getByRole("button", { name: "Bỏ tệp", exact: true }).click();
   await page

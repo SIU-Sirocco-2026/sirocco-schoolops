@@ -4,7 +4,7 @@
   --motion-fast: 120ms;
   --motion-state: 180ms;
   --motion-reveal: 240ms;
-  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .workspace-modern
@@ -41,12 +41,6 @@
 .workspace-modern .report-count > svg {
   transition: transform var(--motion-state) var(--motion-ease);
 }
-.workspace-modern .nav-item > svg {
-  transition: transform var(--motion-state) var(--motion-ease);
-}
-.workspace-modern .nav-item.active > svg {
-  animation: schoolops-icon-select 240ms var(--motion-ease);
-}
 .workspace-modern
   [aria-busy="true"]
   :is(.section-heading, .notification-heading)
@@ -72,103 +66,11 @@
     transform: scale(1.025);
   }
 }
-.workspace-modern .workspace-views button[aria-pressed="true"] {
-  animation: schoolops-tab var(--motion-state) var(--motion-ease);
-}
-.workspace-modern
-  :is(
-    .page-heading,
-    .welcome,
-    .case-detail,
-    .report-panel,
-    .selected-evidence,
-    .message,
-    .work-result,
-    .closure
-  ) {
-  animation: schoolops-arrive var(--motion-reveal) var(--motion-ease);
-}
-.workspace-modern
-  :is(
-    .report-summary,
-    .empty,
-    .detail-empty,
-    .module-empty,
-    .evidence-empty,
-    .environment,
-    .safety,
-    .packs
-  ) {
-  animation: schoolops-fade var(--motion-state) ease;
-}
-/* Only the first visible rows are staggered. Polling unchanged keys does not replay. */
-.workspace-modern
-  :is(
-    .task-list,
-    .notification-list,
-    .episode-list,
-    .evidence-section .evidence-list,
-    .packs > .evidence-list
-  )
-  > li {
-  animation: schoolops-fade var(--motion-state) ease backwards;
-}
-.workspace-modern
-  :is(
-    .task-list,
-    .notification-list,
-    .episode-list,
-    .evidence-section .evidence-list,
-    .packs > .evidence-list
-  )
-  > li:nth-child(2) {
-  animation-delay: 20ms;
-}
-.workspace-modern
-  :is(
-    .task-list,
-    .notification-list,
-    .episode-list,
-    .evidence-section .evidence-list,
-    .packs > .evidence-list
-  )
-  > li:nth-child(3) {
-  animation-delay: 40ms;
-}
-.workspace-modern
-  :is(
-    .task-list,
-    .notification-list,
-    .episode-list,
-    .evidence-section .evidence-list,
-    .packs > .evidence-list
-  )
-  > li:nth-child(4) {
-  animation-delay: 60ms;
-}
-.workspace-modern
-  :is(
-    .task-list,
-    .notification-list,
-    .episode-list,
-    .evidence-section .evidence-list,
-    .packs > .evidence-list
-  )
-  > li:nth-child(5) {
-  animation-delay: 80ms;
-}
 .workspace-modern .case-progress .progress-marker {
   transition:
     background-color var(--motion-state) ease,
     color var(--motion-state) ease,
     box-shadow var(--motion-state) ease;
-}
-.workspace-modern .case-progress .current .progress-marker {
-  animation: schoolops-step var(--motion-reveal) var(--motion-ease);
-}
-.workspace-modern .chart-arc {
-  animation: schoolops-draw 480ms var(--motion-ease);
-  transition: stroke-dasharray 360ms var(--motion-ease);
 }
 .workspace-modern .evidence-photo-open img {
   transition: transform var(--motion-reveal) var(--motion-ease);
@@ -203,76 +105,10 @@
   vertical-align: -2px;
   animation: schoolops-spin 800ms linear infinite;
 }
-/* Native details keep their keyboard behavior. Older browsers simply toggle. */
-@supports (interpolate-size: allow-keywords) and
-  selector(details::details-content) {
-  .workspace-modern details {
-    interpolate-size: allow-keywords;
-  }
-  .workspace-modern details::details-content {
-    block-size: 0;
-    opacity: 0;
-    overflow: clip;
-    transition:
-      block-size var(--motion-reveal) var(--motion-ease),
-      opacity var(--motion-state) ease,
-      content-visibility var(--motion-reveal) allow-discrete;
-  }
-  .workspace-modern details[open]::details-content {
-    block-size: auto;
-    opacity: 1;
-  }
-}
-@media (max-width: 700px) {
-  .workspace-modern .sidebar nav.mobile-open,
-  .workspace-modern .filter-options.expanded {
-    animation: schoolops-arrive var(--motion-state) var(--motion-ease);
-  }
-}
 .workspace-modern .image-viewer[open] {
   animation: schoolops-dialog var(--motion-reveal) var(--motion-ease);
 }
 .workspace-modern .image-viewer[open]::backdrop {
-  animation: schoolops-fade var(--motion-state) ease;
-}
-@keyframes schoolops-arrive {
-  from {
-    opacity: 0.5;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes schoolops-fade {
-  from {
-    opacity: 0.4;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes schoolops-tab {
-  from {
-    background-color: #206bc412;
-  }
-  to {
-    background-color: transparent;
-  }
-}
-@keyframes schoolops-step {
-  from {
-    box-shadow: 0 0 0 5px #206bc422;
-  }
-  to {
-    box-shadow: 0 0 0 0 #206bc400;
-  }
-}
-@keyframes schoolops-draw {
-  from {
-    stroke-dasharray: 0 100;
-  }
 }
 @keyframes schoolops-dialog {
   from {
@@ -287,14 +123,6 @@
 @keyframes schoolops-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-@keyframes schoolops-icon-select {
-  from {
-    transform: scale(0.85);
-  }
-  to {
-    transform: scale(1);
   }
 }
 /* Also cancels inherited component motion; JS arrival observes the same setting. */

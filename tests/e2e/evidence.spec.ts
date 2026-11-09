@@ -78,7 +78,7 @@ test("a confirmed upload survives a failed evidence refresh and a read retry nev
     .getByRole("button", { name: "Tải bằng chứng", exact: true })
     .click();
   await expect(section.getByRole("status")).toContainText(
-    `Đã nhận tệp ${filename}`,
+    "Đã tải bằng chứng. Kết quả quét an toàn sẽ tự cập nhật bên dưới.",
   );
   await expect(section.getByRole("alert")).toContainText(
     "Chưa làm mới được danh sách bằng chứng",
@@ -151,7 +151,7 @@ test("a confirmed upload survives a failed evidence refresh and a read retry nev
   ).toBeVisible();
   await expect(section.locator(".file-name")).toHaveText("Chưa chọn tệp");
   await expect(
-    section.getByRole("status").filter({ hasText: "Đã nhận tệp" }),
+    section.getByRole("status").filter({ hasText: "Đã tải bằng chứng" }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Gửi nghiệm thu", exact: true }),
@@ -165,6 +165,7 @@ test("a delayed upload cannot become evidence for a later repair task", async ({
   test.setTimeout(120000);
   const { client, png, base } = await import("../../scripts/test-client.mjs");
   const { compose } = await import("../../scripts/ops-lib.mjs");
+  const { readLocalEnv } = await import("../../scripts/local-config.mjs");
   const c = await client();
   const row = await c.repair(await c.create());
   await c.upload(row, "technician", png, "bang-chung-vong-dau.png");
@@ -180,15 +181,24 @@ test("a delayed upload cannot become evidence for a later repair task", async ({
       "console.log(JSON.stringify(Boolean(process.env.CORE_API_URL)))",
     ]),
   );
-  const coreProject = process.env.SIROCCO_CORE_PROJECT;
+  const localEnv = readLocalEnv();
+  const coreProject = localEnv.SIROCCO_CORE_PROJECT;
+  const coreDirectory = localEnv.SIROCCO_CORE_DIRECTORY;
   if (connected) {
     expect(
       coreProject,
       "Set SIROCCO_CORE_PROJECT for connected object inventory",
     ).toMatch(/^[a-z0-9][a-z0-9_-]*$/);
-    expect(coreProject).not.toBe(process.env.COMPOSE_PROJECT_NAME);
+    expect(coreProject).not.toBe(localEnv.COMPOSE_PROJECT_NAME);
+    expect(coreDirectory, "Set SIROCCO_CORE_DIRECTORY for connected object inventory").toBeTruthy();
   }
-  const objectPrefix = `${connected ? "connector/schoolops/" : ""}${row.id}/`;
+  const connector = connected
+    ? Object.fromEntries(readFileSync(".local/core-connector.env", "utf8").split(/\r?\n/).filter(line => line && !line.startsWith("#")).map(line => [line.slice(0,line.indexOf("=")), line.slice(line.indexOf("=")+1)]))
+    : {};
+  const clientId = connector.CORE_CONNECTOR_CLIENT_ID || "schoolops";
+  expect(clientId).toMatch(/^[a-z][a-z0-9_-]{0,39}$/);
+  const namespace = !connected ? "" : connector.CORE_CONNECTOR_MODE === "scoped" ? `connector/apps/${clientId}/` : "connector/schoolops/";
+  const objectPrefix = `${namespace}${row.id}/`;
   const replayKey = crypto.randomUUID();
   const uploadForReplay = (task: string) =>
     fetch(`${base}/g01/cases/${row.id}/evidence`, {
@@ -210,7 +220,7 @@ test("a delayed upload cannot become evidence for a later repair task", async ({
     const items = JSON.parse(
       compose(["exec", "-T", "api", "node", "--input-type=module"], {
         input: code,
-        ...(connected ? { project: coreProject } : {}),
+        ...(connected ? { project: coreProject, cwd: coreDirectory } : {}),
       }).trim(),
     );
     // A wrong project/prefix must fail, rather than passing on two empty lists.
@@ -334,7 +344,7 @@ test("a delayed upload cannot become evidence for a later repair task", async ({
     expect((await relabeled.json()).error.code).toBe("IDEMPOTENCY_CONFLICT");
     expect(objects()).toEqual(beforeObjects);
     await expect(section.getByRole("alert")).toContainText(
-      "Vòng xử lý đã thay đổi",
+      "Tệp chưa được tải vì hồ sơ đã chuyển bước.",
     );
     page.once("dialog", async (dialog) => {
       expect(dialog.type()).toBe("confirm");

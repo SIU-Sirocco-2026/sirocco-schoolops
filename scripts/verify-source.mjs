@@ -6,7 +6,10 @@ import { resolve, dirname, join } from "node:path";
 import YAML from "yaml";
 import { root, run, sourceRevision } from "./ops-lib.mjs";
 const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
-const files = run("git", ["ls-files", "-z"]).split("\0").filter(Boolean);
+const candidates = [...new Set(run("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).split("\0").filter(Boolean))];
+const files = [];
+for (const name of candidates) { try { await stat(join(root, name)); files.push(name); } catch (error) { if (error.code !== "ENOENT") throw error; } }
+
 let checkedSourceLicenses = 0;
 for (const name of files.filter((f) => /\.(ts|tsx|mjs|ps1)$/.test(f))) {
   const text = await readFile(join(root, name), "utf8");
@@ -75,9 +78,17 @@ function checkRefs(v) {
   for (const value of Object.values(v)) checkRefs(value);
 }
 checkRefs(spec);
+// A pinned pack must never advertise a response action absent from its public schema.
+const documentedActions = new Set(spec.components.schemas.Case.properties.actions.items.enum);
+for (const name of files.filter((name) => /^packs\/.*\/manifest\.json$/.test(name))) {
+  const manifest = JSON.parse(await readFile(join(root, name), "utf8"));
+  for (const task of Object.values(manifest.tasks))
+    for (const action of task.actions)
+      assert.ok(documentedActions.has(action), "Missing OpenAPI case action " + action + " from " + name);
+}
 let checkedOperations = 0;
-function verifyRoutes(file, prefixes, { skip = [] } = {}) {
-  const text = run("git", ["show", `HEAD:${file}`]);
+async function verifyRoutes(file, prefixes, { skip = [] } = {}) {
+  const text = await readFile(join(root, file), "utf8");
   for (const [, method, route] of text.matchAll(
     /(?:router|app|business)\.(get|post|put|delete|patch)\(\s*["']([^"']+)["']/g,
   ))
@@ -95,20 +106,22 @@ function verifyRoutes(file, prefixes, { skip = [] } = {}) {
     }
 }
 // Core owns its routes and OpenAPI. This check covers application-owned routes.
-verifyRoutes("apps/api/src/cases.ts", ["/api/g01"]);
-verifyRoutes("apps/api/src/cases.ts", ["/api/g03"], {
-  skip: ["get /response-reminders"],
+await verifyRoutes("apps/api/src/cases.ts", ["/api/g01"]);
+await verifyRoutes("apps/api/src/cases.ts", ["/api/g03"], {
+  skip: ["get /response-reminders", "get /sla-reminders"],
 });
-verifyRoutes("apps/api/src/cases.ts", ["/api/g02"], {
-  skip: ["post /cases", "get /response-reminders"],
-});
-verifyRoutes("apps/api/src/facility-catalog.ts", ["/api/g01/catalog/import"]);
-verifyRoutes("apps/api/src/facility-routing.ts", ["/api/g01/routing"]);
-verifyRoutes("apps/api/src/evidence.ts", ["/api/g01", "/api/g02", "/api/g03"]);
-verifyRoutes("apps/api/src/packs.ts", ["/api/packs"]);
-verifyRoutes("apps/api/src/environment.ts", ["/api/g02"]);
-verifyRoutes("apps/api/src/safety.ts", ["/api/g03"]);
-verifyRoutes("apps/api/src/schoolops.ts", ["/api"]);
+// These routers are mounted only for the packs listed here.
+await verifyRoutes("apps/api/src/facility-impact.ts", ["/api/g01"]);
+await verifyRoutes("apps/api/src/facility-analytics.ts", ["/api/g01"]);
+await verifyRoutes("apps/api/src/case-export.ts", ["/api/g01"]);
+await verifyRoutes("apps/api/src/facility-catalog.ts", ["/api/g01/catalog/import"]);
+await verifyRoutes("apps/api/src/facility-routing.ts", ["/api/g01/routing"]);
+await verifyRoutes("apps/api/src/evidence.ts", ["/api/g01", "/api/g03"]);
+await verifyRoutes("apps/api/src/packs.ts", ["/api/packs"]);
+await verifyRoutes("apps/api/src/safety.ts", ["/api/g03"]);
+await verifyRoutes("apps/api/src/campus.ts", ["/api/campus"]);
+await verifyRoutes("apps/api/src/foundation-files.ts", ["/api/foundation"]);
+await verifyRoutes("apps/api/src/schoolops.ts", ["/api"]);
 for (const [path, item] of Object.entries(spec.paths))
   for (const [method, operation] of Object.entries(item))
     if (["get", "post", "put", "patch", "delete"].includes(method)) {
@@ -149,6 +162,7 @@ await writeFile(
   JSON.stringify(
     {
       sourceSha: sourceRevision(),
+      sourceDirty: Boolean(run("git", ["status", "--porcelain"]).trim()),
       version: pkg.version,
       checkedLinks,
       checkedOperations,

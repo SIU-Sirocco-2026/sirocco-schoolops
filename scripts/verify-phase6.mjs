@@ -35,6 +35,11 @@ const sql = (q) =>
     ],
     { cwd: root, encoding: "utf8" },
   ).trim();
+const installed = (await c.call("admin", "/packs")).items;
+const active = installed.find((entry) => entry.packId === "g03" && entry.active);
+const facility = installed.find((entry) => entry.packId === "g01" && entry.active);
+assert.ok(active && facility, "Active G01 and G03 packages are required");
+const physical = active.version !== "1.0.0";
 let row,
   key = crypto.randomUUID(),
   file;
@@ -44,6 +49,7 @@ const payload = {
   assetId: null,
   description:
     "Dữ liệu giả lập trung tính: đề nghị kiểm tra vật cản tại hành lang, không có danh tính thật.",
+  ...(physical ? { safety: { category: "fire_exit", immediate: false } } : {}),
 };
 const uri = () => `/g03/cases/${row.id}`;
 async function getFile(user, expected) {
@@ -65,7 +71,7 @@ await check(
     ).item;
     row = await c.ready(row.id, "safety_reporter", "g03");
     assert.match(row.code, /^G03-/);
-    assert.equal(row.packageVersion, "g03@1.0.0");
+    assert.equal(row.packageVersion, "g03@" + active.version);
     const again = await c.call("safety_reporter", "/g03/cases", payload, 200, {
       "Idempotency-Key": key,
     });
@@ -108,7 +114,7 @@ await check(
         { "Idempotency-Key": key },
       );
       assert.notEqual(publicCase.item.id, row.id);
-      assert.equal(publicCase.item.packageVersion, "g01@1.0.0");
+      assert.equal(publicCase.item.packageVersion, "g01@" + facility.version);
       const replay = await c.call(
         "safety_reporter",
         "/g03/cases",
@@ -133,7 +139,6 @@ await check(
       "technician",
       "approver",
       "admin",
-      "environment",
     ]) {
       assert.equal(
         (await c.call(user, `/g03/cases?q=${encodeURIComponent(row.code)}`))
@@ -165,6 +170,14 @@ await check(
 await check(
   "same safety role is insufficient until assigned; unrelated facility personnel and self-approval are rejected",
   async () => {
+    if (physical)
+      row = await c.act(row, "safety", "triage_safety", {
+        triage: {
+          severity: "routine",
+          containment: "Đã đánh dấu và giữ lối đi dự phòng trong ca thử",
+          referred: false,
+        },
+      }, "g03");
     row = await c.act(row, "safety", "accept", {}, "g03");
     await c.call("safety_reviewer", uri(), undefined, 404);
     await c.call(
@@ -233,7 +246,6 @@ await check(
       "technician",
       "approver",
       "admin",
-      "environment",
     ]) {
       await getFile(user, 404);
       const deniedUpload = await gatewayFetch(`${base}${uri()}/evidence`, {
@@ -306,6 +318,43 @@ await check(
     }
   },
 );
+if (row.adapter === "safety-v3")
+  await check(
+    "replacing the G03 reviewer keeps the Core task and revokes the old Keycloak token's known file URL",
+    async () => {
+      const candidate = crypto.randomUUID();
+      const oldToken = c.tokens.safety_reviewer || await c.login("safety_reviewer");
+      const payload = JSON.parse(Buffer.from(oldToken.split(".")[1], "base64url").toString());
+      const taskId = row.taskId;
+      const processId = row.processId;
+      const swap = (id) => c.act(row, "safety", "replace_approver", {
+        approverId: id,
+        reason: "Đổi người nghiệm thu trong ca kiểm tra giả lập",
+      }, "g03");
+      sql(`INSERT INTO memberships(subject_id,username,display_name,roles)
+        VALUES ('${candidate}','safety-test-${candidate}','Người nghiệm thu thử',ARRAY['safety_officer'])`);
+      try {
+        await getFile("safety_reviewer", 200);
+        row = await swap(candidate);
+        assert.equal(row.taskId, taskId);
+        assert.equal(row.processId, processId);
+        assert.equal(row.approverId, candidate);
+        await c.call("safety_reviewer", uri(), undefined, 404);
+        const denied = await getFile("safety_reviewer", 404);
+        assert.equal(denied.headers.has("content-disposition"), false);
+        assert.equal((await c.call("safety_reviewer", `/g03/cases?q=${row.code}`)).total, 0);
+        assert.ok(!(await c.call("safety_reviewer", "/g03/notifications")).items.some(n => n.caseId === row.id));
+        assert.equal(c.tokens.safety_reviewer, oldToken);
+        assert.ok(Date.now() / 1000 < payload.exp);
+        row = await swap(reviewer);
+        assert.equal(row.taskId, taskId);
+        await getFile("safety_reviewer", 200);
+      } finally {
+        if (row.approverId === candidate) row = await swap(reviewer);
+        sql(`UPDATE memberships SET enabled=false WHERE subject_id='${candidate}'`);
+      }
+    },
+  );
 await check(
   "designated reviewer closes real workflow; timeline and notifications remain scoped with actor/time/evidence",
   async () => {

@@ -98,7 +98,7 @@ for (const [directory, revision] of [
     revision,
   );
 }
-await mkdir(join(app, "vendor"));
+await mkdir(join(app, "vendor"), { recursive: true });
 await copyFile(
   join(output, manifest.dependency.name),
   join(app, "vendor", manifest.dependency.name),
@@ -196,6 +196,7 @@ try {
   node(core, "scripts/init.mjs", coreEnv);
   node(core, "scripts/init-core-link.mjs", coreEnv);
   node(core, "scripts/up.mjs", coreEnv);
+  node(core, "scripts/register-core-link.mjs", coreEnv);
   install(app, appEnv);
   node(app, "scripts/connect-external-core.mjs", appEnv, [core]);
   node(app, "scripts/up.mjs", appEnv, ["--connected"]);

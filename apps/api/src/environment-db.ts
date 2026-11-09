@@ -10,12 +10,8 @@ export async function environmentMigration(db: pg.PoolClient) {
   ) {
     await db.query(`
   ALTER TABLE cases ADD COLUMN pack_id text NOT NULL DEFAULT 'g01';
-  INSERT INTO memberships(subject_id,username,display_name,roles) VALUES
-    ('${environmentOfficer}','environment','Cán bộ môi trường Demo',ARRAY['environment_officer']),
-    ('${environmentIngestor}','sensor','Nguồn phát lại PM2.5 Demo',ARRAY['environment_ingestor']);
   CREATE TABLE environment_sources(id text PRIMARY KEY,name text NOT NULL,station_id text NOT NULL,room_id text NOT NULL REFERENCES rooms(id),officer_id uuid NOT NULL REFERENCES memberships(subject_id),enabled boolean NOT NULL DEFAULT true,
     state_revision_id uuid REFERENCES pack_revisions(id),watermark timestamptz,high_count int NOT NULL DEFAULT 0,low_count int NOT NULL DEFAULT 0,candidate_since timestamptz,open_episode uuid,last_end timestamptz,updated_at timestamptz NOT NULL DEFAULT now());
-  INSERT INTO environment_sources(id,name,station_id,room_id,officer_id) VALUES('demo-pm25','PM2.5 A101 — dữ liệu phát lại','A101-PM25','A101','${environmentOfficer}');
   CREATE TABLE environment_episodes(id uuid PRIMARY KEY,source_id text NOT NULL REFERENCES environment_sources(id),rule_revision_id uuid NOT NULL REFERENCES pack_revisions(id),rule_snapshot jsonb NOT NULL,case_id uuid NOT NULL UNIQUE REFERENCES cases(id),started_at timestamptz NOT NULL,condition_ended_at timestamptz,last_observed_at timestamptz NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
   ALTER TABLE environment_sources ADD CONSTRAINT environment_open_episode_fk FOREIGN KEY(open_episode) REFERENCES environment_episodes(id);
   CREATE UNIQUE INDEX environment_episode_open ON environment_episodes(source_id) WHERE condition_ended_at IS NULL;

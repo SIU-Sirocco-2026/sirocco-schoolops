@@ -1,3 +1,5 @@
+> Lịch sử G02 trước retirement: giữ để truy vết phiên bản cũ. Các endpoint/lệnh bên dưới không còn hoạt động trong bản hiện hành. Xem [runbook gỡ G02](G02-RETIREMENT.md).
+
 # G02 routing and source delivery
 
 Migration 11 separates a detected episode from assignment. Raw observations, quality, the pinned rule revision, episode and observation links commit before routing. A pending episode has no case yet. A separate worker retries without receiving the original observation again. On a valid recipient it creates a case and its durable workflow command in one transaction using the stable episode ID. Engine execution keeps using the existing command executor.

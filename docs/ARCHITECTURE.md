@@ -13,10 +13,10 @@ Mã sơ đồ được giữ trong [connected-architecture.mmd](media/connected-
 | Trách nhiệm | Core | SchoolOps |
 | --- | --- | --- |
 | Danh tính | Keycloak, issuer/JWKS, tài khoản demo | Xác thực token, membership và quyền nghiệp vụ |
-| API | Gateway/API Foundation, connector | Gateway ứng dụng, API G01/G02/G03 và quản trị gói |
+| API | Gateway/API Foundation, connector | Gateway ứng dụng, API G01/G03 và quản trị gói |
 | Workflow | Flowable và adapter có giới hạn | Luật/gói/BPMN được hỗ trợ, command/outbox, đối soát |
 | Tệp | SeaweedFS/S3, quét ClamAV, namespace connector | Gắn hồ sơ/task, kiểm quyền, checksum và trạng thái nghiệp vụ |
-| Database | Dữ liệu Foundation, Identity, engine | Case, task mirror, gói/revision, PM2.5, audit và ACL |
+| Database | Dữ liệu Foundation, Identity, engine | Case, task mirror, gói/revision, audit và ACL |
 | Phát hành | Source/lockfile và tarball thư viện Core | Source/lockfile, manifest cặp phiên bản và UI |
 
 ## Phụ thuộc lúc build và lúc chạy
@@ -27,19 +27,19 @@ API SchoolOps còn lắp các route Foundation từ thư viện Core để phụ
 
 SchoolOps kết nối không khởi động Identity, workflow, kho tệp hoặc scanner riêng và không nhận credential quản trị trực tiếp Flowable/S3 Core. Connector là bên tin cậy giữa server; SchoolOps chịu trách nhiệm kiểm quyền người dùng trước khi gọi. Workflow/BPMN hỗ trợ bị giới hạn, chưa có cam kết plugin tùy ý.
 
-## Ba gói và dữ liệu nghiệp vụ
+## Gói và dữ liệu nghiệp vụ
 
-G01/G02/G03 dùng chung `cases` API và `CaseWorkspace`, cùng phần riêng cho cảnh báo/truy nguyên hoặc ACL. [Cấu hình nghiệp vụ](BUSINESS-MODULES.md) mô tả bật/tắt theo deployment. Tắt gói chặn API/UI của gói, giữ dữ liệu/process và để worker xử lý command đã nhận; bật lại cần khởi động lại API. Các gói chưa phải ba dịch vụ có vòng đời phát hành độc lập.
+G01/G03 dùng chung `cases` API và `CaseWorkspace`, cùng luật xử lý riêng và ACL G03. [Cấu hình nghiệp vụ](BUSINESS-MODULES.md) mô tả bật/tắt theo deployment. Tắt gói chặn API/UI của gói, giữ dữ liệu/process và để worker xử lý command đã nhận; bật lại cần khởi động lại API. Các gói chưa phải các dịch vụ có vòng đời phát hành độc lập.
 
 Mỗi case giữ revision gói/định nghĩa workflow đã dùng. V2 áp dụng cho case mới; case cũ tiếp tục revision đã pin. Command được lưu trước để worker đối soát khi engine tạm ngừng. Tệp chỉ dùng khi sạch, đúng quyền và đúng task; bằng chứng vòng trước không tự thỏa mãn task vòng mới.
 
-G02 kiểm trùng/chất lượng và lưu liên kết từ bản tin đến episode/case. Worker archive JSON thô hợp lệ/đến muộn sau thời hạn cấu hình, giữ ID/hash/dữ liệu chuẩn hóa/truy nguyên trong database. API đọc archive qua Core với kiểm quyền/hash. Replay là dữ liệu minh họa, chưa chứng minh hiệu quả môi trường thực tế hoặc lakehouse tổng quát.
+G02 đã gỡ khỏi chức năng vận hành. Tombstone HTTP 410 và migration lịch sử hỗ trợ nâng cấp an toàn; worker không chạy ingestion/routing/archive quan trắc. Snapshot mã hóa và archive đọc độc lập bảo toàn dữ liệu cũ theo [runbook retirement](G02-RETIREMENT.md). EcoTrack OLP 2025 được để sau, không nhập luồng quan trắc vào SchoolOps.
 
 G03 kiểm quyền từng hồ sơ/tệp; role quản trị gói không tự có quyền đọc nội dung. Xem [gói phiên bản](PHASE-4.md), [bằng chứng](PHASE-3.md), [G03](PHASE-6.md) và [OpenAPI](openapi.yaml).
 
 ## Chứng minh và giới hạn
 
-[CI connected](../.github/workflows/connected.yml) dựng hai checkout, kiểm Core, kết nối, G02 archive, v1/v2, browser, bật/tắt và phục hồi cặp deployment. Snapshot chứa hai source commit/cấu hình/database/kho tệp; kiểm phục hồi phải tiếp tục được hồ sơ và đọc đúng bằng chứng. Xem [các bộ kiểm](CONNECTED-CORE.md#kiểm-chứng-cặp-deployment).
+Bộ gate cặp deployment yêu cầu Core độc lập, kết nối, retirement cài mới/nâng cấp, phiên bản gói, browser, bật/tắt và phục hồi. Kết quả chỉ có giá trị trên đúng cặp source đã chạy; cấu hình [CI connected](../.github/workflows/connected.yml) còn phải được đối chiếu khi khóa bản. Snapshot chứa hai source commit/cấu hình/database/kho tệp; kiểm phục hồi phải tiếp tục được hồ sơ và đọc đúng bằng chứng. Xem [các bộ kiểm](CONNECTED-CORE.md#kiểm-chứng-cặp-deployment).
 
 Core có client HTTP độc lập để kiểm hợp đồng ngoài UI/node_modules. [Client mẫu trong SchoolOps](../examples/headless-client/README.md) còn phục vụ Foundation adapter của ứng dụng; không dùng riêng kết quả đó để chứng minh đã tách deployment. Các report cần đọc theo đúng source/cấu hình. Review mã độc lập, nghiệm thu người dùng thật, HA, tải production và triển khai ngoài môi trường đã kiểm vẫn cần bằng chứng riêng.
 

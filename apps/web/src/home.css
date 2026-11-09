@@ -38,6 +38,8 @@
   color: #206bc4;
 }
 .workspace-modern.guest-workspace .topbar-tools {
+  flex: 0 0 auto;
+  width: auto;
   margin: 0;
 }
 .workspace-modern.guest-workspace .page {
@@ -116,11 +118,37 @@
   margin-top: 3px;
 }
 .home-flow {
+  overflow: clip;
   border: 1px solid #dce4ef;
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 12px 36px #18243308;
   padding: 24px;
+}
+.home-photo-window {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.home-photo-curtain {
+  position: absolute;
+  inset: 0;
+  background: var(--ops-bg, #f2edeb);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* One photographic reveal on the guest landing; the CTA never waits. */
+  .home-photo-curtain {
+    animation: home-photo-uncover 520ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+@keyframes home-photo-uncover {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 1; transform: translateX(101%); }
+}
+.workspace-modern:has(:focus-visible) .home-photo-curtain {
+  animation: none;
 }
 .home-flow-heading {
   display: flex;
@@ -133,7 +161,7 @@
   font-size: 16px;
 }
 .home-flow-heading > span {
-  color: #66758a;
+  color: var(--muted);
   font-size: 11px;
 }
 .home-stage-list {
@@ -193,9 +221,6 @@
   background: #206bc4;
   color: #fff;
 }
-.home-stage[aria-pressed="true"] .home-stage-icon svg {
-  animation: home-icon-arrive 260ms var(--motion-ease);
-}
 .workspace-modern .home-stage-description {
   margin-top: 18px;
   padding-top: 16px;
@@ -206,7 +231,6 @@
   font-size: 12px;
   margin: 0;
   color: #526174;
-  animation: schoolops-arrive 200ms var(--motion-ease);
 }
 .home-spaces {
   scroll-margin-top: 24px;
@@ -269,7 +293,6 @@
   border: 1px solid #dce4ef;
   border-radius: 10px;
   background: #fff;
-  animation: schoolops-fade 200ms ease;
   min-height: 286px;
 }
 .home-module-icon {

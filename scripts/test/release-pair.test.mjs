@@ -53,14 +53,18 @@ test("pair release rejects incomplete or cross-version restoration evidence", ()
     inFlightCaseCompleted: true,
     fileDownloadChecksumMatch: true,
     restrictedAclPreserved: true,
-    archivedG02LineagePreserved: true,
+    retirementStatePreserved: true,
+    offlineArchiveVerified: true,
+    offlineArchiveSha256: "d".repeat(64),
   };
   assertPairRestore(report, source, coreSource, version);
   for (const change of [
     (r) => (r.coreSource = source),
     (r) => (r.source = coreSource),
-    (r) => (r.archivedG02LineagePreserved = false),
+    (r) => (r.retirementStatePreserved = false),
     (r) => delete r.inFlightCaseCompleted,
+    (r) => (r.offlineArchiveVerified = false),
+    (r) => (r.offlineArchiveSha256 = "invalid"),
     (r) => (r.files = 0),
   ]) {
     const candidate = structuredClone(report);
@@ -110,4 +114,55 @@ test("pair release requires complete Core and app suites from their own runtimes
       version,
     ),
   );
+});
+
+test("retirement gates require offline integrity and actual retired runtime state in both modes", () => {
+  for (const mode of ["fresh", "upgrade"]) {
+    const name =
+      mode === "fresh"
+        ? "g02-retirement-integration"
+        : "g02-retirement-upgrade-integration";
+    const report = {
+      sourceSha: source,
+      version,
+      sourceDirty: false,
+      testedAt: "2026-11-08T00:00:00Z",
+      runtimeRevisions: { api: source, worker: source, web: source },
+      results: Array.from({ length: 7 }, (_, i) => ({
+        name: "Retirement check " + i,
+        status: "pass",
+      })),
+      retirement: {
+        mode,
+        archiveVerified: true,
+        archiveSha256: "c".repeat(64),
+        archivedCases: 46,
+        runtime: {
+          retired: 1,
+          events: 1,
+          active: 0,
+          enabledSources: 0,
+          roles: 0,
+          cases: mode === "fresh" ? 0 : 46,
+        },
+      },
+    };
+    assertPairIntegration(report, name, source, version);
+    for (const mutate of [
+      (r) => delete r.retirement,
+      (r) => (r.retirement.archiveVerified = false),
+      (r) => (r.retirement.archiveSha256 = "bad"),
+      (r) => (r.retirement.runtime.active = 1),
+      (r) => (r.retirement.runtime.roles = 1),
+      (r) => (r.retirement.runtime.events = 2),
+      (r) => (r.retirement.runtime.cases = mode === "fresh" ? 1 : 0),
+      (r) => (r.retirement.mode = mode === "fresh" ? "upgrade" : "fresh"),
+    ]) {
+      const changed = structuredClone(report);
+      mutate(changed);
+      assert.throws(() =>
+        assertPairIntegration(changed, name, source, version),
+      );
+    }
+  }
 });

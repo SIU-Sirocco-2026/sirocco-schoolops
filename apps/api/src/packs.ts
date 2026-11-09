@@ -9,6 +9,9 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import type pg from "pg";
 import type { Flowable } from "./workflow.js";
+import { usesFacilityRouting } from "./facility-lifecycle.js";
+import { usesSafetyTriage } from "./safety-scope.js";
+import { assertPackOperational } from "./retired-packs.js";
 import { HttpError } from "./errors.js";
 
 const version = z.string().regex(/^\d+\.\d+\.\d+$/);
@@ -21,9 +24,11 @@ export const manifestSchema = z
     adapter: z.enum([
       "facility-v1",
       "facility-v2",
+      "facility-v3",
       "environment-v1",
       "safety-v1",
       "safety-v2",
+      "safety-v3",
     ]),
     schema: ref,
     workflow: ref,
@@ -173,6 +178,38 @@ const facilityV2Tasks = {
     ],
   },
 };
+const facilityV3Tasks = {
+  ...facilityV2Tasks,
+  supplement: {
+    ...facilityV2Tasks.supplement,
+    actions: [...facilityV2Tasks.supplement.actions, "set_priority"],
+  },
+  assign: {
+    ...facilityV2Tasks.assign,
+    actions: [...facilityV2Tasks.assign.actions, "set_priority"],
+  },
+  receive: {
+    ...facilityV2Tasks.receive,
+    actions: [...facilityV2Tasks.receive.actions, "set_priority"],
+  },
+  repair: {
+    ...facilityV2Tasks.repair,
+    actions: [
+      ...facilityV2Tasks.repair.actions,
+      "record_actual_cost",
+      "close_without_repair",
+      "set_priority",
+    ],
+  },
+  budget: {
+    ...facilityV2Tasks.budget,
+    actions: [...facilityV2Tasks.budget.actions, "set_priority"],
+  },
+  approve: {
+    ...facilityV2Tasks.approve,
+    actions: [...facilityV2Tasks.approve.actions, "set_priority"],
+  },
+};
 export function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value && typeof value === "object")
@@ -295,18 +332,20 @@ export async function validatePack(input: unknown): Promise<{
     const env = pack.manifest.id === "g02",
       restricted = pack.manifest.id === "g03";
     const adapter = pack.manifest.adapter;
-    const safetyV2 = restricted && adapter === "safety-v2";
-    const facilityV2 = !env && !restricted && adapter === "facility-v2";
+    const safetyTriage = restricted && usesSafetyTriage(adapter);
+    const safetyHandoff = restricted && adapter === "safety-v3";
+    const facilityV2 = !env && !restricted && usesFacilityRouting(adapter);
+    const facilityV3 = facilityV2 && adapter === "facility-v3";
     if (
       adapter !==
       (env
         ? "environment-v1"
         : restricted
-          ? safetyV2
-            ? "safety-v2"
+          ? safetyTriage
+            ? adapter
             : "safety-v1"
           : facilityV2
-            ? "facility-v2"
+            ? adapter
             : "facility-v1")
     )
       throw new Error("Adapter không đúng gói.");
@@ -333,14 +372,30 @@ export async function validatePack(input: unknown): Promise<{
           repair: { role: "officer", actions: ["save_work", "resolve"] },
         }
       : facilityV2
-        ? facilityV2Tasks
-        : safetyV2
+        ? facilityV3
+          ? facilityV3Tasks
+          : facilityV2Tasks
+        : safetyTriage
           ? {
               ...facilityTasks,
               verify: {
                 ...facilityTasks.verify,
                 actions: [...facilityTasks.verify!.actions, "triage_safety"],
               },
+              ...(safetyHandoff ? {
+                receive: {
+                  ...facilityTasks.receive,
+                  actions: [...facilityTasks.receive!.actions, "reassign_technician", "replace_approver"],
+                },
+                repair: {
+                  ...facilityTasks.repair,
+                  actions: [...facilityTasks.repair!.actions, "reassign_technician", "replace_approver"],
+                },
+                approve: {
+                  ...facilityTasks.approve,
+                  actions: [...facilityTasks.approve!.actions, "replace_approver"],
+                },
+              } : {}),
             }
           : facilityTasks;
     if (canonical(pack.manifest.tasks) !== canonical(expectedTasks))
@@ -372,7 +427,7 @@ export async function validatePack(input: unknown): Promise<{
       trusted = normalizeXml(
         await readFile(
           new URL(
-            `../../../packs/${pack.manifest.id}/${facilityV2 ? "v3" : "v1"}/workflow.bpmn20.xml`,
+            `../../../packs/${pack.manifest.id}/${facilityV3 ? "v4" : facilityV2 ? "v3" : "v1"}/workflow.bpmn20.xml`,
             import.meta.url,
           ),
           "utf8",
@@ -513,6 +568,9 @@ export async function installPack(
   actor: string | null,
   bootstrapDefinition?: string,
 ) {
+  assertPackOperational(
+    (input as { manifest?: { id?: unknown } } | null)?.manifest?.id,
+  );
   const result = await validatePack(normalizePackLines(input));
   if (!result.valid) {
     await attempt(pool, actor, input, "validation_failed", result.errors);
@@ -595,6 +653,7 @@ export async function activatePack(
   actor: string | null,
   onlyIfMissing = false,
 ) {
+  assertPackOperational(packId);
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
@@ -660,7 +719,16 @@ export async function bootstrapPacks(
     fileURLToPath(new URL("../../../packs/g01/v1", import.meta.url)),
   );
   const revision = await installPack(pool, workflow, pack, null, definition);
-  await activatePack(pool, workflow, "g01", "1.0.0", null, true);
+  const preferred = process.env.SIROCCO_G01_BOOTSTRAP_VERSION ?? "1.0.0";
+  if (preferred !== "1.0.0" && preferred !== "4.0.0")
+    throw new Error("Unsupported SIROCCO_G01_BOOTSTRAP_VERSION");
+  if (preferred === "4.0.0") {
+    const current = await readPack(
+      fileURLToPath(new URL("../../../packs/g01/v4", import.meta.url)),
+    );
+    await installPack(pool, workflow, current, null);
+  }
+  await activatePack(pool, workflow, "g01", preferred, null, true);
   await pool.query(
     "UPDATE cases SET pack_revision_id=$1 WHERE pack_revision_id IS NULL AND package_version='g01@1.0.0'",
     [revision.id],
@@ -685,12 +753,16 @@ export function packsRouter(pool: pg.Pool, workflow: Flowable) {
         'SELECT r.id,r.pack_id AS "packId",r.version,r.checksum,r.definition_id AS "definitionId",r.created_at AS "createdAt",(a.revision_id=r.id) IS TRUE AS active FROM pack_revisions r LEFT JOIN active_packs a ON a.pack_id=r.pack_id ORDER BY r.pack_id,r.created_at',
       ),
       pool.query(
-        'SELECT id::text,pack_id AS "packId",version,action,errors,created_at AS "createdAt" FROM pack_events ORDER BY id DESC LIMIT 30',
+        'SELECT id::text,pack_id AS "packId",version,action,errors,created_at AS "createdAt" FROM pack_events ORDER BY pack_events.id DESC LIMIT 30',
       ),
     ]);
-    res.json({ items: revisions.rows, events: events.rows });
+    res.json({
+      items: revisions.rows.filter((r) => r.packId !== "g02"),
+      events: events.rows.filter((e) => e.packId !== "g02"),
+    });
   });
   router.post("/validate", async (req, res) => {
+    assertPackOperational(req.body?.manifest?.id);
     const result = await validatePack(normalizePackLines(req.body));
     await attempt(
       pool,
@@ -733,21 +805,14 @@ export function packsRouter(pool: pg.Pool, workflow: Flowable) {
   return router;
 }
 
-export async function bootstrapEnvironmentPack(
-  pool: pg.Pool,
-  workflow: Flowable,
-) {
-  const pack = await readPack(
-    fileURLToPath(new URL("../../../packs/g02/v1", import.meta.url)),
-  );
-  await installPack(pool, workflow, pack, null);
-  await activatePack(pool, workflow, "g02", "1.0.0", null, true);
-}
-
 export async function bootstrapSafetyPack(pool: pg.Pool, workflow: Flowable) {
   const pack = await readPack(
     fileURLToPath(new URL("../../../packs/g03/v1", import.meta.url)),
   );
   await installPack(pool, workflow, pack, null);
-  await activatePack(pool, workflow, "g03", "1.0.0", null, true);
+  const current = await readPack(
+    fileURLToPath(new URL("../../../packs/g03/v3", import.meta.url)),
+  );
+  await installPack(pool, workflow, current, null);
+  await activatePack(pool, workflow, "g03", current.manifest.version, null, true);
 }

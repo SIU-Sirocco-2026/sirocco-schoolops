@@ -4,7 +4,7 @@ Hai lệnh này chuẩn bị và kiểm bản bàn giao của đúng cặp sourc
 
 ## Bằng chứng bắt buộc
 
-Core cần report 7 nhóm Foundation, dependency audit và legal inventory/SBOM/notices. SchoolOps cần connection, G02 history, phase4, module switch, recovery có archive G02, browser đầy đủ, source audit, dependency audit và legal inventory. Tất cả phải cùng SHA/version/lockfile hiện tại; report restore phải ghi cả hai source và chứng minh giữ dữ liệu/tệp/quyền cùng việc tiếp tục hồ sơ.
+Core cần báo cáo 7 nhóm kiểm Foundation, dependency audit và legal inventory/SBOM/notices. SchoolOps cần báo cáo kết nối, ngừng G02 trên cài mới và khi nâng cấp từ dữ liệu cũ, kiểm gói, bật/tắt gói, phục hồi cặp, browser đầy đủ, source audit và kiểm phụ thuộc. Dùng archive G02 có dữ liệu với checksum đã đối chiếu riêng cho diễn tập nâng cấp và phục hồi. Báo cáo phải khớp SHA, phiên bản và lockfile. Báo cáo phục hồi ghi cả hai SHA, fingerprint dữ liệu, checksum tệp, kết quả kiểm quyền và việc tiếp tục hồ sơ đang dở. [Kiểm G02 và archive](G02-RETIREMENT.md)
 
 Audit Core bằng tooling của cùng source SchoolOps:
 
@@ -32,6 +32,6 @@ Trong `finally`, bộ kiểm dừng hai project thử và mở lại cặp ngu�
 
 Output gồm hai source `.tar.gz` có `SOURCE-REVISION`, Core tarball, hai SBOM/inventory/notices, release notes, hướng dẫn `START-HERE.md`, bằng chứng, manifest và `SHA256SUMS`. Source không chứa `.env`, cấu hình sinh ra, assistant rules, snapshot backup, browser trace hoặc dependency cài sẵn.
 
-Manifest bắt đầu với `archiveInstall: pending`; chỉ bộ kiểm thành công mới chuyển sang `passed` và thêm report/checksum. `userAcceptance` và `independentReview` vẫn ghi `pending`. Không đổi thành đã nghiệm thu bằng kết quả kỹ thuật. [CI connected](../.github/workflows/connected.yml) thực hiện cả hai lệnh và chỉ upload artifact bàn giao riêng khi chúng đạt.
+Manifest bắt đầu với `archiveInstall: pending`. Sau khi cài và thử thành công, bộ kiểm chuyển sang `passed` rồi thêm báo cáo và checksum. `userAcceptance` và `independentReview` ghi trạng thái theo kết quả từ người thực hiện. [CI connected](../.github/workflows/connected.yml) cung cấp kết quả của môi trường cài mới. Đợt đóng gói chạy thêm kiểm nâng cấp dữ liệu cũ, phục hồi và kiểm cài từ archive theo các bước trên.
 
 `release:prepare` và workflow Foundation cũ còn tạo ứng viên chế độ `standalone`; manifest ghi rõ chế độ đó. Dùng bộ `connected-two-repo-release-candidate` cho topology hai repo. Giữ tag/asset lịch sử và đối chiếu SHA trước khi phát hành mới.

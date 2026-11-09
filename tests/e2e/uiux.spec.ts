@@ -21,7 +21,7 @@ test("Vietnamese sign-in, linked case, mobile back navigation and readable metad
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Vận hành trường học",
+    /^(?:Vận hành trường học|Cổng vận hành cơ sở SIU)$/,
   );
   await page.screenshot({
     path: info.outputPath("01-welcome.png"),
@@ -147,18 +147,17 @@ test("Vietnamese sign-in, linked case, mobile back navigation and readable metad
     });
   expect(metadataContrast).toBeGreaterThanOrEqual(4.5);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".topbar-user")).toContainText("Người báo Demo");
+  await expect(page.locator(".topbar-user")).toContainText("Đỗ Ngọc Linh");
   await expect(page.locator(".topbar-user")).toBeVisible();
   await expect(page.locator(".sidebar")).toHaveCSS(
     "background-color",
-    "rgb(255, 255, 255)",
+    "rgba(255, 255, 255, 0.78)",
   );
   const workspaceMenu = page.getByRole("button", {
-    name: "Không gian làm việc",
-    exact: true,
+    name: /^Không gian làm việc · /,
   });
   await expect(
-    page.getByRole("link", { name: "SchoolOps trang chủ", exact: true }),
+    page.getByRole("link", { name: /SchoolOps trang chủ$|SchoolOps Sirocco · Trang chủ$/, exact: true }),
   ).toBeVisible();
   await expect(workspaceMenu).toHaveAttribute("aria-expanded", "false");
   await workspaceMenu.click();

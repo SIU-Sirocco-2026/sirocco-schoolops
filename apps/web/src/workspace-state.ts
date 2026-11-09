@@ -3,14 +3,29 @@
 import { useSyncExternalStore } from "react";
 import { initializeWorkspaceHistory, navigateWithGuard } from "./unsaved.js";
 
-export type View = "g01" | "foundation" | "packs" | "environment" | "safety";
-const views: View[] = ["g01", "foundation", "packs", "environment", "safety"];
+export type View =
+  | "g01"
+  | "foundation"
+  | "packs"
+  | "retired"
+  | "safety"
+  | "campus";
+const views: View[] = [
+  "g01",
+  "foundation",
+  "packs",
+  "retired",
+  "safety",
+  "campus",
+];
 const changeEvent = "schoolops:navigation";
 
 export function parseLocation(search: string) {
   const params = new URLSearchParams(search);
   const value = params.get("view");
   const id = params.get("case");
+  if (value === "environment" || value === "g02" || value === "retired")
+    return { view: "retired" as const, caseId: null };
   return {
     view: views.includes(value as View) ? (value as View) : null,
     caseId:
@@ -20,7 +35,7 @@ export function parseLocation(search: string) {
 
 export function defaultView(
   roles: string[],
-  enabledPacks: readonly string[] = ["g01", "g02", "g03"],
+  enabledPacks: readonly string[] = ["g01", "g03"],
 ): View {
   if (
     enabledPacks.includes("g01") &&
@@ -34,10 +49,8 @@ export function defaultView(
     roles.some((role) => ["safety_reporter", "safety_officer"].includes(role))
   )
     return "safety";
-  if (enabledPacks.includes("g02") && roles.includes("environment_officer"))
-    return "environment";
   if (roles.includes("admin")) return "packs";
-  return "foundation";
+  return "campus";
 }
 
 export function navigate(
@@ -75,7 +88,6 @@ export function useWorkspaceLocation() {
 
 export const caseViews: Record<string, View> = {
   g01: "g01",
-  g02: "environment",
   g03: "safety",
 };
 export const caseLabels = {
@@ -85,13 +97,6 @@ export const caseLabels = {
     create: "Báo sự cố mới",
     submit: "Gửi báo sự cố",
     noun: "sự cố",
-  },
-  g02: {
-    heading: "Hồ sơ môi trường",
-    form: "Ghi nhận cảnh báo môi trường",
-    create: "Ghi nhận cảnh báo",
-    submit: "Gửi cảnh báo",
-    noun: "cảnh báo",
   },
   g03: {
     heading: "Hồ sơ an toàn",

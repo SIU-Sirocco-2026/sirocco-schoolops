@@ -1,0 +1,105 @@
+/* SPDX-License-Identifier: Apache-2.0
+ * SIU appearance overlay for the SchoolOps Keycloak theme.
+ * Authentication, labels and validation remain the Keycloak form. */
+:root {
+  --siu-auth-ink: #22242c;
+  --siu-auth-accent: #831b39;
+  --siu-auth-deep: #651329;
+  --siu-auth-border: #857c8a;
+  --siu-auth-surface: #fff;
+  --schoolops-field-border: var(--siu-auth-border);
+  --schoolops-focus: var(--siu-auth-accent);
+  --pf-v5-global--primary-color--100: var(--siu-auth-accent);
+  --pf-v5-global--primary-color--200: var(--siu-auth-deep);
+}
+
+body,
+html,
+.pf-v5-c-login {
+  background: #f6f3ef !important;
+  color: var(--siu-auth-ink);
+}
+
+.pf-v5-c-login {
+  background: radial-gradient(ellipse at 20% 0, #eee3e5, transparent 38rem)
+    #f6f3ef !important;
+}
+
+.pf-v5-c-login__container {
+  width: min(100%, 31rem);
+}
+
+#kc-header-wrapper {
+  margin-bottom: 1rem;
+  color: var(--siu-auth-deep) !important;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+#kc-header-wrapper::before {
+  width: 48px;
+  height: 48px;
+  background-image: url("../img/siu-seal.png");
+}
+
+.pf-v5-c-login__main {
+  border: 1px solid var(--siu-auth-surface);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 84%);
+  box-shadow:
+    0 16px 45px rgb(72 39 54 / 13%),
+    inset 0 1px 0 #fff;
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+}
+
+#kc-page-title {
+  color: var(--siu-auth-ink);
+}
+
+.pf-v5-c-form-control {
+  border-color: var(--siu-auth-border);
+  border-radius: 8px;
+  background: var(--siu-auth-surface);
+}
+
+#kc-login,
+.pf-v5-c-button.pf-m-primary {
+  background: var(--siu-auth-accent);
+  border-color: var(--siu-auth-accent);
+  border-radius: 8px;
+  min-height: 44px;
+}
+
+#kc-login:hover,
+.pf-v5-c-button.pf-m-primary:hover {
+  background: var(--siu-auth-deep);
+  border-color: var(--siu-auth-deep);
+}
+
+.pf-v5-c-login a {
+  color: var(--siu-auth-deep);
+}
+
+.pf-v5-c-login :is(#kc-error-message, .pf-v5-c-alert.pf-m-danger) {
+  color: #781b2c;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .pf-v5-c-login__main {
+    background: var(--siu-auth-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .pf-v5-c-login__main {
+    border-color: CanvasText;
+  }
+
+  .pf-v5-c-login :is(button, input, a):focus-visible {
+    outline-color: Highlight;
+  }
+}

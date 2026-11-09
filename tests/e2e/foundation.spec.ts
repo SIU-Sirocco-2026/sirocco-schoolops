@@ -22,14 +22,11 @@ async function login(page: Page, username: string) {
     .getByRole("button", { name: /Sign In|Đăng nhập/, exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Công việc của tôi", exact: true }),
+    page.getByRole("heading", { name: "Nhiệm vụ nền tảng", exact: true }),
   ).toBeVisible();
   await expect(page).toHaveURL(/view=foundation/);
   await expect(page.locator(".workspace")).toHaveClass(/workspace-foundation/);
-  await expect(page.locator(".sidebar")).toHaveCSS(
-    "background-color",
-    "rgb(255, 255, 255)",
-  );
+  await expect(page.locator(".sidebar")).toHaveCSS("backdrop-filter", /blur\(/);
 }
 
 async function logout(page: Page) {
@@ -38,7 +35,7 @@ async function logout(page: Page) {
     page.getByRole("button", { name: /Đăng nhập vào SchoolOps/ }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Công việc của tôi", exact: true }),
+    page.getByRole("heading", { name: "Nhiệm vụ nền tảng", exact: true }),
   ).toHaveCount(0);
 
   // Check the Identity session too: clicking login after logout must ask for
@@ -58,7 +55,7 @@ test("browser → Identity → gateway → API → database → Flowable task �
   await reporterPage.reload();
   await expect(
     reporterPage.getByRole("heading", {
-      name: "Công việc của tôi",
+      name: "Nhiệm vụ nền tảng",
       exact: true,
     }),
   ).toBeVisible();
@@ -96,7 +93,7 @@ test("browser → Identity → gateway → API → database → Flowable task �
   });
   await techPage.setViewportSize({ width: 390, height: 844 });
   await expect(
-    techPage.getByRole("heading", { name: "Công việc của tôi", exact: true }),
+    techPage.getByRole("heading", { name: "Nhiệm vụ nền tảng", exact: true }),
   ).toBeVisible();
   const mobileRow = techPage.locator(".task-row").first();
   const copyBox = await mobileRow.locator(".task-copy").boundingBox();
@@ -128,7 +125,7 @@ for (const account of [
     page,
   }) => {
     await login(page, account.username);
-    await expect(page.locator(".summary-role")).toContainText(account.role);
+    await expect(page.locator(".sidebar-footer")).toContainText(account.role);
     await expect(page.getByLabel("Nội dung nhiệm vụ")).toHaveCount(
       account.canCreate ? 1 : 0,
     );

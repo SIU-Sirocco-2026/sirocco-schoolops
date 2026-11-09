@@ -7,16 +7,39 @@ import {
   facilityLifecycleActions,
   repairMode,
   requiresBudget,
+  usesFacilityRouting,
   type FacilityWork,
 } from "./facility-lifecycle.js";
-import { safetyIntake, safetyTriage } from "./safety-scope.js";
+import {
+  budgetAuthority,
+  decideEstimate,
+  hasBudgetReviewerConflict,
+  hasCurrentCostApproval,
+  latestActual,
+  latestEstimate,
+  needsCostApproval,
+  recordActualCost,
+  requestEstimate,
+} from "./facility-costs.js";
+import {
+  safetyIntake,
+  safetyTriage,
+  usesSafetyTriage,
+} from "./safety-scope.js";
 import {
   prioritySchema,
   responseDeadline,
   responsePolicy,
 } from "./facility-response.js";
+import { advanceSla, slaView, type FacilitySla } from "./facility-sla.js";
+import { caseExportRouter } from "./case-export.js";
+import { facilityAnalyticsRouter } from "./facility-analytics.js";
+import { facilityImpactRouter } from "./facility-impact.js";
 import { facilityCatalogRouter } from "./facility-catalog.js";
-import { facilityRoutingRouter, intakeTeam } from "./facility-routing.js";
+import {
+  facilityRoutingRouter,
+  selectIntakeRoute,
+} from "./facility-routing.js";
 import { activePack, validatePayload } from "./packs.js";
 import { enqueueCommand, executeCommand, recordCaseEvent } from "./outbox.js";
 import { evidenceRouter, requireCleanEvidence } from "./evidence.js";
@@ -30,6 +53,7 @@ import { HttpError } from "./errors.js";
 import {
   canReadCase,
   caseActions,
+  requiresCaseAction,
   steps,
   type CaseStatus,
   type CaseAccess,
@@ -152,10 +176,13 @@ type CaseRow = CaseAccess & {
   outcome: string | null;
   priority: z.infer<typeof prioritySchema> | null;
   response_policy: unknown;
+  facility_sla: FacilitySla | null;
+  budget_approver_active?: boolean | null;
   response_due_at: string | null;
   first_response_at: string | null;
   related_case_id: string | null;
   request_hash: string;
+  reference_batch_id: string | null;
   pack_revision_id: string;
   evidence_policy_version: string;
   evidence_policy: {
@@ -186,32 +213,37 @@ async function teamsFor(db: pg.Pool | pg.PoolClient, user: Principal) {
 async function validateCatalog(
   db: pg.Pool | pg.PoolClient,
   input: z.infer<typeof report>,
+  requireActiveAsset: boolean,
 ) {
   if (
     !(await db.query("SELECT 1 FROM rooms WHERE id=$1", [input.roomId]))
       .rowCount
   )
     fail(400, "INVALID_ROOM", "Phòng không thuộc danh mục.");
-  if (
-    input.assetId &&
-    !(
-      await db.query("SELECT 1 FROM assets WHERE id=$1 AND room_id=$2", [
-        input.assetId,
-        input.roomId,
-      ])
-    ).rowCount
-  )
-    fail(400, "INVALID_ASSET", "Thiết bị không thuộc phòng đã chọn.");
+  if (!input.assetId) return;
+  const asset = (
+    await db.query<{ state: string | null }>(
+      "SELECT d.state FROM assets a LEFT JOIN asset_details d ON d.asset_id=a.id WHERE a.id=$1 AND a.room_id=$2",
+      [input.assetId, input.roomId],
+    )
+  ).rows[0];
+  if (!asset) fail(400, "INVALID_ASSET", "Thiết bị không thuộc phòng đã chọn.");
+  if (requireActiveAsset && asset.state === "retired")
+    fail(
+      409,
+      "ASSET_RETIRED",
+      "Thiết bị đã ngừng sử dụng. Nếu vấn đề thuộc về phòng, hãy báo theo phòng và mô tả vị trí.",
+    );
 }
 async function requireRole(
-  db: pg.Pool | pg.PoolClient,
+  db: pg.PoolClient,
   id: string,
   role: string,
 ) {
   if (
     !(
       await db.query(
-        "SELECT 1 FROM memberships WHERE subject_id=$1 AND enabled AND $2=ANY(roles)",
+        "SELECT 1 FROM memberships WHERE subject_id=$1 AND enabled AND $2=ANY(roles) FOR SHARE",
         [id, role],
       )
     ).rowCount
@@ -222,11 +254,39 @@ async function requireRole(
       "Người được chọn không còn quyền phù hợp.",
     );
 }
+const caseViewSelect = `SELECT cases.*,
+  CASE WHEN adapter='facility-v3' AND status='budget_review' THEN EXISTS (
+    SELECT 1 FROM memberships m
+    WHERE m.subject_id=cases.approver_id AND m.enabled AND 'approver'=ANY(m.roles)
+  ) END AS budget_approver_active
+  FROM cases`;
+
 function view(row: CaseRow, user: Principal, teams: string[]) {
+  const work = row.facility_work ?? {};
+  const estimate =
+    row.adapter === "facility-v3" && row.status === "budget_review"
+      ? latestEstimate(work)
+      : undefined;
+  const requiresBudgetApprover = Boolean(
+    estimate &&
+      !estimate.decision &&
+      (!row.budget_approver_active ||
+        row.technician_id === row.approver_id ||
+        hasBudgetReviewerConflict(work, estimate, row.approver_id) ||
+        !budgetAuthority(row.approver_id, estimate.amount)),
+  );
+  const actions = caseActions(user, row, teams).filter(
+    (action) =>
+      !requiresBudgetApprover ||
+      (action !== "approve_budget" && action !== "reject_budget"),
+  );
   return {
+    requiresBudgetApprover,
     id: row.id,
     packId: row.pack_id || "g01",
     code: row.code,
+    archivedAt: row.archived_at ?? null,
+    technicalFixture: row.reference_batch_id?.startsWith("technical-") ?? false,
     title: row.title,
     roomId: row.room_id,
     assetId: row.asset_id,
@@ -235,14 +295,19 @@ function view(row: CaseRow, user: Principal, teams: string[]) {
     coordinatorId: row.coordinator_id,
     intakeTeamId: row.intake_team_id ?? null,
     adapter: row.adapter,
-    facilityWork: row.adapter === "facility-v2" ? row.facility_work : undefined,
+    facilityWork: usesFacilityRouting(row.adapter)
+      ? row.facility_work
+      : undefined,
     safetyDetails: row.safety_details ?? undefined,
     canReadInternalNotes:
-      row.adapter === "safety-v2" && user.roles.includes("safety_officer"),
+      usesSafetyTriage(row.adapter) && user.roles.includes("safety_officer"),
     outcome: row.outcome ?? null,
     priority: row.priority ?? null,
     responseDueAt: row.response_due_at ?? null,
     firstResponseAt: row.first_response_at ?? null,
+    sla: row.facility_sla
+      ? slaView(row.facility_sla, new Date().toISOString())
+      : undefined,
     technicianId: row.technician_id,
     teamId: row.team_id,
     approverId: row.approver_id,
@@ -266,7 +331,10 @@ function view(row: CaseRow, user: Principal, teams: string[]) {
     packRevisionId: row.pack_revision_id,
     evidencePolicyVersion: row.evidence_policy_version,
     evidencePolicy: row.evidence_policy,
-    actions: caseActions(user, row, teams),
+    actions,
+    requiresAction:
+      requiresCaseAction(actions) ||
+      (requiresBudgetApprover && actions.includes("replace_approver")),
   };
 }
 async function event(
@@ -328,6 +396,14 @@ export function casesRouter({
   packId = "g01",
 }: Options) {
   const router = Router();
+  router.use("/cases", (req, res, next) => {
+    if (req.method === "POST") {
+      const requestId = randomUUID();
+      res.locals.auditRequestId = requestId;
+      res.setHeader("X-SchoolOps-Request-Id", requestId);
+    }
+    next();
+  });
   if (packId === "g01") {
     router.use("/routing", facilityRoutingRouter(pool));
     router.use("/catalog/import", facilityCatalogRouter(pool));
@@ -336,13 +412,15 @@ export function casesRouter({
     const user = res.locals.principal as Principal;
     const [rooms, assets, people, teams, intakeTeams] = await Promise.all([
       pool.query("SELECT * FROM rooms ORDER BY id"),
-      pool.query("SELECT * FROM assets ORDER BY id"),
+      pool.query(
+        "SELECT assets.*, details.state FROM assets LEFT JOIN asset_details details ON details.asset_id=assets.id ORDER BY assets.id",
+      ),
       pool.query(
         "SELECT subject_id AS id,display_name AS name,roles FROM memberships WHERE enabled AND roles && $1::text[] ORDER BY display_name",
         [
           packId === "g03"
             ? ["safety_officer"]
-            : ["coordinator", "technician", "approver", "environment_officer"],
+            : ["coordinator", "technician", "approver"],
         ],
       ),
       pool.query(
@@ -354,6 +432,8 @@ export function casesRouter({
     ]);
     res.json({
       intakeTeams: intakeTeams.rows,
+      canAssignBudgetApprover:
+        packId === "g01" && user.roles.includes("coordinator"),
       rooms: rooms.rows,
       assets: assets.rows,
       people: people.rows.map((p) =>
@@ -377,6 +457,9 @@ export function casesRouter({
     });
   });
   router.use(evidenceRouter(pool, store, packId));
+  if (packId === "g01") router.use(caseExportRouter(pool, packId, store));
+  if (packId === "g01")
+    router.use(facilityImpactRouter(pool), facilityAnalyticsRouter(pool));
   if (packId === "g01")
     router.get("/response-reminders", async (_req, res) => {
       const user = res.locals.principal as Principal;
@@ -385,9 +468,25 @@ export function casesRouter({
       const teams = await teamsFor(pool, user);
       const result = await pool.query(
         `SELECT c.id AS "caseId",c.code,c.title,c.response_due_at AS "dueAt",n.created_at AS "remindedAt"
-        FROM cases c JOIN facility_response_reminders n ON n.case_id=c.id AND n.due_at=c.response_due_at
-        WHERE ${caseScopeSql} AND c.pack_id='g01' AND c.status='verification' AND c.first_response_at IS NULL
+        FROM cases c JOIN (SELECT case_id,due_at,created_at FROM facility_response_reminders UNION ALL SELECT case_id,due_at,created_at FROM facility_sla_reminders WHERE kind='response') n ON n.case_id=c.id AND n.due_at=c.response_due_at
+        WHERE ${caseScopeSql} AND c.archived_at IS NULL AND coalesce(c.reference_batch_id,'') NOT LIKE 'technical-%' AND c.pack_id='g01' AND c.status='verification' AND c.first_response_at IS NULL
         ORDER BY c.response_due_at,c.id LIMIT 100`,
+        [user.id, user.roles, teams],
+      );
+      res.json({ items: result.rows });
+    });
+  if (packId === "g01")
+    router.get("/sla-reminders", async (_req, res) => {
+      const user = res.locals.principal as Principal,
+        teams = await teamsFor(pool, user);
+      const result = await pool.query(
+        `SELECT c.id AS "caseId",c.code,c.title,n.kind,n.due_at AS "dueAt",n.created_at AS "remindedAt"
+      FROM cases c JOIN facility_sla_reminders n ON n.case_id=c.id
+      WHERE ${caseScopeSql} AND c.pack_id='g01' AND c.archived_at IS NULL AND c.status<>'closed'
+      AND ((n.kind='response' AND c.first_response_at IS NULL AND n.due_at=c.response_due_at)
+        OR (n.kind='resolution' AND n.due_at=(c.facility_sla->>'resolutionDueAt')::timestamptz)
+        OR (n.kind='review' AND n.due_at=(c.facility_work->'wait'->>'reviewAt')::timestamptz))
+      ORDER BY n.due_at,c.id,n.kind LIMIT 100`,
         [user.id, user.roles, teams],
       );
       res.json({ items: result.rows });
@@ -402,12 +501,12 @@ export function casesRouter({
       count(*) FILTER(WHERE status='closed')::int AS closed,
       count(*) FILTER(WHERE status='closed' AND outcome<>'resolved')::int AS closed_other,
       count(*) FILTER(WHERE status<>'closed' AND first_response_at IS NULL AND response_due_at<now())::int AS response_overdue,
-      count(*) FILTER(WHERE first_response_at>response_due_at)::int AS response_missed,
+      count(*) FILTER(WHERE first_response_at>response_due_at OR facility_sla->>'responseBreachedAt' IS NOT NULL)::int AS response_missed,
       count(*) FILTER(WHERE status='verification' AND first_response_at IS NULL AND EXISTS
-        (SELECT 1 FROM facility_response_reminders n WHERE n.case_id=cases.id AND n.due_at=cases.response_due_at))::int AS response_reminded,
+        (SELECT 1 FROM facility_response_reminders n WHERE n.case_id=cases.id AND n.due_at=cases.response_due_at UNION ALL SELECT 1 FROM facility_sla_reminders n WHERE n.kind='response' AND n.case_id=cases.id AND n.due_at=cases.response_due_at))::int AS response_reminded,
       count(*) FILTER(WHERE status<>'closed' AND facility_work ? 'wait')::int AS waiting,
       count(*) FILTER(WHERE outcome='duplicate')::int AS duplicates,
-      count(*)::int AS total FROM cases WHERE ${caseScopeSql} AND pack_id=$4`,
+      count(*)::int AS total FROM cases WHERE ${caseScopeSql} AND archived_at IS NULL AND coalesce(reference_batch_id,'') NOT LIKE 'technical-%' AND pack_id=$4`,
       [user.id, user.roles, teams, packId],
     );
     res.json({ ...rows.rows[0], generatedAt: new Date().toISOString() });
@@ -430,29 +529,42 @@ export function casesRouter({
             "closed_other",
             "response_overdue",
             "waiting",
+            "budget_assignment",
           ])
           .default("all"),
         mine: z.enum(["true", "false"]).optional(),
+        archived: z.enum(["true", "false"]).default("false"),
         page: z.coerce.number().int().min(1).max(100000).default(1),
       })
       .strict()
       .safeParse(req.query);
     if (!filter.success) fail(400, "INVALID_FILTER", "Bộ lọc không hợp lệ.");
-    const { status, q, mine, page, bucket } = filter.data;
+    const { status, q, mine, page, bucket, archived } = filter.data;
     const result = await pool.query<CaseRow>(
-      `SELECT * FROM cases WHERE
-      ${caseScopeSql} AND pack_id=$7
+      `${caseViewSelect} WHERE
+      ${caseScopeSql} AND pack_id=$7 AND (CASE WHEN $8::boolean THEN archived_at IS NOT NULL OR coalesce(reference_batch_id,'') LIKE 'technical-%' ELSE archived_at IS NULL AND coalesce(reference_batch_id,'') NOT LIKE 'technical-%' END)
       AND ($4::text IS NULL OR status=$4) AND ($5::text IS NULL OR strpos(lower(code || ' ' || title || ' ' || description),lower($5))>0)
       AND ($6='all' OR ($6='open' AND status<>'closed') OR ($6='overdue' AND status<>'closed' AND due_at<now()) OR ($6='completed' AND outcome='resolved')
         OR ($6='closed_other' AND status='closed' AND outcome<>'resolved')
         OR ($6='response_overdue' AND status<>'closed' AND first_response_at IS NULL AND response_due_at<now())
-        OR ($6='waiting' AND status<>'closed' AND facility_work ? 'wait'))
+        OR ($6='waiting' AND status<>'closed' AND facility_work ? 'wait')
+        OR ($6='budget_assignment' AND status='budget_review' AND adapter='facility-v3'))
       ORDER BY created_at DESC,id`,
-      [user.id, user.roles, teams, status || null, q || null, bucket, packId],
+      [
+        user.id,
+        user.roles,
+        teams,
+        status || null,
+        q || null,
+        bucket,
+        packId,
+        archived === "true",
+      ],
     );
     const items = result.rows
       .map((r) => view(r, user, teams))
-      .filter((r) => mine !== "true" || r.actions.length > 0);
+      .filter((r) => bucket !== "budget_assignment" || r.requiresBudgetApprover)
+      .filter((r) => mine !== "true" || r.requiresAction);
     res.json({
       items: items.slice((page - 1) * 25, page * 25),
       total: items.length,
@@ -465,7 +577,7 @@ export function casesRouter({
     const user = res.locals.principal as Principal,
       teams = await teamsFor(pool, user);
     const row = (
-      await pool.query<CaseRow>("SELECT * FROM cases WHERE id=$1", [
+      await pool.query<CaseRow>(`${caseViewSelect} WHERE id=$1`, [
         req.params.id,
       ])
     ).rows[0];
@@ -499,7 +611,7 @@ export function casesRouter({
     const duplicateCandidates = actions.includes("mark_duplicate")
       ? (
           await pool.query(
-            `SELECT id,code,title FROM cases WHERE ${caseScopeSql} AND pack_id='g01' AND id<>$4
+            `SELECT id,code,title FROM cases WHERE ${caseScopeSql} AND archived_at IS NULL AND coalesce(reference_batch_id,'') NOT LIKE 'technical-%' AND pack_id='g01' AND id<>$4
         AND room_id=$5 AND asset_id IS NOT DISTINCT FROM $6 AND sync_status='ready'
         AND (outcome IS NULL OR outcome='resolved') ORDER BY created_at DESC,id LIMIT 50`,
             [user.id, user.roles, teams, row.id, row.room_id, row.asset_id],
@@ -560,7 +672,7 @@ export function casesRouter({
       .digest("hex");
     const existing = (
       await pool.query<CaseRow>(
-        "SELECT * FROM cases WHERE reporter_id=$1 AND idempotency_key=$2 AND pack_id=$3",
+        `${caseViewSelect} WHERE reporter_id=$1 AND idempotency_key=$2 AND pack_id=$3`,
         [user.id, key.data, packId],
       )
     ).rows[0];
@@ -585,12 +697,11 @@ export function casesRouter({
       await client.query("BEGIN");
       const active = await activePack(client, packId);
       validatePayload(active.bundle.schema, data);
-      await validateCatalog(client, data);
-      const routeTeam =
-        active.bundle.manifest.adapter === "facility-v2"
-          ? await intakeTeam(client, data.roomId, data.assetId)
-          : undefined;
-      const coordinator = routeTeam
+      await validateCatalog(client, data, packId === "g01");
+      const intakeRouting = usesFacilityRouting(active.bundle.manifest.adapter)
+        ? await selectIntakeRoute(client, data.roomId, data.assetId)
+        : undefined;
+      const coordinator = intakeRouting
         ? undefined
         : (
             await client.query<{ subject_id: string }>(
@@ -598,18 +709,18 @@ export function casesRouter({
               [packId === "g03" ? "safety_officer" : "coordinator"],
             )
           ).rows[0];
-      if (!routeTeam && !coordinator)
+      if (!intakeRouting && !coordinator)
         fail(409, "NO_COORDINATOR", "Chưa có điều phối được cấp quyền.");
-      if ((active.bundle.manifest.adapter === "safety-v2") !== !!safety)
+      if (usesSafetyTriage(active.bundle.manifest.adapter) !== !!safety)
         fail(
           400,
           "SAFETY_SCOPE_REQUIRED",
           "Chọn loại nguy cơ vật lý và xác nhận tình trạng khẩn trước khi gửi.",
         );
-      if (priority && !routeTeam)
+      if (priority && !intakeRouting)
         fail(400, "INVALID_PRIORITY", "Gói hiện tại chưa hỗ trợ mức ưu tiên.");
       if (relatedCaseId) {
-        if (!routeTeam)
+        if (!intakeRouting)
           fail(
             400,
             "INVALID_RELATION",
@@ -639,18 +750,19 @@ export function casesRouter({
         pack: active,
         reporterId: user.id,
         coordinatorId: coordinator?.subject_id ?? null,
-        intakeTeamId: routeTeam,
+        intakeRouting,
         relatedCaseId,
         priority,
         safety,
         actorId: user.id,
         key: key.data,
         hash,
+        requestId: res.locals.auditRequestId,
       });
       if (!inserted) {
         const old = (
           await client.query<CaseRow>(
-            "SELECT * FROM cases WHERE reporter_id=$1 AND idempotency_key=$2 AND pack_id=$3",
+            `${caseViewSelect} WHERE reporter_id=$1 AND idempotency_key=$2 AND pack_id=$3`,
             [user.id, key.data, packId],
           )
         ).rows[0]!;
@@ -678,7 +790,7 @@ export function casesRouter({
     }
     await executeCommand(pool, workflow, commandId);
     row = (
-      await pool.query<CaseRow>("SELECT * FROM cases WHERE id=$1", [row.id])
+      await pool.query<CaseRow>(`${caseViewSelect} WHERE id=$1`, [row.id])
     ).rows[0]!;
     return res.status(row.sync_status === "ready" ? 201 : 202).json({
       item: view(row, user, []),
@@ -742,7 +854,10 @@ export function casesRouter({
           "Bạn không được thực hiện thao tác này ở bước hiện tại.",
         );
       next = { ...row, revision: row.revision + 1 };
-      const facility = row.adapter === "facility-v2" && row.pack_id === "g01";
+      const facility =
+        usesFacilityRouting(row.adapter) && row.pack_id === "g01";
+      const versionedCosts = facility && row.adapter === "facility-v3";
+      const safetyHandoff = packId === "g03" && row.adapter === "safety-v3";
       const workState: FacilityWork = { ...row.facility_work };
       if (facility) next.facility_work = workState;
       if (
@@ -766,7 +881,11 @@ export function casesRouter({
           );
         if (input.technicianId === row.technician_id)
           fail(400, "NO_ASSIGNMENT_CHANGE", "Hãy chọn kỹ thuật viên khác.");
-        await requireRole(client, input.technicianId, "technician");
+        await requireRole(
+          client,
+          input.technicianId,
+          safetyHandoff ? "safety_officer" : "technician",
+        );
         if (
           row.team_id &&
           !(
@@ -791,7 +910,30 @@ export function casesRouter({
           fail(400, "SELF_APPROVAL", "Người xử lý không được tự nghiệm thu.");
         if (input.approverId === row.approver_id)
           fail(400, "NO_ASSIGNMENT_CHANGE", "Hãy chọn người nghiệm thu khác.");
-        await requireRole(client, input.approverId, "approver");
+        await requireRole(
+          client,
+          input.approverId,
+          safetyHandoff ? "safety_officer" : "approver",
+        );
+        const estimate =
+          row.adapter === "facility-v3" && row.status === "budget_review"
+            ? latestEstimate(workState)
+            : undefined;
+        if (
+          estimate &&
+          hasBudgetReviewerConflict(workState, estimate, input.approverId)
+        )
+          fail(
+            400,
+            "SELF_APPROVAL",
+            "Chọn người khác người lập dự toán và người ghi chi phí thực tế liên quan.",
+          );
+        if (estimate && !budgetAuthority(input.approverId, estimate.amount))
+          fail(
+            400,
+            "APPROVAL_LIMIT_EXCEEDED",
+            "Chọn người có hạn mức đủ cho dự toán đang chờ.",
+          );
         if (
           row.team_id &&
           !row.technician_id &&
@@ -813,6 +955,21 @@ export function casesRouter({
           approverId: input.approverId,
           reason: input.reason,
         };
+      }
+      if (
+        safetyHandoff &&
+        (input.action === "reassign_technician" ||
+          input.action === "replace_approver")
+      ) {
+        await requireRole(client, user.id, "safety_officer");
+        next.access_ids = [
+          ...new Set([
+            next.reporter_id,
+            next.coordinator_id!,
+            next.technician_id!,
+            next.approver_id!,
+          ]),
+        ];
       }
       if (
         input.action === "reject" ||
@@ -875,9 +1032,39 @@ export function casesRouter({
         };
         delete workState.wait;
       }
+      if (input.action === "record_actual_cost") {
+        const actual = recordActualCost(
+          workState,
+          {
+            amount: input.amount,
+            reason: input.reason,
+            scopeChanged: input.scopeChanged,
+          },
+          user.id,
+          new Date().toISOString(),
+        );
+        details = {
+          actual,
+          currency: "VND",
+          approvalRequired: !hasCurrentCostApproval(workState),
+        };
+      }
+      if (input.action === "close_without_repair") {
+        next.status = "closed";
+        next.outcome = "unresolved";
+        next.decision_by = user.id;
+        variables.closureOutcome = "unresolved";
+        details = {
+          reason: input.reason,
+          outcome: "unresolved",
+          estimateRevision: latestEstimate(workState)?.revision,
+        };
+      }
       if (input.action === "request_budget") {
         if (
-          !requiresBudget(workState) ||
+          !(versionedCosts
+            ? needsCostApproval(workState)
+            : requiresBudget(workState)) ||
           !workState.diagnosis ||
           !row.approver_id ||
           row.approver_id === user.id
@@ -887,49 +1074,98 @@ export function casesRouter({
             "BUDGET_NOT_READY",
             "Ghi chẩn đoán và chọn người duyệt phù hợp trước khi gửi dự toán.",
           );
-        await requireRole(client, row.approver_id, "approver");
-        workState.budget = {
-          status: "requested",
-          amount: input.amount,
-          reason: input.reason,
-          requestedBy: user.id,
-          requestedAt: new Date().toISOString(),
-        };
+        const at = new Date().toISOString();
+        if (versionedCosts) {
+          if (!input.scope)
+            fail(
+              400,
+              "ESTIMATE_SCOPE_REQUIRED",
+              "Ghi phạm vi công việc và hạng mục chi phí của dự toán.",
+            );
+          const estimate = requestEstimate(
+            workState,
+            { amount: input.amount, reason: input.reason, scope: input.scope },
+            user.id,
+            at,
+          );
+          details = { estimate, currency: "VND" };
+        } else {
+          await requireRole(client, row.approver_id, "approver");
+          if (input.scope !== undefined)
+            fail(
+              400,
+              "LEGACY_BUDGET_FORMAT",
+              "Hồ sơ này dùng định dạng dự toán của gói cũ.",
+            );
+          workState.budget = {
+            status: "requested",
+            amount: input.amount,
+            reason: input.reason,
+            requestedBy: user.id,
+            requestedAt: at,
+          };
+          details = {
+            amount: input.amount,
+            reason: input.reason,
+            currency: "VND",
+          };
+        }
         next.status = "budget_review";
         variables.budgetRequested = true;
-        details = {
-          amount: input.amount,
-          reason: input.reason,
-          currency: "VND",
-        };
       }
       if (
         input.action === "approve_budget" ||
         input.action === "reject_budget"
       ) {
-        if (
-          workState.budget?.status !== "requested" ||
-          workState.budget.requestedBy === user.id
-        )
-          fail(
-            409,
-            "BUDGET_NOT_READY",
-            "Dự toán không ở bước duyệt hoặc do chính bạn lập.",
+        const status =
+            input.action === "approve_budget" ? "approved" : "rejected",
+          at = new Date().toISOString();
+        if (versionedCosts) {
+          await requireRole(client, user.id, "approver");
+          const decision = decideEstimate(
+            workState,
+            status,
+            input.estimateRevision,
+            input.estimateHash,
+            input.reason,
+            user.id,
+            at,
           );
-        workState.budget = {
-          ...workState.budget,
-          status: input.action === "approve_budget" ? "approved" : "rejected",
-          decisionBy: user.id,
-          decisionAt: new Date().toISOString(),
-          decisionReason: input.reason,
-        };
+          details = { decision, currency: "VND" };
+        } else {
+          if (
+            input.estimateRevision !== undefined ||
+            input.estimateHash !== undefined
+          )
+            fail(
+              400,
+              "LEGACY_BUDGET_FORMAT",
+              "Hồ sơ này dùng định dạng duyệt của gói cũ.",
+            );
+          if (
+            workState.budget?.status !== "requested" ||
+            workState.budget.requestedBy === user.id
+          )
+            fail(
+              409,
+              "BUDGET_NOT_READY",
+              "Dự toán không ở bước duyệt hoặc do chính bạn lập.",
+            );
+          workState.budget = {
+            ...workState.budget,
+            status,
+            decisionBy: user.id,
+            decisionAt: at,
+            decisionReason: input.reason,
+          };
+          details = {
+            amount: workState.budget.amount,
+            reason: input.reason,
+            currency: "VND",
+          };
+        }
         next.status = "in_progress";
         variables.budgetRequested = false;
-        details = {
-          amount: workState.budget.amount,
-          reason: input.reason,
-          currency: "VND",
-        };
       }
       if (input.action === "triage_safety") {
         if (!row.safety_details)
@@ -963,7 +1199,7 @@ export function casesRouter({
       }
       if (input.action === "set_priority") {
         next.priority = input.priority;
-        if (!row.first_response_at)
+        if (!row.first_response_at && !row.facility_sla)
           next.response_due_at = responseDeadline(
             new Date(row.created_at),
             responsePolicy.parse(row.response_policy),
@@ -1024,20 +1260,25 @@ export function casesRouter({
           assetId: input.assetId || null,
           description: input.description,
         });
-        await validateCatalog(client, input);
+        await validateCatalog(
+          client,
+          input,
+          packId === "g01" &&
+            (input.roomId !== row.room_id ||
+              (input.assetId || null) !== row.asset_id),
+        );
         next.status = "verification";
         next.title = input.title;
         next.room_id = input.roomId;
         next.asset_id = input.assetId || null;
         next.description = input.description;
-        if (row.adapter === "safety-v2" && row.safety_details)
+        if (usesSafetyTriage(row.adapter) && row.safety_details)
           next.safety_details = { intake: row.safety_details.intake };
-        if (row.adapter === "facility-v2") {
-          next.intake_team_id = await intakeTeam(
-            client,
-            next.room_id,
-            next.asset_id,
-          );
+        const intakeRouting = usesFacilityRouting(row.adapter)
+          ? await selectIntakeRoute(client, next.room_id, next.asset_id)
+          : undefined;
+        if (intakeRouting) {
+          next.intake_team_id = intakeRouting.teamId;
           if (row.intake_team_id !== next.intake_team_id) {
             next.coordinator_id = null;
             variables.coordinator = "";
@@ -1048,6 +1289,7 @@ export function casesRouter({
           roomId: input.roomId,
           assetId: input.assetId || null,
           description: input.description,
+          intakeRouting,
         };
       }
       if (input.action === "assign") {
@@ -1154,6 +1396,28 @@ export function casesRouter({
               "DIAGNOSIS_REQUIRED",
               "Ghi chẩn đoán trước khi gửi nghiệm thu.",
             );
+          if (versionedCosts) {
+            if (!hasCurrentCostApproval(workState))
+              fail(
+                409,
+                "COST_APPROVAL_REQUIRED",
+                "Chi phí hiện tại cần được duyệt trước khi gửi nghiệm thu.",
+              );
+            const actual = latestActual(workState),
+              estimate = latestEstimate(workState);
+            if (requiresBudget(workState) && !actual)
+              fail(
+                409,
+                "ACTUAL_COST_REQUIRED",
+                "Ghi chi phí thực tế trước khi gửi nghiệm thu.",
+              );
+            details.costVerification = {
+              estimateRevision: estimate?.revision ?? null,
+              estimateHash: estimate?.hash ?? null,
+              actualRevision: actual?.revision ?? null,
+              actualHash: actual?.hash ?? null,
+            };
+          }
           if (facility) variables.budgetRequested = false;
           if (!row.approver_id)
             fail(409, "NO_APPROVER", "Chưa có người nghiệm thu.");
@@ -1188,6 +1452,36 @@ export function casesRouter({
         variables.approved = true;
         next.decision_by = user.id;
       }
+      if (row.facility_sla) {
+        const previous = row.facility_sla;
+        const updated = advanceSla(previous, new Date().toISOString(), {
+          priority: next.priority ?? previous.priority,
+          firstResponseAt: next.first_response_at
+            ? new Date(next.first_response_at).toISOString()
+            : undefined,
+          waitReason: workState.wait?.blocker,
+        });
+        next.facility_sla = updated;
+        next.response_due_at = updated.responseDueAt;
+        if (
+          input.action === "set_priority" ||
+          input.action === "wait_work" ||
+          input.action === "resume_work"
+        )
+          details = {
+            ...details,
+            sla: {
+              policyRevision: updated.policyRevision,
+              previousResponseDueAt: previous.responseDueAt,
+              responseDueAt: updated.responseDueAt,
+              previousResolutionDueAt: previous.resolutionDueAt,
+              resolutionDueAt: updated.resolutionDueAt,
+              responseBreachedAt: updated.responseBreachedAt ?? null,
+              resolutionBreachedAt: updated.resolutionBreachedAt ?? null,
+              paused: updated.resolutionDueAt === null,
+            },
+          };
+      }
       try {
         await checkEngine(workflow, row);
       } catch (error) {
@@ -1195,6 +1489,7 @@ export function casesRouter({
         // an otherwise valid request: the durable executor checks it on recovery.
         if (error instanceof HttpError) throw error;
       }
+      details.requestId = res.locals.auditRequestId;
       // Commit the full command atomically with its pending projection before sending it.
       await client.query(
         "UPDATE cases SET sync_status='pending',revision=$2,updated_at=now() WHERE id=$1",
@@ -1204,6 +1499,7 @@ export function casesRouter({
         [
           "save_work",
           "save_diagnosis",
+          "record_actual_cost",
           "wait_work",
           "resume_work",
           "set_priority",
@@ -1212,7 +1508,7 @@ export function casesRouter({
       ) {
         const saved = (
           await client.query<CaseRow>(
-            "UPDATE cases SET measures=$2,result=$3,facility_work=$4,priority=$5,response_due_at=$6,safety_details=$7,sync_status='ready' WHERE id=$1 RETURNING *",
+            "UPDATE cases SET measures=$2,result=$3,facility_work=$4,priority=$5,response_due_at=$6,safety_details=$7,facility_sla=$8,sync_status='ready' WHERE id=$1 RETURNING *",
             [
               row.id,
               next.measures,
@@ -1221,6 +1517,7 @@ export function casesRouter({
               next.priority,
               next.response_due_at,
               next.safety_details ? JSON.stringify(next.safety_details) : null,
+              next.facility_sla ?? null,
             ],
           )
         ).rows[0]!;
@@ -1228,14 +1525,6 @@ export function casesRouter({
         await client.query("COMMIT");
         return res.json({ item: view(saved, user, teams) });
       }
-      await event(
-        client,
-        { ...row, revision: next.revision },
-        user.id,
-        "action_requested",
-        from,
-        { action: input.action, ...details },
-      );
       commandId = await enqueueCommand(
         client,
         row,
@@ -1246,6 +1535,14 @@ export function casesRouter({
         variables,
         details,
       );
+      await event(
+        client,
+        { ...row, revision: next.revision },
+        user.id,
+        "action_requested",
+        from,
+        { ...details, action: input.action, commandId },
+      );
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
@@ -1255,7 +1552,7 @@ export function casesRouter({
     }
     await executeCommand(pool, workflow, commandId);
     const saved = (
-      await pool.query<CaseRow>("SELECT * FROM cases WHERE id=$1", [row.id])
+      await pool.query<CaseRow>(`${caseViewSelect} WHERE id=$1`, [row.id])
     ).rows[0]!;
     res.status(saved.sync_status === "ready" ? 200 : 202).json({
       item: view(saved, user, await teamsFor(pool, user)),

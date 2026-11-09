@@ -19,6 +19,7 @@ import {
   ensureDocker,
   sourceRevision,
 } from "./ops-lib.mjs";
+import { verifyRetirementArchive } from "./verify-retirement-archive.mjs";
 import { local, readLocalEnv } from "./local-config.mjs";
 import { client, recorder, png, base } from "./test-client.mjs";
 
@@ -36,17 +37,23 @@ assert.ok(
 );
 const coreDirectory = resolve(env.SIROCCO_CORE_DIRECTORY);
 const coreOptions = { project: core, cwd: coreDirectory };
-const history = process.argv.includes("--with-g02-history")
-  ? JSON.parse(
-      await readFile(join(root, "test-results/g02-history-probe.json"), "utf8"),
-    )
-  : undefined;
-if (history)
-  assert.equal(
-    history.source,
-    sourceRevision(),
-    "Run demo:verify:g02-history on this source before recovery",
-  );
+const option = (name) => {
+  const n = process.argv.indexOf(name);
+  return n < 0 ? undefined : process.argv[n + 1];
+};
+const archiveFile = option("--archive"),
+  archiveHash = option("--archive-sha256");
+assert.ok(
+  archiveFile && /^[a-f0-9]{64}$/.test(archiveHash || ""),
+  "Provide --archive FILE --archive-sha256 TRUSTED_HASH for offline G02 retention verification",
+);
+const archiveBytes = await readFile(archiveFile);
+assert.equal(
+  createHash("sha256").update(archiveBytes).digest("hex"),
+  archiveHash,
+);
+const archiveBundle = JSON.parse(archiveBytes);
+verifyRetirementArchive(archiveBundle);
 ensureDocker();
 privateDirectory(join(root, ".local"));
 const stamp = randomUUID().replaceAll("-", "").slice(0, 12);
@@ -77,7 +84,7 @@ await check(
     const payload = {
       title: `Diễn tập Core tạm ngừng ${stamp}`,
       roomId: "A101",
-      assetId: "A101-PROJECTOR",
+      assetId: null,
       description:
         "Dữ liệu giả lập dùng để kiểm phục hồi engine và outbox, không phải phản hồi người dùng thật.",
     };
@@ -137,6 +144,7 @@ await check(
           title: `Hồ sơ hạn chế phục hồi ${stamp}`,
           roomId: "A101",
           assetId: null,
+          ...await c.safetyIntake(),
           description:
             "Tình huống giả lập trung tính kiểm ACL sau phục hồi; không có thông tin cá nhân thật.",
         },
@@ -170,6 +178,7 @@ try {
         restoreCore,
         restoreApp,
         password,
+        { networkConfig: option("--network-config") },
       );
       assert.equal(restored.report.source, snapshotManifest.source);
       assert.equal(restored.report.coreSource, snapshotManifest.coreSource);
@@ -220,20 +229,47 @@ try {
         measures: "Tiếp tục đúng task sau phục hồi cặp Core và SchoolOps.",
         result: "Đã tải và đối chiếu byte bằng chứng trong bản phục hồi.",
       });
-      recovered = await c.act(recovered, "approver", "approve");
+      recovered = await c.acceptRepair(recovered);
       assert.equal(recovered.status, "closed");
-      if (history) {
-        const path = `/g02/episodes/${history.episodeId}/lineage`;
-        const trace = await c.call("environment", path);
-        const record = trace.observations.find(
-          (item) => item.id === history.observationId,
+      const retiredState = JSON.parse(
+        compose(
+          [
+            "exec",
+            "-T",
+            "postgres",
+            "psql",
+            "-U",
+            "postgres",
+            "-d",
+            "schoolops",
+            "-tAc",
+            "SELECT json_build_object('marker',(SELECT count(*) FROM retired_modules WHERE pack_id='g02'),'active',(SELECT count(*) FROM active_packs WHERE pack_id='g02'),'sources',(SELECT count(*) FROM environment_sources WHERE enabled),'roles',(SELECT count(*) FROM memberships WHERE roles&&ARRAY['environment_officer','environment_ingestor']),'cases',(SELECT coalesce(json_agg(id ORDER BY id),'[]') FROM cases WHERE pack_id='g02'))",
+          ],
+          { project: restoreApp, cwd: target },
+        ),
+      );
+      assert.equal(retiredState.marker, 1);
+      for (const key of ["active", "sources", "roles"])
+        assert.equal(retiredState[key], 0);
+      assert.deepEqual(
+        (await c.call("reporter", "/schoolops/config")).enabledPacks,
+        ["g01", "g03"],
+      );
+      assert.equal(
+        (await c.call("reporter", "/g02/sources", undefined, 410)).error.code,
+        "PACK_RETIRED",
+      );
+      if (retiredState.cases.length)
+        assert.deepEqual(
+          retiredState.cases,
+          archiveBundle.payload.records.cases.map((c) => c.id).sort(),
         );
-        assert.ok(record);
-        assert.deepEqual(record.raw, history.expectedRaw);
-        assert.deepEqual(record.normalized, history.expectedNormalized);
-        assert.equal(trace.episode.packChecksum, history.packChecksum);
-        await c.call("reporter", path, undefined, 403);
-      }
+      const preservedArchive = await readFile(archiveFile);
+      assert.equal(
+        createHash("sha256").update(preservedArchive).digest("hex"),
+        archiveHash,
+      );
+      verifyRetirementArchive(JSON.parse(preservedArchive));
       const report = JSON.parse(
         await readFile(join(target, ".local/pair-restore-report.json"), "utf8"),
       );
@@ -241,7 +277,9 @@ try {
         inFlightCaseCompleted: true,
         fileDownloadChecksumMatch: true,
         restrictedAclPreserved: true,
-        ...(history ? { archivedG02LineagePreserved: true } : {}),
+        retirementStatePreserved: true,
+        offlineArchiveVerified: true,
+        offlineArchiveSha256: archiveHash,
         caseId: row.id,
         safetyCaseId: safety.id,
       });

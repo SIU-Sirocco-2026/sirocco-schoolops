@@ -1,0 +1,613 @@
+/* SPDX-License-Identifier: Apache-2.0
+ * A web interpretation of frosted glass. Content surfaces stay opaque.
+ * CSS motion uses Animate UI's swap/reveal curves; icons own their gestures. */
+.workspace-modern {
+  --surface-radius: 14px;
+  --control-radius: 9px;
+  --glass-fill: rgb(255 255 255 / 88%);
+  --glass-border: rgb(255 255 255 / 95%);
+  --glass-shadow: 0 8px 28px #18243309, inset 0 1px 0 #fff;
+  --motion-swap: 150ms;
+  --motion-selection: 300ms;
+  --motion-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-soft: cubic-bezier(0.215, 0.61, 0.355, 1);
+  background:
+    radial-gradient(ellipse at 0 0, #e7effc 0, transparent 45%),
+    radial-gradient(ellipse at 100% 25%, #eef3fc 0, transparent 55%), #f6f8fb;
+  font-size: 15px;
+}
+.workspace-modern .sidebar {
+  margin: 12px 0 12px 12px;
+  height: calc(100dvh - 24px);
+  top: 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  background: var(--glass-fill);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
+}
+.workspace-modern .topbar {
+  position: sticky;
+  top: 12px;
+  z-index: 30;
+  margin: 12px 24px 0;
+  min-height: 60px;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  background: var(--glass-fill);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
+}
+.workspace-modern .panel {
+  border-radius: var(--surface-radius);
+}
+.workspace-modern :is(.button, .nav-item, .mobile-workspace-toggle) {
+  border-radius: var(--control-radius);
+}
+.workspace-modern
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-radius: var(--control-radius);
+}
+.workspace-modern .nav-item {
+  min-height: 44px;
+}
+.workspace-modern .case-detail-panel {
+  max-width: 1280px;
+}
+.workspace-modern .case-detail {
+  padding: 28px;
+}
+.workspace-modern .case-description {
+  font-size: 15px;
+  line-height: 1.65;
+  max-width: 78ch;
+}
+.workspace-modern .case-facts dt {
+  font-size: 12px;
+  color: #526174;
+}
+.workspace-modern .case-facts dd {
+  font-size: 14px;
+}
+.workspace-modern .case-progress li {
+  font-size: 13px;
+  color: #526174;
+}
+.workspace-modern .case-progress small {
+  font-size: 11px;
+}
+.workspace-modern .progress-marker {
+  width: 34px;
+  height: 34px;
+}
+.workspace-modern .case-progress li:not(:last-child)::after {
+  top: 16px;
+  left: 34px;
+}
+.workspace-modern .next-step {
+  border-radius: 14px;
+  padding: 18px;
+  background: linear-gradient(110deg, #edf4ff, #f7faff);
+}
+.workspace-modern .next-step-symbol {
+  border-radius: 12px;
+}
+.workspace-modern .case-workspace-body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  align-items: stretch;
+}
+.workspace-modern .case-task-column {
+  order: -1;
+  min-width: 0;
+}
+.workspace-modern .case-context-column {
+  min-width: 0;
+}
+.workspace-modern .case-context-column .evidence-section {
+  margin-top: 0;
+}
+.workspace-modern .case-context-column .work-result {
+  margin: 0 0 18px;
+  border-radius: 12px;
+}
+.workspace-modern .case-task-column .action-panel {
+  margin: 0;
+  padding: 20px;
+  border-radius: 14px;
+  border-color: #c8d9ef;
+}
+.workspace-modern .case-task-column .action-panel > h3 {
+  margin-top: 0;
+}
+.workspace-modern [id^="case-actions-"],
+.workspace-modern [id^="case-evidence-"],
+.workspace-modern .case-detail > h3 {
+  scroll-margin-top: 100px;
+}
+.workspace-modern .action-panel :is(label, textarea, input, select) {
+  font-size: 14px;
+}
+.workspace-modern .action-panel textarea {
+  min-height: 88px;
+}
+.workspace-modern .return-action summary {
+  font-size: 14px;
+  color: #435269;
+}
+.workspace-modern .primary-action {
+  margin: 0 0 18px;
+  padding: 0 0 18px;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+.workspace-modern .primary-action > summary {
+  font-weight: 600;
+  color: var(--ink);
+}
+.workspace-modern .action-panel .evidence-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 16px;
+  font-size: 13px;
+}
+.workspace-modern .pending-confirmation {
+  background: #edf4ff;
+  color: #18549a;
+  border: 1px solid #c8ddf8;
+  border-radius: 12px;
+  padding: 16px;
+}
+.workspace-modern .timeline-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.workspace-modern .timeline-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.workspace-modern .timeline-controls button[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.workspace-modern .timeline small {
+  font-size: 12px;
+}
+.workspace-modern .technical-details {
+  border-radius: 10px;
+}
+.workspace-modern .mobile-case-dock {
+  display: none;
+}
+
+/* One equal-width selection surface; labels and focus rings do not move. */
+.workspace-modern .workspace-views.motion-segments {
+  display: grid;
+  grid-template-columns: repeat(var(--segment-count), minmax(0, 1fr));
+  position: relative;
+  isolation: isolate;
+  padding: 4px;
+  gap: 0;
+  background: #e9eff7;
+  border: 1px solid #dce5ef;
+  border-radius: 12px;
+  width: fit-content;
+  min-width: 240px;
+}
+.workspace-modern .motion-segments .segment-indicator {
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / var(--segment-count));
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 5px #18243312;
+  transform: translateX(calc(var(--segment-index) * 100%));
+  transition: transform var(--motion-selection) var(--motion-soft);
+  pointer-events: none;
+  z-index: -1;
+}
+.workspace-modern .workspace-views.motion-segments button {
+  justify-content: center;
+  padding: 9px 14px;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  min-height: 40px;
+  white-space: nowrap;
+  font-size: 14px;
+  background: transparent;
+  animation: none;
+  color: #526174;
+}
+.workspace-modern .workspace-views.motion-segments button[aria-pressed="true"] {
+  background: transparent;
+  color: #18549a;
+  box-shadow: none;
+}
+.workspace-modern .workspace-views.motion-segments button::after {
+  display: none;
+}
+
+/* Preserve the button and its width while real request states swap inside. */
+.workspace-modern .feedback-button {
+  max-width: 100%;
+  white-space: normal;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.workspace-modern .feedback-label {
+  display: inline-grid;
+  align-items: center;
+  min-width: 0;
+}
+.workspace-modern .feedback-label > span {
+  grid-area: 1 / 1;
+}
+.workspace-modern .feedback-size {
+  visibility: hidden;
+  pointer-events: none;
+}
+.workspace-modern .feedback-icon {
+  display: inline-flex;
+  flex: 0 0 18px;
+  transform-origin: center;
+}
+.workspace-modern .feedback-button[data-feedback="pending"] .feedback-icon {
+  animation: schoolops-spin 800ms linear infinite;
+}
+.workspace-modern .feedback-button[data-feedback="success"] .feedback-icon {
+  animation: feedback-check-in var(--motion-state) var(--motion-out);
+}
+.workspace-modern .feedback-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.workspace-modern .mobile-workspace-toggle svg {
+  transition: transform var(--motion-swap) var(--motion-out);
+}
+.workspace-modern .mobile-workspace-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.workspace-modern .image-viewer {
+  border-radius: 18px;
+  border-color: #ffffffde;
+  box-shadow: 0 20px 80px #18243340;
+}
+.workspace-modern .image-viewer::backdrop {
+  background: #18243366;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.workspace-modern .facility-settings > summary {
+  font-size: 16px;
+  font-weight: 600;
+}
+.workspace-modern .settings-navigation {
+  margin: 20px 0;
+}
+.workspace-modern .settings-navigation .motion-segments {
+  width: 100%;
+}
+.workspace-modern .settings-section {
+  padding: 20px;
+  background: #f8fafd;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.workspace-modern .settings-section > h3 {
+  margin: 0 0 12px;
+}
+.workspace-modern .settings-section > form {
+  margin: 18px 0 0;
+}
+.workspace-modern .settings-section .action-buttons {
+  margin-top: 16px;
+}
+.workspace-modern .settings-section fieldset {
+  min-width: 0;
+}
+.workspace-modern .settings-section :is(input, select, textarea) {
+  max-width: 100%;
+}
+.workspace-modern .settings-section > p {
+  color: #435269;
+}
+.workspace-modern .pack-error-summary {
+  margin-top: 10px;
+}
+.workspace-modern .pack-error-summary + details {
+  margin: 10px 0;
+}
+@keyframes feedback-check-in {
+  from {
+    opacity: 0.4;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .workspace-modern .button:not(:disabled):hover {
+    transform: none;
+  }
+}
+@media (min-width: 1200px) {
+  .workspace-modern
+    .case-workspace-body:has(.action-panel, .pending-confirmation) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(350px, 1fr);
+    align-items: start;
+  }
+  .workspace-modern .case-task-column {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .workspace-modern .case-context-column {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+@media (max-width: 700px) {
+  .workspace-modern .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    margin: 0;
+    height: auto;
+    border-radius: 0 0 16px 16px;
+    padding: 12px 16px;
+  }
+  .workspace-modern .sidebar nav {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    margin: 0;
+    padding: 10px;
+    border: 1px solid #dce5ef;
+    border-radius: 14px;
+    background: #fffffff5;
+    box-shadow: 0 12px 35px #18243320;
+    transform-origin: top right;
+  }
+  .workspace-modern .topbar {
+    position: static;
+    margin: 8px 12px 0;
+    border-radius: 12px;
+    min-height: 46px;
+    padding: 10px 12px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .workspace-modern .topbar-user small {
+    font-size: 11px;
+  }
+  .workspace-modern .case-detail {
+    padding: 20px 16px;
+  }
+  .workspace-modern .next-step {
+    gap: 12px;
+    padding: 16px;
+  }
+  .workspace-modern .case-task-column .action-panel {
+    padding: 16px;
+  }
+  .workspace-modern .case-progress li {
+    font-size: 12px;
+  }
+  .workspace-modern .case-progress small {
+    font-size: 11px;
+  }
+  .workspace-modern .case-facts dd {
+    font-size: 13px;
+  }
+  .workspace-modern .case-detail-panel {
+    padding-bottom: 0;
+  }
+  .workspace-modern.has-open-case .page {
+    padding-bottom: 110px;
+  }
+  .workspace-modern .mobile-case-dock {
+    display: flex;
+    position: fixed;
+    z-index: 40;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid #d6e3f3;
+    border-radius: 16px;
+    background: #fffffff2;
+    box-shadow: 0 8px 35px #18243325;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .workspace-modern .mobile-case-dock > span {
+    min-width: 0;
+  }
+  .workspace-modern .mobile-case-dock strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .workspace-modern .mobile-case-dock small {
+    display: block;
+    color: #526174;
+    font-size: 12px;
+  }
+  .workspace-modern .mobile-case-dock .button {
+    flex-shrink: 0;
+    min-height: 44px;
+  }
+  .workspace-modern:has(
+      input:focus,
+      textarea:focus,
+      select:focus,
+      .case-detail button:focus,
+      .case-detail a:focus,
+      .case-detail summary:focus
+    )
+    .mobile-case-dock {
+    display: none;
+  }
+  .workspace-modern .settings-section {
+    padding: 16px;
+  }
+  .workspace-modern .workspace-views.motion-segments {
+    min-width: 0;
+  }
+  .workspace-modern .workspace-views.motion-segments button {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .workspace-modern .settings-navigation .motion-segments button {
+    padding: 10px 6px;
+  }
+  .workspace-modern .settings-navigation .motion-segments button svg {
+    display: none;
+  }
+  .workspace-modern .action-panel :is(textarea, input, select) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .workspace-modern .case-detail :is(.button, .text-button),
+  .workspace-modern .mobile-workspace-toggle {
+    min-height: 44px;
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .workspace-modern {
+    --glass-fill: #fff;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .workspace-modern {
+    --glass-fill: #fff;
+  }
+  .workspace-modern
+    :is(.sidebar, .topbar, .mobile-case-dock, .image-viewer::backdrop) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-modern *,
+  .workspace-modern *::before,
+  .workspace-modern *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .workspace-modern .feedback-button:active:not(:disabled) {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .workspace-modern
+    :is(
+      .sidebar,
+      .topbar,
+      .mobile-case-dock,
+      .motion-segments,
+      .segment-indicator
+    ) {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .workspace-modern
+    .workspace-views.motion-segments
+    button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+@media print {
+  .workspace-modern .mobile-case-dock {
+    display: none;
+  }
+}
+
+.workspace-modern .priority-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0 6px 12px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: #526174;
+  background: #eef2f7;
+}
+.workspace-modern .priority-high {
+  color: #805211;
+  background: #fff2d8;
+}
+.workspace-modern .priority-urgent {
+  color: #9d252c;
+  background: #fff0f1;
+}
+.workspace-modern .next-step:not([data-sync="ready"]) .next-step-symbol svg {
+  animation: schoolops-spin 800ms linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-modern .next-step:not([data-sync="ready"]) .next-step-symbol svg {
+    animation: none;
+  }
+}
+
+.workspace-modern .case-context-column .case-facts {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 16px;
+  background: #f8fafd;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.workspace-modern .case-context-column .case-facts p {
+  margin: 0;
+}
+.workspace-modern .decision-summary {
+  margin: 0 0 20px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #edf4ff;
+  color: #18549a;
+}
+.workspace-modern .decision-summary > span {
+  display: block;
+  font-size: 13px;
+}
+.workspace-modern .decision-summary strong {
+  display: block;
+  font-size: 24px;
+  letter-spacing: -0.4px;
+  margin: 4px 0 8px;
+}
+.workspace-modern .decision-summary p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #435269;
+  font-size: 14px;
+}

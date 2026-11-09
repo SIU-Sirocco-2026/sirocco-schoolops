@@ -275,6 +275,7 @@ pnpm --ignore-workspace install --frozen-lockfile
 pnpm demo:init
 pnpm demo:core:link:init
 pnpm demo:up
+pnpm demo:core:link:register
 Set-Location $appDirectory
 $env:COMPOSE_PROJECT_NAME = 'sirocco-release-app'
 Remove-Item Env:SIROCCO_WEB_PORT, Env:SIROCCO_AUTH_PORT, Env:SIROCCO_APP_WEB_PORT -ErrorAction SilentlyContinue
@@ -299,6 +300,7 @@ pnpm --ignore-workspace install --frozen-lockfile
 pnpm demo:init
 pnpm demo:core:link:init
 pnpm demo:up
+pnpm demo:core:link:register
 cd "$schoolops_dir"
 export COMPOSE_PROJECT_NAME=sirocco-release-app
 unset SIROCCO_WEB_PORT SIROCCO_AUTH_PORT SIROCCO_APP_WEB_PORT

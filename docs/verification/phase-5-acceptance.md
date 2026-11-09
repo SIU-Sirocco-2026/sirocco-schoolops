@@ -1,3 +1,5 @@
+> Lịch sử G02 trước retirement: giữ để truy vết phiên bản cũ. Các endpoint/lệnh bên dưới không còn hoạt động trong bản hiện hành. Xem [runbook gỡ G02](../G02-RETIREMENT.md).
+
 # Nghiệm thu G02 — Giai đoạn 5
 
 Đối chiếu [phạm vi roadmap](../requirements/phase-5.md), [hướng dẫn và giới hạn](../PHASE-5.md). Issue #13; phụ thuộc giai đoạn 4. Không bao gồm G03 hoặc phát hành production.

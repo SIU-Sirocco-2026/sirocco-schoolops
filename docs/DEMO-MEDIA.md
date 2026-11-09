@@ -2,7 +2,7 @@
 
 Các ảnh và video dưới đây được ghi từ ứng dụng v0.1.0-rc.1 đang chạy, source `84f2ecfe31ff12b0d4cb3cd09899e37f14975e55`, với dữ liệu giả lập. Luồng do Playwright thao tác tự động; chưa phải buổi thử với giáo viên hoặc xác nhận của người dùng mục tiêu. Tệp minh họa được bổ sung sau tag, không nằm trong archive RC ban đầu.
 
-[Xem video G01](media/schoolops-g01-rc1.mp4). Video không có lời đọc; chú thích ở chân hình nêu vai trò và bước. Đoạn quay UI được nối với ảnh kết thúc trong 18 giây để đọc trạng thái RC; ảnh mobile được cung cấp riêng. [Kịch bản xuyên suốt](DEMO-SCRIPT.md) còn bao gồm nhánh trả lại, v1/v2, G02, G03 và khôi phục; clip G01 không thay việc chạy các phần đó.
+[Xem video G01](media/schoolops-g01-rc1.mp4). Video không có lời đọc; chú thích ở chân hình nêu vai trò và bước. Đoạn quay UI được nối với ảnh kết thúc trong 18 giây để đọc trạng thái RC; ảnh mobile được cung cấp riêng. [Kịch bản của bản cũ](DEMO-SCRIPT-RC2.md) còn bao gồm nhánh trả lại, v1/v2, G02, G03 và khôi phục; clip G01 không thay việc chạy các phần đó.
 
 ## Người báo
 

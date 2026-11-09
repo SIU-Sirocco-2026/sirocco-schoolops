@@ -8,6 +8,7 @@ import express, { type ErrorRequestHandler } from "express";
 import type pg from "pg";
 import { evidenceRouter } from "../src/evidence.js";
 import { HttpError } from "../src/errors.js";
+import { CoreConnectorError } from "../src/remote-core.js";
 import { checksum, type EvidenceStore } from "../src/storage.js";
 import type { Principal } from "../src/auth.js";
 
@@ -17,8 +18,9 @@ const uploadKey = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const bytes = Buffer.from("Bằng chứng giả lập cho hợp đồng upload.");
 
 // Router contract fixture: authentication/scanner behavior is covered separately.
-async function fixture(existing?: Record<string, unknown>) {
+async function fixture(existing?: Record<string, unknown>, beforePut?: () => void) {
   let writes = 0, objects = 0;
+  const transactions: string[] = [];
   let principal: Principal = { id: userId, username: "tech", name: "Tech", roles: ["technician"] };
   const row = { id: caseId, pack_id: "g01", status: "in_progress", sync_status: "ready", technician_id: userId, task_id: "task-new", task_key: "repair", revision: 5, package_version: "1.0.0" };
   const query = async (sql: string, values: unknown[] = []) => {
@@ -27,11 +29,15 @@ async function fixture(existing?: Record<string, unknown>) {
     if (sql.includes("FROM memberships")) return { rows: [{ enabled: true, roles: principal.roles }] };
     if (sql.includes("FROM evidence")) return { rows: existing ? [existing] : [] };
     if (/^(INSERT|UPDATE|DELETE)/.test(sql)) writes++;
-    if (sql.startsWith("INSERT INTO evidence")) return { rows: [{ id: values[0], case_id: caseId, task_id: row.task_id, filename: "check.txt", checksum: checksum(bytes) }] };
+    if (sql.startsWith("INSERT INTO evidence")) {
+      existing = { id: values[0], case_id: caseId, task_id: row.task_id, filename: "check.txt", checksum: checksum(bytes) };
+      return { rows: [existing] };
+    }
+    if (["BEGIN", "ROLLBACK", "COMMIT"].includes(sql)) transactions.push(sql);
     return { rows: [{ id: "event" }] };
   };
   const pool = { query, connect: async () => ({ query, release() {} }) } as unknown as pg.Pool;
-  const store: EvidenceStore = { put: async () => { objects++; }, get: async () => bytes, promote: async () => {}, ready: async () => {} };
+  const store: EvidenceStore = { put: async () => { beforePut?.(); objects++; }, get: async () => bytes, promote: async () => {}, ready: async () => {} };
   const app = express();
   app.use((_req, res, next) => { res.locals.principal = principal; next(); });
   app.use(evidenceRouter(pool, store));
@@ -48,7 +54,7 @@ async function fixture(existing?: Record<string, unknown>) {
       body: bytes,
     });
   }
-  return { upload, writes: () => writes, objects: () => objects, outsider: () => { principal = { ...principal, id: "66666666-6666-4666-8666-666666666666" }; }, close: async () => { server.close(); await once(server, "close"); } };
+  return { upload, writes: () => writes, objects: () => objects, transactions, outsider: () => { principal = { ...principal, id: "66666666-6666-4666-8666-666666666666" }; }, close: async () => { server.close(); await once(server, "close"); } };
 }
 
 test("upload requires an explicit current task and rejects a stale task before object or event writes", async () => {
@@ -62,6 +68,36 @@ test("upload requires an explicit current task and rejects a stale task before o
       assert.equal(f.writes(), 0);
     }
     assert.equal((await f.upload("task-new")).status, 201);
+    assert.equal(f.objects(), 1);
+  } finally { await f.close(); }
+});
+
+test("a Core quota rejection rolls back before the same upload key can succeed and replay", async () => {
+  let limited = true;
+  const f = await fixture(undefined, () => {
+    if (limited) throw new CoreConnectorError("CONNECTOR_HTTP_429", "private gateway details", 429, true);
+  });
+  try {
+    const rejected = await f.upload("task-new");
+    assert.equal(rejected.status, 429);
+    assert.equal(rejected.headers.get("Retry-After"), "60");
+    const { error } = await rejected.json();
+    assert.equal(error.code, "CORE_RATE_LIMITED");
+    assert.doesNotMatch(error.message, /private gateway details/);
+    assert.deepEqual(f.transactions, ["BEGIN", "ROLLBACK"]);
+    assert.equal(f.writes(), 0);
+    assert.equal(f.objects(), 0);
+
+    limited = false;
+    const created = await f.upload("task-new");
+    assert.equal(created.status, 201);
+    const item = (await created.json()).item;
+    const writes = f.writes();
+    assert.ok(writes > 1);
+    const replay = await f.upload("task-new");
+    assert.equal(replay.status, 200);
+    assert.deepEqual((await replay.json()).item, item);
+    assert.equal(f.writes(), writes);
     assert.equal(f.objects(), 1);
   } finally { await f.close(); }
 });

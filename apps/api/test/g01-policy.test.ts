@@ -6,6 +6,7 @@ import type { Principal, Role } from "../src/auth.js";
 import {
   caseActions,
   canReadCase,
+  canUploadCaseEvidence,
   type CaseAccess,
 } from "../src/g01-policy.js";
 const user = (id: string, role: Role): Principal => ({
@@ -112,5 +113,27 @@ test("the repairer cannot approve even when explicitly given both roles; closed 
       [],
     ),
     [],
+  );
+});
+
+test("archiving preserves scoped history but blocks actions and new evidence", () => {
+  const archived = { ...base, archived_at: "2026-11-05T00:00:00Z" };
+  assert.equal(canReadCase(user("reporter", "reporter"), archived, []), true);
+  assert.equal(canReadCase(user("outsider", "reporter"), archived, []), false);
+  assert.deepEqual(
+    caseActions(user("coordinator", "coordinator"), archived, []),
+    [],
+  );
+  assert.equal(
+    canUploadCaseEvidence(user("reporter", "reporter"), archived, []),
+    false,
+  );
+  assert.equal(
+    canUploadCaseEvidence(
+      user("tech", "technician"),
+      { ...archived, status: "in_progress" },
+      [],
+    ),
+    false,
   );
 });

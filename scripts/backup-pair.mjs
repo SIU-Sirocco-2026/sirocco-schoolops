@@ -13,7 +13,7 @@ import {
 import { dirname, join, resolve, basename } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import YAML from "yaml";
-import { createServer } from "node:net";
+import { createServer, isIPv4 } from "node:net";
 import {
   root,
   run,
@@ -208,8 +208,20 @@ export async function startPair(
   if (services.core.length)
     compose(["start", ...services.core], { cwd: coreDirectory, project: core });
   await waitReady(urls.core);
-  if (services.app.length)
-    compose(["start", ...services.app], { project: app });
+  if (services.app.length) {
+    const connector = parseLocalEnv(
+      await readFile(join(root, ".local/core-connector.env"), "utf8"),
+    );
+    deployment(
+      "app",
+      ["start", ...services.app],
+      {
+        project: app,
+        env: { ...connector, ...process.env },
+      },
+      true,
+    );
+  }
   await waitReady(urls.app);
 }
 
@@ -274,9 +286,25 @@ export async function backupPair(
   assertRuntime(appProject, ["api", "worker", "web"], source, "app");
   const coreRuntime = runtimeEnv(container(coreProject, "api", coreDirectory));
   const appRuntime = runtimeEnv(container(appProject, "api"));
-  const connector = parseLocalEnv(
+  const link = parseLocalEnv(
     await readFile(join(root, ".local/core-connector.env"), "utf8"),
   );
+  const contractVersion = appRuntime.CORE_CONTRACT_VERSION || "1.0";
+  const connectorMode = coreRuntime.CORE_CONNECTOR_MODE || "legacy";
+  assert.ok(
+    (contractVersion === "1.0" && connectorMode === "legacy") ||
+      (contractVersion === "2.0" && connectorMode === "scoped"),
+    "Connector contract and Core mode must describe the same running pair",
+  );
+  if (link.CORE_CONTRACT_VERSION)
+    assert.equal(link.CORE_CONTRACT_VERSION, contractVersion);
+  if (link.CORE_CONNECTOR_MODE)
+    assert.equal(link.CORE_CONNECTOR_MODE, connectorMode);
+  const connector = {
+    ...link,
+    CORE_CONTRACT_VERSION: contractVersion,
+    CORE_CONNECTOR_MODE: connectorMode,
+  };
   assert.match(connector.CORE_CONNECTOR_TOKEN || "", /^[a-f0-9]{64}$/);
   assert.ok(
     connector.CORE_CONNECTOR_TOKEN === coreRuntime.CORE_CONNECTOR_TOKEN &&
@@ -303,6 +331,8 @@ export async function backupPair(
   };
   const appEnv = {
     ...baseEnv,
+    SIROCCO_G01_APPROVAL_LIMITS_JSON:
+      appRuntime.SIROCCO_G01_APPROVAL_LIMITS_JSON || "",
     COMPOSE_PROJECT_NAME: appProject,
     SIROCCO_WEB_PORT: hostPort(appProject, "gateway", "9080/tcp"),
     SIROCCO_AUTH_PORT: authPort,
@@ -337,6 +367,11 @@ export async function backupPair(
     });
     const manifest = {
       format: splitFormat,
+      connector: {
+        contractVersion,
+        mode: connectorMode,
+        clientId: connector.CORE_CONNECTOR_CLIENT_ID || null,
+      },
       source,
       coreSource,
       coreVersion,
@@ -398,10 +433,9 @@ export async function backupPair(
       mode: 0o600,
     });
     await writeFile(join(data, "app.env"), serialize(appEnv), { mode: 0o600 });
-    await copyFile(
-      join(root, ".local/core-connector.env"),
-      join(data, "connector.env"),
-    );
+    await writeFile(join(data, "connector.env"), serialize(connector), {
+      mode: 0o600,
+    });
     for (const name of ["realm.json", "s3.json"]) {
       await copyFile(
         join(coreDirectory, "infra/generated", name),
@@ -494,8 +528,23 @@ export async function restorePair(
   coreProject,
   appProject,
   password = process.env.SIROCCO_BACKUP_PASSPHRASE,
+  { networkConfig } = {},
 ) {
   projects(coreProject, appProject);
+  const subnets = networkConfig
+    ? JSON.parse(await readFile(networkConfig, "utf8"))
+    : null;
+  if (subnets) {
+    assert.deepEqual(Object.keys(subnets).sort(), ["app", "core", "link"]);
+    for (const subnet of Object.values(subnets)) {
+      const address = typeof subnet === "string" ? subnet.split("/")[0] : "";
+      assert.ok(
+        isIPv4(address) && address.endsWith(".0") && subnet === address + "/24",
+        "Each restore network must be a distinct IPv4 /24 subnet",
+      );
+    }
+    assert.equal(new Set(Object.values(subnets)).size, 3);
+  }
   ensureDocker();
   freshProject(coreProject);
   freshProject(appProject);
@@ -602,6 +651,24 @@ export async function restorePair(
       serialize(connector),
       { mode: 0o600 },
     );
+    if (subnets) {
+      const network = (subnet) => ({ ipam: { config: [{ subnet }] } });
+      const writeOverride = (directory, networks) =>
+        writeFile(
+          join(directory, ".local/compose.override.json"),
+          JSON.stringify({ networks }, null, 2),
+          { mode: 0o600, flag: "wx" },
+        );
+      if (split) {
+        await writeOverride(coreDirectory, {
+          core: network(subnets.core),
+          "core-link": network(subnets.link),
+        });
+        await writeOverride(target, { core: network(subnets.app) });
+      } else {
+        throw new Error("Separate restore subnets require a two-repo backup");
+      }
+    }
     if (split) {
       await writeFile(join(coreDirectory, ".env"), serialize(coreEnv), {
         mode: 0o600,
@@ -785,9 +852,11 @@ if (
       resolve(option("--target")),
       core,
       app,
+      undefined,
+      { networkConfig: option("--network-config") },
     );
   else
     throw new Error(
-      "Use create --core-directory CORE_CHECKOUT --core-project CORE --app-project APP [--output PATH], or restore --input BACKUP --target NEW_DIRECTORY --core-project NEW_CORE --app-project NEW_APP",
+      "Use create --core-directory CORE_CHECKOUT --core-project CORE --app-project APP [--output PATH], or restore --input BACKUP --target NEW_DIRECTORY --core-project NEW_CORE --app-project NEW_APP [--network-config FILE]",
     );
 }

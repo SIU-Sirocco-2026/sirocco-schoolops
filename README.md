@@ -1,10 +1,10 @@
 # Sirocco SchoolOps
 
-Ứng dụng vận hành trường học gồm ba gói nghiệp vụ, sử dụng dịch vụ của [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core). Dự án của đội SIU Sirocco, Olympic Phần mềm nguồn mở 2026.
+Ứng dụng vận hành trường học gồm G01 cơ sở vật chất, G03 an toàn hạn chế và danh mục cơ sở/tài sản SIU, sử dụng dịch vụ của [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core). Dự án của đội SIU Sirocco, Olympic Phần mềm nguồn mở 2026.
 
 ## Tải đúng bản để thử
 
-Nhánh local `work/university-workflows` đang nâng cấp nghiệp vụ từ ứng viên SchoolOps `0.2.0-rc.1`. Core SDK hiện dùng `0.1.0-rc.4`; artifact ứng viên được bàn giao local, chưa có release online cho cặp này. Core chạy độc lập và cung cấp Identity, workflow, kho đối tượng, scanner cùng API nền tảng. SchoolOps giữ giao diện, luật nghiệp vụ và database hồ sơ. Đọc [kiến trúc](docs/ARCHITECTURE.md) và [ranh giới ba gói](docs/BUSINESS-MODULES.md).
+Nhánh local `work/university-workflows` đang hoàn thiện ứng viên SchoolOps `0.2.0-rc.6`. Core SDK được ghim trong `infra/core-dependency.json`; artifact ứng viên được bàn giao local, chưa có release online cho cặp này. Core chạy độc lập và cung cấp Identity, workflow, kho đối tượng, scanner cùng API nền tảng. SchoolOps giữ giao diện, luật nghiệp vụ và database hồ sơ. Đọc [kiến trúc](docs/ARCHITECTURE.md) và [ranh giới nghiệp vụ](docs/BUSINESS-MODULES.md).
 
 Đây là nhánh ứng viên, chưa phải release dự thi. Lấy đúng SHA khi được giao review và kiểm tra CI của chính commit đó. `main`, `develop` và tag `v0.1.0-rc.2` có thể còn dùng cách dựng tích hợp trước khi tách repo. Review độc lập và nghiệm thu người dùng thật còn chờ.
 
@@ -24,23 +24,23 @@ Ghi lại `git rev-parse HEAD` trước khi thử. Nếu reviewer được giao 
 
 Đăng nhập thử bằng `reporter`, `coordinator`, `technician`, `approver` theo [hướng dẫn vai trò](docs/USER-GUIDE.md). Mỗi bản cài riêng có database riêng; để cùng bàn giao một hồ sơ giữa các thành viên, dùng [một môi trường chung](docs/SHARED-EVALUATION.md).
 
-[Bản thử v0.1.0-rc.2](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.1.0-rc.2) được giữ nguyên để tái lập lịch sử. Ứng viên mới dùng SchoolOps `0.2.0-rc.2` và thư viện Core `0.1.0-rc.4`; hai phía có phiên bản/source riêng. Đối chiếu `sourceRevision` cùng manifest. [Quy trình đóng gói hai repo](docs/RELEASE-PAIR.md) tạo source, SBOM/notices và kiểm cài từ archive trước bàn giao.
+[Bản thử v0.1.0-rc.2](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.1.0-rc.2) được giữ nguyên để tái lập lịch sử. Ứng viên mới có phiên bản/source riêng cho SchoolOps và Core, được ghi trong manifest của cặp. Đối chiếu `sourceRevision` cùng manifest. [Quy trình đóng gói hai repo](docs/RELEASE-PAIR.md) tạo source, SBOM/notices và kiểm cài từ archive trước bàn giao.
 
-Các thao tác mới và cách tạo dữ liệu giả lập nằm trong [hướng dẫn nghiệp vụ đại học](docs/UNIVERSITY-WORKFLOWS.md).
+Các thao tác mới và cách tạo dữ liệu giả lập nằm trong [hướng dẫn nghiệp vụ đại học](docs/UNIVERSITY-WORKFLOWS.md). G01 phiên bản 4 bổ sung dự toán theo phiên bản, chi phí thực tế, SLA đề xuất và ảnh hưởng sử dụng. Xem [nghiệp vụ G01 v4](docs/G01-V4.md), [gói hồ sơ](docs/CASE-EVIDENCE.md) và [đối chiếu khảo sát SIU](docs/SIU-SURVEY-MAPPING.md).
 
 ## Bài toán và người sử dụng
 
 SchoolOps hướng tới việc phối hợp giữa người báo, người điều phối, người xử lý và người nghiệm thu trong một trường. Tình huống mẫu là máy chiếu A101 hỏng: cần biết ai đang giữ việc, hạn nào phải xong, bằng chứng nào đã được quét sạch và ai đã nghiệm thu. Hiện chưa có trường triển khai thử hoặc số liệu khảo sát đủ để khẳng định hiệu quả hay quy mô phục vụ thực tế.
 
-G01 xử lý sự cố cơ sở vật chất; G02 chuyển đợt cảnh báo PM2.5 replay thành công việc có nguồn gốc số đo; G03 giới hạn người đọc từng hồ sơ và tệp. Ba gói dùng chung nền tảng hồ sơ, task và bằng chứng. Đội đóng góp lớp tích hợp, gói nghiệp vụ, API/UI và cơ chế đối soát; Keycloak, Flowable, APISIX, PostgreSQL, SeaweedFS và ClamAV giữ vai trò của các thành phần nguồn mở được tích hợp.
+G01 xử lý sự cố cơ sở vật chất; G03 giới hạn người đọc từng hồ sơ và tệp. Hai gói dùng chung nền tảng hồ sơ, task và bằng chứng. G02 đã được loại khỏi chức năng vận hành; xem [nâng cấp và bảo toàn dữ liệu cũ](docs/G02-RETIREMENT.md). Tích hợp EcoTrack OLP 2025 nằm ngoài đợt này. Đội đóng góp lớp tích hợp, gói nghiệp vụ, API/UI và cơ chế đối soát; Keycloak, Flowable, APISIX, PostgreSQL, SeaweedFS và ClamAV giữ vai trò của các thành phần nguồn mở được tích hợp.
 
 Xem [giới thiệu và đối chiếu giải pháp](docs/PROJECT-OVERVIEW.md), [kiến trúc](docs/ARCHITECTURE.md), [ảnh và kịch bản demo](docs/DEMO-MEDIA.md). Để thử việc bàn giao cùng hồ sơ giữa nhiều người, dùng [một môi trường chung](docs/SHARED-EVALUATION.md); không chia mỗi bước của một hồ sơ sang các bản cài có database riêng.
 
 ## Trạng thái
 
-Ứng viên có các luồng G01/G02/G03, gói phiên bản, bằng chứng gắn task, đối soát, archive dữ liệu thô G02 và backup/restore cả hai repo. [CI liên repo](.github/workflows/connected.yml) cài từ source Core đã pin, chạy kiểm kết nối, dữ liệu lịch sử, đổi phiên bản gói, browser, bật/tắt nghiệp vụ và diễn tập phục hồi. Kết quả phải đọc theo đúng SHA của từng lượt chạy. Phản hồi người dùng thật theo vai trò còn chờ; xem [ma trận giai đoạn 7](docs/verification/phase-7-acceptance.md).
+Ứng viên đang hoàn thiện các luồng G01/G03, gói phiên bản, bằng chứng gắn task, đối soát và backup/restore cả hai repo. Gate retirement kiểm cài mới, nâng cấp dữ liệu cũ và phục hồi sau khi gỡ G02. [CI liên repo](.github/workflows/connected.yml) và bộ đóng gói phải được kiểm trên đúng cặp source trước bàn giao. Kết quả phải đọc theo đúng SHA của từng lượt chạy. Phản hồi người dùng thật theo vai trò còn chờ; xem [ma trận giai đoạn 7](docs/verification/phase-7-acceptance.md).
 
-Bắt đầu: [cài từ source](docs/INSTALL.md), [người dùng](docs/USER-GUIDE.md), [demo xuyên suốt](docs/DEMO-SCRIPT.md), [backup/restore](docs/BACKUP-RESTORE.md), [giới hạn/bảo mật](SECURITY.md). Kỹ thuật: [giai đoạn 7](docs/PHASE-7.md), [gói v1/v2 và cách tạo gói](docs/PHASE-4.md), [G02](docs/PHASE-5.md), [G03](docs/PHASE-6.md), [bằng chứng/worker](docs/PHASE-3.md), [G01](docs/PHASE-2.md), [nền tảng](docs/PHASE-1.md), [OpenAPI](docs/openapi.yaml).
+Bắt đầu: [cài từ source](docs/INSTALL.md), [người dùng](docs/USER-GUIDE.md), [demo xuyên suốt](docs/DEMO-SCRIPT.md), [backup/restore](docs/BACKUP-RESTORE.md), [giới hạn/bảo mật](SECURITY.md). Kỹ thuật: [giai đoạn 7](docs/PHASE-7.md), [gói v1/v2 và cách tạo gói](docs/PHASE-4.md), [gỡ G02](docs/G02-RETIREMENT.md), [G03](docs/PHASE-6.md), [bằng chứng/worker](docs/PHASE-3.md), [G01](docs/PHASE-2.md), [nền tảng](docs/PHASE-1.md), [OpenAPI](docs/openapi.yaml).
 
 Kiểm chứng và đóng gói từ Git checkout trên demo kỹ thuật riêng (có các bước chủ động gây lỗi/dừng dịch vụ):
 
@@ -49,12 +49,13 @@ pnpm typecheck
 pnpm test
 pnpm build
 pnpm demo:verify:connection
-pnpm demo:verify:g02-history --isolated-demo
+pnpm demo:verify:retirement --isolated-demo --archive ARCHIVE.json --archive-sha256 TRUSTED_HASH
+# Trên deployment nâng cấp riêng: thêm --legacy vào lệnh trên
 pnpm demo:verify:phase4
 pnpm exec playwright install chromium
 pnpm test:e2e
 pnpm demo:verify:modules --isolated-demo
-pnpm demo:verify:recovery --with-g02-history
+pnpm demo:verify:recovery --archive ARCHIVE.json --archive-sha256 TRUSTED_HASH
 pnpm source:verify
 pnpm security:audit
 pnpm legal:audit
@@ -64,11 +65,10 @@ pnpm legal:audit
 
 - **Sirocco Core:** tích hợp danh tính/SSO, API gateway, dữ liệu, tệp và workflow qua API.
 - **G01 — Cơ sở vật chất:** báo sự cố → xác minh → giao việc → xử lý → nghiệm thu → đóng hồ sơ.
-- **G02 — Môi trường:** phát lại dữ liệu PM2.5 có nhãn, kiểm tra chất lượng, cảnh báo và truy nguồn hồ sơ xử lý.
 - **G03 — An toàn:** một tình huống giả lập với quyền truy cập hạn chế ở hồ sơ và tệp.
 - **Gói nghiệp vụ:** kiểm tra cấu hình trước kích hoạt và giữ tham chiếu phiên bản cho từng hồ sơ.
 
-G01 là luồng triển khai đầu tiên. G02 và G03 dùng lại API hồ sơ/nhiệm vụ/bằng chứng và giao diện chung với quyền, gói và adapter riêng. Tình huống xuyên suốt: giáo viên báo máy chiếu phòng A101 không hoạt động; điều phối xác minh/giao việc; kỹ thuật viên xử lý; người nghiệm thu phê duyệt và đóng hồ sơ.
+G01 là luồng triển khai đầu tiên. G03 dùng lại API hồ sơ/nhiệm vụ/bằng chứng và giao diện chung với quyền, gói và adapter riêng. Tình huống xuyên suốt: giáo viên báo máy chiếu phòng A101 không hoạt động; điều phối xác minh/giao việc; kỹ thuật viên xử lý; người nghiệm thu phê duyệt và đóng hồ sơ.
 
 Các lệnh trên yêu cầu hai deployment đã khởi động và biến kết nối theo [CONNECTED-CORE](docs/CONNECTED-CORE.md). Các bộ phase3/phase7 và `release:prepare` cũ kiểm chế độ tích hợp; không dùng riêng kết quả đó để kết luận bản hai repo đã đạt. Bản phát hành hai repo cần source và bằng chứng của cả hai phía.
 
@@ -80,8 +80,8 @@ apps/
   api/       API hồ sơ, nhiệm vụ, bằng chứng và quyền
   # Worker giai đoạn 3 hiện dùng apps/api/src/worker.ts và cùng Docker image API
 infra/       Cấu hình hạ tầng và môi trường chạy
-packs/       Gói nghiệp vụ G01/G02/G03
-vendor/      Tarball Core đã kiểm hash, không commit
+packs/       Gói nghiệp vụ G01/G03
+vendor/      Tarball Core đã ghim bằng manifest và integrity
   # Source Core được chuẩn bị ở .local/core-checkout, không nằm trong source SchoolOps
 docs/        Kiến trúc, API và hướng dẫn
 ```
@@ -92,7 +92,7 @@ docs/        Kiến trúc, API và hướng dẫn
 
 | Mốc                    | Đầu ra                                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------------------------- |
-| Ứng viên hai repo      | Core độc lập, SchoolOps kết nối, G01/G02/G03, v1/v2, archive G02 và backup/restore cặp deployment |
+| Ứng viên hai repo      | Core độc lập, SchoolOps kết nối, G01/G03, gói phiên bản, retirement G02 và backup/restore cặp deployment |
 | Chờ người thực hiện    | Review mã độc lập, thử trong đội trên một môi trường chung, phản hồi người dùng mục tiêu          |
 | Đề xuất tiếp theo      | Image dựng sẵn, macOS/arm64, a11y, tải/hiệu năng và đánh giá bảo mật có phạm vi riêng             |
 | Mục tiêu trước hạn nộp | Đối chiếu thể lệ hiện hành, khép lỗi chặn luồng, chốt bằng chứng và bản phát hành dự thi          |

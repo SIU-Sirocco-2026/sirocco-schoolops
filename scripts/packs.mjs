@@ -63,6 +63,8 @@ async function run() {
     throw Error(
       "Dùng: pnpm packs:validate <folder> | packs:install <folder> | packs:activate <id> <version> | packs:list",
     );
+  if (body?.manifest?.id === "g02" || (command === "activate" && arg === "g02"))
+    throw Error("PACK_RETIRED: G02 đã ngừng hoạt động trong SchoolOps.");
   const r = await fetch(
     `${process.env.SIROCCO_API || `${local.webOrigin}/api`}/packs${path}`,
     {

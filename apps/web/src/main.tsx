@@ -1,26 +1,41 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import Keycloak from "keycloak-js";
 import "@tabler/core/dist/css/tabler.min.css";
 import "./workspace.css";
 import "./g01-workspace.css";
 import "./motion.css";
-import { useMotionArrival } from "./useMotionArrival.js";
 import {
   IconBuilding,
   IconTool,
-  IconLeaf,
   IconShieldCheck,
   IconPackage,
   IconLogout,
+  IconChevronDown,
+  IconCircleCheck,
+  IconClock,
 } from "@tabler/icons-react";
 import { Safety } from "./Safety.js";
-import { Environment } from "./Environment.js";
 import { Packs } from "./Packs.js";
 import { CaseWorkspace } from "./CaseWorkspace.js";
 import { Home } from "./Home.js";
+import { Campus, type Institution } from "./Campus.js";
+import {
+  Startup,
+  readStartupBrand,
+  saveStartupBrand,
+  startupBrand,
+} from "./Startup.js";
+import { ModuleEmblem, RoleAvatar } from "./VisualIdentity.js";
+import { TaskProgress } from "./TaskProgress.js";
+import { useSceneMotion, useMotionInput } from "./scene-motion.js";
+import "./glass-workspace.css";
+import "./liquid-campus.css";
+import "./siu.css";
+import "./operations.css";
+import "./visual-system.css";
 import { authenticatedRequest } from "./http.js";
 import {
   defaultView,
@@ -43,14 +58,29 @@ type Task = {
 const roleNames: Record<string, string> = {
   safety_reporter: "Người báo an toàn",
   safety_officer: "Cán bộ an toàn",
-  environment_officer: "Cán bộ môi trường",
-  environment_ingestor: "Nguồn phát lại",
   reporter: "Người báo",
   coordinator: "Điều phối",
   technician: "Kỹ thuật viên",
   approver: "Nghiệm thu",
   admin: "Quản trị kỹ thuật",
 };
+function roleDescription(roles: string[]) {
+  return (
+    roles
+      .map((role) => roleNames[role])
+      .filter(Boolean)
+      .join(", ") || "Chưa có vai trò tác nghiệp"
+  );
+}
+const views = {
+  g01: { title: "Sự cố cơ sở vật chất", code: "G01" },
+  campus: { title: "Cơ sở & thiết bị", code: "" },
+  retired: { title: "Chức năng đã ngừng", code: "" },
+  safety: { title: "An toàn hạn chế", code: "G03" },
+  packs: { title: "Gói nghiệp vụ", code: "" },
+  foundation: { title: "Nhiệm vụ nền tảng", code: "" },
+} satisfies Record<View, { title: string; code: string }>;
+
 const statuses: Record<string, string> = {
   starting: "Đang đồng bộ",
   waiting: "Chờ kỹ thuật viên",
@@ -69,26 +99,35 @@ function date(value: string) {
 }
 
 function App() {
+  useMotionInput();
   const location = useWorkspaceLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const mobileNavToggle = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const pageSurface = useRef<HTMLDivElement>(null);
+  const foundationSurface = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setMobileNavOpen(false);
   }, [location.view, location.caseId]);
+  const [institution, setInstitution] = useState<Institution | null>(null);
+  const [initialBrand] = useState(readStartupBrand);
+  const brand = institution ? startupBrand(institution) : initialBrand;
   const [user, setUser] = useState<User | null>(null);
   const [enabledPacks, setEnabledPacks] = useState<readonly string[]>([
     "g01",
-    "g02",
     "g03",
   ]);
   const mode =
     location.view ?? (user ? defaultView(user.roles, enabledPacks) : "g01");
   const selectedPack = (
-    { g01: "g01", environment: "g02", safety: "g03" } as Partial<
-      Record<View, string>
-    >
+    { g01: "g01", safety: "g03" } as Partial<Record<View, string>>
   )[mode];
   const disabledSpace = selectedPack && !enabledPacks.includes(selectedPack);
-  const setMode = (view: View) => navigate(view);
+  const setMode = (view: View) => {
+    if (!navigate(view)) return;
+    if (mobileNavOpen) setMobileNavOpen(false);
+    heading.current?.focus();
+  };
   const [tasks, setTasks] = useState<Task[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -96,7 +135,26 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
-  const pageMotion = useMotionArrival(`${mode}:${ready}:${!!user}`);
+  useSceneMotion(
+    pageSurface,
+    ["g01", "safety", "campus", "packs", "foundation", "retired"].indexOf(mode),
+    "x",
+    ready && !!user,
+  );
+  useEffect(() => {
+    if (!brand) return;
+    document.title =
+      brand.code === "siu"
+        ? "SIU SchoolOps | Cổng vận hành cơ sở vật chất"
+        : "SchoolOps · Sirocco";
+    let icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!icon) {
+      icon = document.createElement("link");
+      icon.rel = "icon";
+      document.head.append(icon);
+    }
+    icon.href = brand.markUrl;
+  }, [brand?.code, brand?.markUrl]);
   const [selected, setSelected] = useState<string | null>(null);
   const [operationKey, setOperationKey] = useState(() => crypto.randomUUID());
   const [refreshing, setRefreshing] = useState(false);
@@ -122,7 +180,17 @@ function App() {
   useEffect(() => {
     void (async () => {
       try {
-        const response = await fetch("/api/config");
+        const [response, profileResponse] = await Promise.all([
+          fetch("/api/config"),
+          fetch("/api/institution"),
+        ]);
+        if (!profileResponse.ok)
+          throw new Error(
+            "Chưa tải được thông tin cơ sở. Hãy thử kết nối lại.",
+          );
+        const profile = await profileResponse.json();
+        setInstitution(profile);
+        saveStartupBrand(profile);
         if (!response.ok)
           throw new Error(
             "Chưa kết nối được API. Kiểm tra các dịch vụ rồi tải lại.",
@@ -134,8 +202,8 @@ function App() {
           pkceMethod: "S256",
           checkLoginIframe: false,
         });
-        setReady(true);
         if (authenticated) await refresh();
+        setReady(true);
       } catch (error) {
         setError(
           error instanceof Error
@@ -195,39 +263,77 @@ function App() {
     }
   }
   const focus = tasks.find((task) => task.id === selected) || tasks[0];
+  useSceneMotion(
+    foundationSurface,
+    focus?.id || "",
+    "x",
+    ready && mode === "foundation",
+  );
+  const TaskStatusIcon =
+    focus?.status === "completed" ? IconCircleCheck : IconClock;
   const canCreate = user?.roles.some(
     (role) => role === "reporter" || role === "coordinator",
   );
+  // Pending identity is not a guest session. Render the real shell only after check-sso.
+  if (loading || !ready)
+    return <Startup brand={brand} error={loading ? "" : error} />;
   return (
     <div
-      className={`workspace workspace-modern workspace-${mode} ${!user ? "guest-workspace" : ""} ${user && location.caseId && ["g01", "environment", "safety"].includes(mode) ? "has-open-case" : ""}`}
+      data-institution={institution?.branding?.code}
+      data-ui-revision="siu-workspace-refinement-20261106"
+      className={`workspace workspace-modern workspace-${mode} ${!user ? "guest-workspace" : ""} ${user && location.caseId && ["g01", "safety"].includes(mode) ? "has-open-case" : ""}`}
     >
       <a className="skip-link" href="#workspace">
         Đến nội dung chính
       </a>
       {user && (
-        <aside className="sidebar">
-          <a className="brand" href="/" aria-label="SchoolOps trang chủ">
+        <aside
+          className="sidebar"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && mobileNavOpen) {
+              setMobileNavOpen(false);
+              mobileNavToggle.current?.focus();
+            }
+          }}
+        >
+          <a
+            className="brand"
+            href="/"
+            aria-label={
+              institution?.branding?.code === "siu"
+                ? "SIU Cổng vận hành · SchoolOps trang chủ"
+                : "SchoolOps Sirocco · Trang chủ"
+            }
+          >
             <img
               className="brand-mark"
-              src="/brand/schoolops-mark.png"
+              src={
+                institution?.branding?.markUrl || "/brand/schoolops-mark.png"
+              }
               alt=""
               width="36"
               height="36"
             />
             <span>
-              SchoolOps<small>SIROCCO</small>
+              {institution?.branding?.code === "siu" ? "SIU" : "SchoolOps"}{" "}
+              <small>
+                {institution?.branding?.code === "siu"
+                  ? "CỔNG VẬN HÀNH"
+                  : "SIROCCO"}
+              </small>
             </span>
           </a>
           {user && (
             <button
               className="mobile-workspace-toggle"
-              aria-label="Không gian làm việc"
+              ref={mobileNavToggle}
+              aria-label={`Không gian làm việc · ${views[mode].title}`}
               aria-controls="schoolops-navigation"
               aria-expanded={mobileNavOpen}
               onClick={() => setMobileNavOpen((open) => !open)}
             >
-              Không gian <span aria-hidden="true">⌄</span>
+              <span>{views[mode].title}</span>
+              <IconChevronDown size={16} aria-hidden="true" />
             </button>
           )}
           <div className="workspace-label">
@@ -235,7 +341,11 @@ function App() {
               <IconBuilding size={20} aria-hidden="true" />
             </span>
             <span>
-              Trường học demo<small>Vận hành nội bộ</small>
+              {institution?.shortName || "Cơ sở giáo dục"}
+              <small>
+                {institution?.term || "Vận hành nội bộ"} ·{" "}
+                {institution?.academicYear || ""}
+              </small>
             </span>
           </div>
           <div className="nav-label">Không gian làm việc</div>
@@ -254,6 +364,24 @@ function App() {
                 Sự cố cơ sở vật chất
               </button>
             )}
+            {user.roles.some((r) =>
+              [
+                "admin",
+                "reporter",
+                "coordinator",
+                "technician",
+                "approver",
+              ].includes(r),
+            ) && (
+              <button
+                className={`nav-item ${mode === "campus" ? "active" : ""}`}
+                aria-current={mode === "campus" ? "page" : undefined}
+                onClick={() => setMode("campus")}
+              >
+                <IconBuilding size={19} aria-hidden="true" />
+                Cơ sở & thiết bị
+              </button>
+            )}
             {user?.roles.includes("admin") && (
               <button
                 className={`nav-item ${mode === "packs" ? "active" : ""}`}
@@ -264,17 +392,6 @@ function App() {
                 Gói nghiệp vụ
               </button>
             )}
-            {enabledPacks.includes("g02") &&
-              user?.roles.includes("environment_officer") && (
-                <button
-                  className={`nav-item ${mode === "environment" ? "active" : ""}`}
-                  aria-current={mode === "environment" ? "page" : undefined}
-                  onClick={() => setMode("environment")}
-                >
-                  <IconLeaf size={19} aria-hidden="true" />
-                  Môi trường PM2.5
-                </button>
-              )}
             {enabledPacks.includes("g03") &&
               user?.roles.some((r) =>
                 ["safety_reporter", "safety_officer"].includes(r),
@@ -308,35 +425,44 @@ function App() {
             )}
           </nav>
           <div className="sidebar-footer">
-            <span className="avatar">{user?.name.charAt(0) || "S"}</span>
+            <RoleAvatar name={user.name} roles={user.roles} />
             <div>
               <strong>{user?.name || "Khách truy cập"}</strong>
               <small>
-                {user
-                  ? user.roles.map((role) => roleNames[role] || role).join(", ")
-                  : "Chưa đăng nhập"}
+                {user ? roleDescription(user.roles) : "Chưa đăng nhập"}
               </small>
             </div>
           </div>
         </aside>
       )}
       <main id="workspace" tabIndex={-1}>
-        <header className="topbar">
+        <header className={user ? "topbar account-bar" : "topbar"}>
           {!user && (
             <>
               <a
                 className="brand home-brand"
                 href="/"
-                aria-label="SchoolOps trang chủ"
+                aria-label={
+                  institution?.branding?.code === "siu"
+                    ? "SIU SchoolOps trang chủ"
+                    : "SchoolOps trang chủ"
+                }
               >
                 <img
                   className="brand-mark"
-                  src="/brand/schoolops-mark.png"
+                  src={
+                    institution?.branding?.markUrl ||
+                    "/brand/schoolops-mark.png"
+                  }
                   alt=""
                   width="36"
                   height="36"
                 />
-                <span>SchoolOps</span>
+                <span>
+                  {institution?.branding?.code === "siu"
+                    ? "SIU SchoolOps"
+                    : "SchoolOps"}
+                </span>
               </a>
               <nav
                 className="home-header-links"
@@ -347,30 +473,30 @@ function App() {
               </nav>
             </>
           )}
-          <span hidden={!user}>
-            SchoolOps <span className="slash">/</span>{" "}
-            {mode === "environment"
-              ? "Môi trường PM2.5"
-              : mode === "g01"
-                ? "Sự cố cơ sở vật chất"
-                : mode === "packs"
-                  ? "Gói nghiệp vụ"
-                  : mode === "safety"
-                    ? "An toàn hạn chế"
-                    : "Nhiệm vụ nền tảng"}
-          </span>
+          {user && (
+            <span className="workspace-context">
+              {institution?.term && institution?.academicYear
+                ? `${institution.term} · ${institution.academicYear}`
+                : "Không gian vận hành"}
+            </span>
+          )}
           <div className="topbar-tools">
             {user && (
               <span className="topbar-user">
-                <strong>{user.name}</strong>
-                <small>
-                  {user.roles.map((role) => roleNames[role] || role).join(", ")}
-                </small>
+                <RoleAvatar name={user.name} roles={user.roles} compact />
+                <span className="account-name">
+                  <strong>{user.name}</strong>
+                  <small>{roleDescription(user.roles)}</small>
+                </span>
               </span>
             )}
             <span className="env-badge">
-              <span className="small-dot" />
-              Môi trường demo
+              <span className="small-dot" aria-hidden="true" />
+              {institution?.dataMode === "reference"
+                ? institution.branding?.code === "siu"
+                  ? "SIU · Dữ liệu giả lập"
+                  : "Đại học giả định"
+                : "Vận hành nội bộ"}
             </span>
             {user && (
               <button
@@ -385,44 +511,37 @@ function App() {
             )}
           </div>
         </header>
-        <div className="page" ref={pageMotion}>
+        <div className="page" ref={pageSurface}>
           <div className="page-heading" hidden={!user}>
+            {user && <ModuleEmblem view={mode} />}
             <div>
-              <div className="eyebrow">
-                {user ? "Vận hành trường học" : "SchoolOps / Đăng nhập"}
+              <div className="workspace-title">
+                <h1 ref={heading} tabIndex={-1}>
+                  {views[mode].title}
+                </h1>
+                {views[mode].code && <span>{views[mode].code}</span>}
               </div>
-              <h1>
-                {user
-                  ? mode === "safety"
-                    ? "An toàn hạn chế"
-                    : mode === "environment"
-                      ? "Môi trường PM2.5"
-                      : mode === "g01"
-                        ? "Sự cố cơ sở vật chất"
-                        : mode === "packs"
-                          ? "Gói nghiệp vụ"
-                          : "Công việc của tôi"
-                  : "Vận hành trường học"}
-              </h1>
               <p className="intro">
                 {user
-                  ? mode === "g01"
-                    ? user.roles.includes("technician")
-                      ? "Nhận việc được giao, cập nhật kết quả và gửi nghiệm thu."
-                      : user.roles.includes("approver")
-                        ? "Kiểm tra kết quả xử lý và bằng chứng trước khi nghiệm thu."
-                        : user.roles.includes("coordinator")
-                          ? "Xác minh phản ánh, giao người xử lý và theo dõi hạn hoàn thành."
-                          : user.roles.includes("admin")
-                            ? "Tài khoản quản trị quản lý gói nghiệp vụ và không có quyền đọc nội dung hồ sơ."
-                            : "Báo sự cố và theo dõi tiến độ trên cùng một mã hồ sơ."
-                    : mode === "safety"
-                      ? "Theo dõi phản ánh trong phạm vi bạn được cấp quyền."
-                      : mode === "environment"
-                        ? "Xác minh cảnh báo và theo dõi công việc xử lý."
-                        : mode === "packs"
-                          ? "Kiểm tra phiên bản đang dùng và lịch sử thay đổi."
-                          : "Kiểm tra kết nối và quy trình bằng nhiệm vụ demo."
+                  ? mode === "campus"
+                    ? "Tra cứu phòng, thiết bị và lịch bảo trì."
+                    : mode === "g01"
+                      ? user.roles.includes("technician")
+                        ? "Xử lý việc được giao và gửi nghiệm thu."
+                        : user.roles.includes("approver")
+                          ? "Kiểm tra kết quả và bằng chứng."
+                          : user.roles.includes("coordinator")
+                            ? "Xác minh, giao việc và theo dõi thời hạn."
+                            : user.roles.includes("admin")
+                              ? "Tài khoản quản trị quản lý gói nghiệp vụ và không có quyền đọc nội dung hồ sơ."
+                              : "Báo sự cố và theo dõi tiến độ."
+                      : mode === "safety"
+                        ? "Hồ sơ chỉ hiển thị theo quyền truy cập."
+                        : mode === "retired"
+                          ? "Liên kết này thuộc chức năng đã ngừng hoạt động."
+                          : mode === "packs"
+                            ? "Xem phiên bản đang dùng và cấu hình tiếp nhận."
+                            : "Tạo hoặc chọn nhiệm vụ để kiểm tra bước hiện tại và thao tác theo quyền."
                   : "Báo sự cố, phối hợp xử lý và kiểm tra kết quả trong trường học."}
               </p>
             </div>
@@ -437,12 +556,9 @@ function App() {
               {notice}
             </div>
           )}
-          {loading ? (
-            <div className="panel loading" role="status">
-              Đang kết nối dịch vụ và kiểm tra phiên đăng nhập…
-            </div>
-          ) : !user ? (
+          {!user ? (
             <Home
+              institution={institution}
               ready={ready}
               login={() =>
                 void keycloak.login({
@@ -456,10 +572,29 @@ function App() {
             <div role="status" className="message">
               Không gian này đang tạm tắt. Liên hệ người vận hành để mở lại.
             </div>
+          ) : mode === "campus" ? (
+            <Campus request={request} institution={institution} />
           ) : mode === "safety" ? (
             <Safety request={request} />
-          ) : mode === "environment" ? (
-            <Environment request={request} />
+          ) : mode === "retired" ? (
+            <section
+              className="panel retired-space"
+              aria-labelledby="retired-title"
+            >
+              <h2 id="retired-title">
+                Quan trắc đã ngừng hoạt động trong SchoolOps
+              </h2>
+              <p>
+                Liên kết này không còn mở hồ sơ quan trắc. Liên hệ người vận
+                hành nếu cần đối soát dữ liệu đã lưu trữ.
+              </p>
+              <button
+                className="button primary"
+                onClick={() => setMode(defaultView(user.roles, enabledPacks))}
+              >
+                Về không gian làm việc
+              </button>
+            </section>
           ) : mode === "packs" ? (
             <Packs
               request={request}
@@ -474,35 +609,6 @@ function App() {
             />
           ) : (
             <>
-              <div className="summary">
-                <div>
-                  <span className="summary-label">Đang chờ xử lý</span>
-                  <strong>
-                    {tasks
-                      .filter((t) => t.status === "waiting")
-                      .length.toString()
-                      .padStart(2, "0")}
-                  </strong>
-                </div>
-                <div>
-                  <span className="summary-label">Đã hoàn tất</span>
-                  <strong>
-                    {tasks
-                      .filter((t) => t.status === "completed")
-                      .length.toString()
-                      .padStart(2, "0")}
-                  </strong>
-                </div>
-                <div className="summary-role">
-                  <span className="summary-label">Vai trò của bạn</span>
-                  <strong>
-                    {user.roles
-                      .map((role) => roleNames[role] || role)
-                      .join(", ")}
-                  </strong>
-                  <small>Quyền được kiểm tra tại máy chủ</small>
-                </div>
-              </div>
               {canCreate && (
                 <section className="create-panel panel">
                   <div>
@@ -556,9 +662,16 @@ function App() {
                       {refreshing ? "Đang tải…" : "Làm mới"}
                     </button>
                   </div>
+                  {tasks.length > 0 && (
+                    <p className="foundation-totals">
+                      {tasks.filter((t) => t.status === "waiting").length} đang
+                      chờ ·{" "}
+                      {tasks.filter((t) => t.status === "completed").length} đã
+                      hoàn tất
+                    </p>
+                  )}
                   {tasks.length === 0 ? (
                     <div className="empty">
-                      <div className="empty-symbol">✓</div>
                       <h3>Chưa có nhiệm vụ</h3>
                       <p>
                         {canCreate
@@ -572,12 +685,20 @@ function App() {
                         <li key={task.id}>
                           <button
                             className={`task-row ${focus?.id === task.id ? "selected" : ""}`}
+                            aria-current={
+                              focus?.id === task.id ? "true" : undefined
+                            }
+                            aria-controls="foundation-detail"
                             onClick={() => setSelected(task.id)}
                           >
                             <span
                               className={`task-marker ${task.status === "completed" ? "done" : ""}`}
                             >
-                              {task.status === "completed" ? "✓" : "○"}
+                              {task.status === "completed" ? (
+                                <IconCircleCheck size={18} aria-hidden="true" />
+                              ) : (
+                                <IconClock size={18} aria-hidden="true" />
+                              )}
                             </span>
                             <span className="task-copy">
                               <strong>{task.title}</strong>
@@ -592,16 +713,21 @@ function App() {
                     </ul>
                   )}
                 </section>
-                <section className="panel detail-panel">
-                  <div className="section-heading">
-                    <h2>Chi tiết nhiệm vụ</h2>
-                  </div>
-                  {focus ? (
-                    <div className="details">
-                      <span className={`status ${focus.status}`}>
+                {focus && (
+                  <section
+                    className="panel detail-panel"
+                    id="foundation-detail"
+                  >
+                    <div className="section-heading">
+                      <h2>Chi tiết nhiệm vụ</h2>
+                    </div>
+                    <div className="details" ref={foundationSurface}>
+                      <span className={`status case-status ${focus.status}`}>
+                        <TaskStatusIcon size={14} aria-hidden="true" />
                         {statuses[focus.status]}
                       </span>
                       <h3>{focus.title}</h3>
+                      <TaskProgress key={focus.id} status={focus.status} />
                       <dl>
                         <div>
                           <dt>Người xử lý</dt>
@@ -652,18 +778,23 @@ function App() {
                         </p>
                       ) : null}
                     </div>
-                  ) : (
-                    <div className="detail-empty">
-                      Chọn một nhiệm vụ để xem thông tin và thao tác.
-                    </div>
-                  )}
-                </section>
+                  </section>
+                )}
               </div>
             </>
           )}
           <footer className="page-footer">
-            <span>Sirocco Core + SchoolOps</span>
-            <span>Môi trường demo · Dữ liệu giả lập</span>
+            <span>
+              Sirocco Core + SchoolOps
+              {institution?.branding?.code === "siu" && " · Giao diện SIU"}
+            </span>
+            <span>
+              {institution?.dataMode === "reference"
+                ? institution.branding?.code === "siu"
+                  ? "Bối cảnh SIU · Dữ liệu vận hành giả lập"
+                  : "Đại học giả định · Dữ liệu vận hành tham chiếu"
+                : institution?.name || "SchoolOps"}
+            </span>
           </footer>
         </div>
       </main>

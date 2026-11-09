@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { readFile } from "node:fs/promises";
 import { client, recorder } from "./test-client.mjs";
-import { replay } from "./replay-g02.mjs";
 import { local, readLocalEnv, parseLocalEnv } from "./local-config.mjs";
 import {
   compose,
@@ -54,47 +53,22 @@ const env = {
 const c = await client();
 const { check } = await recorder("module-switch-integration");
 async function configure(packs) {
-  compose([...files, "up", "-d", "--no-deps", "--wait", "api"], {
+  compose([...files, "up", "-d", "--no-deps", "--wait", "api", "worker"], {
     env: { ...env, SIROCCO_ENABLED_PACKS: packs },
   });
   await waitReady(local.webOrigin);
 }
-const data = await replay(c);
-const episode = data.episodes[0];
-const originalTrace = await c.call(
-  "environment",
-  `/g02/episodes/${episode.id}/lineage`,
-);
 try {
   await check(
-    "disabling G02 blocks its API and hides its workspace while G01 remains operational",
+    "G01/G03 configuration keeps G02 permanently retired while G01 remains operational",
     async () => {
       await configure("g01,g03");
-      const config = await c.call("environment", "/schoolops/config");
+      const config = await c.call("reporter", "/schoolops/config");
       assert.deepEqual(config.enabledPacks, ["g01", "g03"]);
-      const denied = await c.call(
-        "environment",
-        `/g02/episodes/${episode.id}/lineage`,
-        undefined,
-        404,
-      );
-      assert.equal(denied.error.code, "PACK_DISABLED");
+      const denied = await c.call("reporter", "/g02/sources", undefined, 410);
+      assert.equal(denied.error.code, "PACK_RETIRED");
       const incident = await c.create();
       assert.equal(incident.status, "verification");
-      run(
-        process.execPath,
-        [
-          process.env.npm_execpath,
-          "exec",
-          "playwright",
-          "test",
-          "tests/e2e/modules.spec.ts",
-          "--reporter=list",
-        ],
-        {
-          env: { ...env, SIROCCO_EXPECTED_PACKS: "g01,g03" },
-        },
-      );
     },
   );
   await check(
@@ -108,7 +82,7 @@ try {
       assert.ok(
         Array.isArray((await c.call("reporter", "/foundation/tasks")).items),
       );
-      for (const pack of ["g01", "g02", "g03"]) {
+      for (const pack of ["g01", "g03"]) {
         const denied = await c.call(
           "reporter",
           `/${pack}/cases`,
@@ -120,18 +94,28 @@ try {
     },
   );
 } finally {
-  await configure(original.SIROCCO_ENABLED_PACKS ?? "g01,g02,g03");
+  await configure(original.SIROCCO_ENABLED_PACKS ?? "g01,g03");
 }
-await check(
-  "reenabling the modules restores the exact original G02 case and lineage",
-  async () => {
-    const trace = await c.call(
-      "environment",
-      `/g02/episodes/${episode.id}/lineage`,
-    );
-    assert.deepEqual(trace.episode, originalTrace.episode);
-    assert.deepEqual(trace.observations, originalTrace.observations);
-    const row = await c.ready(episode.caseId, "environment", "g02");
-    assert.equal(row.id, episode.caseId);
-  },
-);
+try {
+  await configure("g01,g02,g03");
+  await check(
+    "legacy enabled configuration cannot reactivate G02 or its pack",
+    async () => {
+      assert.deepEqual(
+        (await c.call("reporter", "/schoolops/config")).enabledPacks,
+        ["g01", "g03"],
+      );
+      assert.equal(
+        (await c.call("reporter", "/g02/cases", undefined, 410)).error.code,
+        "PACK_RETIRED",
+      );
+      assert.ok(
+        (await c.call("admin", "/packs")).items.every(
+          (p) => p.packId !== "g02",
+        ),
+      );
+    },
+  );
+} finally {
+  await configure(original.SIROCCO_ENABLED_PACKS ?? "g01,g03");
+}

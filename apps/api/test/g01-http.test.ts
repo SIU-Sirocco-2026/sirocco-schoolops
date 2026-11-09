@@ -26,7 +26,13 @@ const ids = {
 };
 const caseId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 async function fixture(
-  overrides: Partial<{ status: string; revision: number }> = {},
+  overrides: Partial<{
+    status: string;
+    revision: number;
+    pack_id: string;
+    adapter: string;
+    coordinator_id: string | null;
+  }> = {},
   packs?: readonly PackId[],
 ) {
   let actor = { id: ids.coordinator, role: "coordinator" as Role },
@@ -97,7 +103,7 @@ async function fixture(
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  async function call(id: string, role: Role, path: string, body?: unknown) {
+  async function call(id: string, role: Role, path: string, body?: unknown, packId = "g01") {
     actor = { id, role };
     const token = await new SignJWT({ preferred_username: "test" })
       .setProtectedHeader({ alg: "RS256", kid: "test" })
@@ -107,7 +113,7 @@ async function fixture(
       .setIssuedAt()
       .setExpirationTime("2m")
       .sign(privateKey);
-    return fetch(`${base}/api/g01${path}`, {
+    return fetch(`${base}/api/${packId}${path}`, {
       method: body ? "POST" : "GET",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -272,4 +278,60 @@ test("a stale tab receives a revision conflict before action eligibility, while 
   } finally {
     await f.close();
   }
+});
+
+test("G01 my work distinguishes a pending handoff from the option to withdraw", async () => {
+  const facility = {
+    pack_id: "g01",
+    adapter: "facility-v2",
+    coordinator_id: null,
+  };
+  const f = await fixture(facility);
+  try {
+    const detail = await f.call(ids.reporter, "reporter", `/cases/${caseId}`);
+    assert.equal(detail.status, 200);
+    const { item } = await detail.json();
+    assert.deepEqual(item.actions, ["withdraw"]);
+    assert.equal(item.requiresAction, false);
+    const mine = await f.call(ids.reporter, "reporter", "/cases?mine=true");
+    assert.equal(mine.status, 200);
+    assert.equal((await mine.json()).total, 0);
+  } finally {
+    await f.close();
+  }
+
+  const supplement = await fixture({ ...facility, status: "supplement" });
+  try {
+    const mine = await supplement.call(
+      ids.reporter,
+      "reporter",
+      "/cases?mine=true",
+    );
+    assert.equal(mine.status, 200);
+    const { items, total } = await mine.json();
+    assert.equal(total, 1);
+    assert.deepEqual(items[0].actions, ["resubmit", "withdraw"]);
+    assert.equal(items[0].requiresAction, true);
+  } finally {
+    await supplement.close();
+  }
+});
+
+test("retired G02 rejects direct reads, ingest and actions even with an injected enabled option", async () => {
+  const f = await fixture({}, ["g01", "g02", "g03"]);
+  try {
+    for (const [route, body] of [
+      ["/sources", undefined],
+      ["/sources/demo-pm25/observations", { eventId: "cannot-ingest" }],
+      ["/cases/" + caseId, undefined],
+      ["/cases/" + caseId + "/actions", { action: "accept", revision: 1 }],
+      ["/cases/" + caseId + "/evidence", undefined],
+    ] as const) {
+      const response = await f.call(ids.coordinator, "coordinator", route, body, "g02");
+      assert.equal(response.status, 410);
+      assert.equal((await response.json()).error.code, "PACK_RETIRED");
+    }
+    assert.equal(f.writes(), 0);
+    assert.equal(f.engineCalls(), 0);
+  } finally { await f.close(); }
 });

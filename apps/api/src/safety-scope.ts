@@ -3,6 +3,10 @@
 import { z } from "zod";
 import type pg from "pg";
 
+export function usesSafetyTriage(adapter: string | undefined) {
+  return adapter === "safety-v2" || adapter === "safety-v3";
+}
+
 export const physicalHazard = z.enum([
   "electrical",
   "fire_exit",

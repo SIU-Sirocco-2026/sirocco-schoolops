@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
 import express from "express";
+import { campusRouter, institutionProfile } from "./campus.js";
 import { readFileSync } from "node:fs";
 import { createApp, type AppOptions } from "./app.js";
 import { casesRouter } from "./cases.js";
 import { safetyRouter } from "./safety.js";
-import { environmentRouter } from "./environment.js";
+import { assertPackOperational } from "./retired-packs.js";
 import {
   packsRouter,
   bootstrapPacks,
-  bootstrapEnvironmentPack,
   bootstrapSafetyPack,
 } from "./packs.js";
 import type { Flowable } from "./workflow.js";
@@ -28,11 +28,15 @@ const schoolOpsVersion = JSON.parse(
 export function createSchoolOpsApp(options: SchoolOpsOptions) {
   const { pool, workflow, store } = options;
   const business = express.Router();
-  const enabled = options.enabledPacks || enabledPacks();
+  business.use("/campus", campusRouter(pool));
+  const enabled = (options.enabledPacks || enabledPacks()).filter((id) => id !== "g02");
   business.get("/schoolops/config", (_req, res) =>
     res.json({ enabledPacks: enabled }),
   );
-  for (const id of ["g01", "g02", "g03"] as const) {
+  business.use("/g02", (_req, _res, next) => {
+    try { assertPackOperational("g02"); } catch (error) { next(error); }
+  });
+  for (const id of ["g01", "g03"] as const) {
     if (!enabled.includes(id))
       business.use(`/${id}`, (_req, _res, next) =>
         next(
@@ -46,8 +50,8 @@ export function createSchoolOpsApp(options: SchoolOpsOptions) {
   }
   business.use("/packs", packsRouter(pool, workflow));
   business.use("/g03", safetyRouter(pool));
-  business.use("/g02", environmentRouter(pool, workflow, store));
-  for (const packId of ["g02", "g03"] as const) {
+
+  for (const packId of ["g03"] as const) {
     business.use(
       `/${packId}`,
       casesRouter({
@@ -68,13 +72,31 @@ export function createSchoolOpsApp(options: SchoolOpsOptions) {
       store,
     }),
   );
-  return createApp({
-    ...options,
-    applicationVersion: options.applicationVersion || schoolOpsVersion,
-    business,
-    webClientId: "schoolops-web",
-    largeJsonPrefixes: ["/api/packs"],
+  const shell = express();
+  shell.disable("x-powered-by");
+  shell.get("/api/institution", async (_req, res) => {
+    res.set({
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    });
+    try {
+      res.json(await institutionProfile(pool));
+    } catch {
+      res
+        .status(503)
+        .json({ message: "Chưa tải được thông tin cơ sở giáo dục." });
+    }
   });
+  shell.use(
+    createApp({
+      ...options,
+      applicationVersion: options.applicationVersion || schoolOpsVersion,
+      business,
+      webClientId: "schoolops-web",
+      largeJsonPrefixes: ["/api/packs"],
+    }),
+  );
+  return shell;
 }
 
 export async function initializeSchoolOps(pool: pg.Pool, workflow: Flowable) {
@@ -83,7 +105,6 @@ export async function initializeSchoolOps(pool: pg.Pool, workflow: Flowable) {
     "sirocco-g01-v1-0-0",
   );
   await bootstrapPacks(pool, workflow, g01);
-  await bootstrapEnvironmentPack(pool, workflow);
   await bootstrapSafetyPack(pool, workflow);
   return g01;
 }

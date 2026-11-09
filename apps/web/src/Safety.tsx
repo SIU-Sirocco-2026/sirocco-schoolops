@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CaseWorkspace } from "./CaseWorkspace.js";
 import { useUnsavedChanges } from "./unsaved.js";
-import { navigate } from "./workspace-state.js";
-import { IconShieldCheck, IconRefresh, IconBell } from "@tabler/icons-react";
+import { navigate, useWorkspaceLocation } from "./workspace-state.js";
+import { RefreshButton } from "./ActionFeedback.js";
+import { IconBell, IconChevronRight, IconLock } from "@tabler/icons-react";
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>;
 export function Safety({ request }: { request: Request }) {
+  const { caseId } = useWorkspaceLocation();
+  const seen = useRef<Set<string> | null>(null);
+  const [hasNew, setHasNew] = useState(false);
   const [items, setItems] = useState<
       { id: string; caseId: string; code: string; message: string }[]
     >([]),
@@ -15,13 +19,19 @@ export function Safety({ request }: { request: Request }) {
   async function refresh() {
     setLoading(true);
     try {
-      setItems(
-        (await request<{ items: typeof items }>("/api/g03/notifications"))
-          .items,
+      const data = await request<{ items: typeof items }>(
+        "/api/g03/notifications",
       );
+      const previous = seen.current;
+      setHasNew(
+        !!previous && data.items.some((item) => !previous.has(item.id)),
+      );
+      seen.current = new Set(data.items.map((item) => item.id));
+      setItems(data.items);
       setError("");
     } catch (e) {
       setItems([]);
+      setHasNew(false);
       setError((e as Error).message);
     } finally {
       setLoading(false);
@@ -31,62 +41,83 @@ export function Safety({ request }: { request: Request }) {
     void refresh();
   }, []);
   return (
-    <div>
-      <section className="panel safety" aria-busy={loading}>
+    <div className="module-workspace">
+      <section
+        className="panel safety module-strip"
+        aria-busy={loading}
+        hidden={!!caseId}
+      >
         <div className="section-heading">
           <h2>
-            <IconShieldCheck size={21} aria-hidden="true" />
-            Phản ánh an toàn hạn chế
+            <IconBell
+              className="notification-bell"
+              size={19}
+              aria-hidden="true"
+            />
+            Thông báo an toàn
           </h2>
-        </div>
-        <details className="module-help">
-          <summary>Chỉ người được cấp quyền truy cập</summary>
-          <p>
-            Dùng tình huống giả lập trung tính. Chỉ người báo và cán bộ được
-            giao trên hồ sơ mới được truy cập; quản trị kỹ thuật không có quyền
-            đọc ngầm.
-          </p>
-        </details>
-        <div className="notification-heading">
-          <h3>
-            <IconBell size={18} aria-hidden="true" />
-            Thông báo trong phạm vi được cấp quyền
-          </h3>
-          <button
-            className="button secondary"
-            disabled={loading}
+          <RefreshButton
+            label="Làm mới thông báo"
+            busy={loading}
             onClick={() => void refresh()}
-          >
-            <IconRefresh size={16} aria-hidden="true" />
-            Làm mới thông báo
-          </button>
+          />
         </div>
-        {loading && (
-          <p className="module-status" role="status">
-            Đang tải thông báo…
-          </p>
-        )}
-        {!loading && !error && !items.length && (
-          <p className="module-empty">Chưa có thông báo mới.</p>
-        )}
-        {error && (
-          <p role="alert" className="message error">
-            {error}
-          </p>
-        )}
-        <ul className="evidence-list notification-list">
-          {items.slice(0, 15).map((n) => (
-            <li key={n.id}>
-              <span>{n.message}</span>
-              <button
-                className="button secondary"
-                onClick={() => navigate("safety", n.caseId)}
-              >
-                Mở thông báo {n.code}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="module-source-tools">
+          <details className="module-disclosure">
+            <summary>
+              <IconLock size={15} aria-hidden="true" /> Hạn chế · Ai được xem?
+            </summary>
+            <p>
+              Dùng tình huống giả lập trung tính. Chỉ người báo và cán bộ được
+              giao trên hồ sơ mới được truy cập; quản trị kỹ thuật không có
+              quyền đọc ngầm.
+            </p>
+          </details>
+          {loading && (
+            <p className="module-status workspace-loading" role="status">
+              Đang tải thông báo…
+            </p>
+          )}
+          {!loading && !error && !items.length && (
+            <p className="module-empty">Chưa có thông báo mới.</p>
+          )}
+          {error && (
+            <p role="alert" className="message error">
+              {error}
+            </p>
+          )}
+          {items.length > 0 && (
+            <details className="module-disclosure">
+              <summary>
+                Xem thông báo{" "}
+                <span className="muted-count">
+                  {Math.min(15, items.length)}
+                </span>
+                {hasNew && (
+                  <span className="notification-new" role="status">
+                    Có thông báo mới
+                  </span>
+                )}
+              </summary>
+              <ul className="evidence-list notification-list">
+                {items.slice(0, 15).map((n) => (
+                  <li key={n.id}>
+                    <span>{n.message}</span>
+                    <button
+                      type="button"
+                      className="button secondary"
+                      aria-label={`Mở thông báo ${n.code}`}
+                      onClick={() => navigate("safety", n.caseId)}
+                    >
+                      {n.code}
+                      <IconChevronRight size={17} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
       </section>
       <CaseWorkspace request={request} prefix="g03" />
     </div>

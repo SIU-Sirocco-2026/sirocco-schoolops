@@ -105,6 +105,7 @@ test("the startup entry point checks local credentials before calling the Docker
   await fixture(async (dir, init) => {
     assert.equal(init().status, 0);
     await copyFile(join(root, "scripts/up.mjs"), join(dir, "scripts/up.mjs"));
+    await copyFile(join(root, "scripts/startup-revision.mjs"), join(dir, "scripts/startup-revision.mjs"));
     // Stub only the Docker/process adapter; execute the actual startup entry and validator.
     await writeFile(join(dir, "scripts/ops-lib.mjs"), `import {writeFileSync} from "node:fs"; export const root=${JSON.stringify(dir)}; export function ensureDocker(){writeFileSync(root+"/docker-was-called", "unexpected");throw new Error("Docker adapter must not be called");} export function compose(){} export function sourceRevision(){} export function run(){}`);
     const old = await readFile(join(dir, ".env"), "utf8");

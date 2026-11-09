@@ -2,6 +2,7 @@
 // See LICENSE and NOTICE in the repository root.
 import { test, expect, type Page } from "./fixtures.js";
 import { readFileSync } from "node:fs";
+import { client, png } from "../../scripts/test-client.mjs";
 const env = Object.fromEntries(
   readFileSync(".env", "utf8")
     .split(/\r?\n/)
@@ -51,13 +52,14 @@ async function open(page: Page, title: string) {
   await page.getByRole("button", { name: "Tìm kiếm", exact: true }).click();
   await page.getByRole("button").filter({ hasText: title }).click();
   await expect(page.locator(".case-detail h3").first()).toHaveText(title);
-  if ((page.viewportSize()?.width || 0) <= 1100)
-    await expect
-      .poll(
-        async () =>
-          (await page.locator(".case-detail").boundingBox())?.y ?? 9999,
-      )
-      .toBeLessThan(150);
+  if ((page.viewportSize()?.width || 0) <= 1100) {
+    const titleHeading = page.locator(".case-detail h3").first();
+    await expect(titleHeading).toBeFocused();
+    await expect(titleHeading).toBeInViewport();
+    const heading = await titleHeading.boundingBox();
+    const sidebar = await page.locator(".sidebar").boundingBox();
+    expect(heading!.y).toBeGreaterThanOrEqual(sidebar!.y + sidebar!.height);
+  }
 }
 async function state(page: Page, label: string) {
   await expect(page.locator(".case-detail > .status")).toHaveText(label);
@@ -81,15 +83,14 @@ async function noOverflow(page: Page) {
 }
 
 async function cleanEvidence(page: Page, filename: string) {
-  const data = Buffer.from(
-    "Biên bản sửa chữa giả lập, kiểm chứng tải bằng chứng trên web.",
-  );
+  const data = png;
+  filename = filename.replace(/\.txt$/, ".png");
   await expect(
     page.getByRole("button", { name: "Gửi nghiệm thu", exact: true }),
   ).toBeDisabled();
   await page
     .getByLabel("Ảnh hoặc tài liệu bằng chứng (tối đa 10 MB)", { exact: true })
-    .setInputFiles({ name: filename, mimeType: "text/plain", buffer: data });
+    .setInputFiles({ name: filename, mimeType: "image/png", buffer: data });
   await page
     .getByRole("button", { name: "Tải bằng chứng", exact: true })
     .click();
@@ -119,6 +120,14 @@ test("G01 four browser roles complete both return loops with timeline, deadline 
   browser,
 }) => {
   test.setTimeout(120000);
+  const fixtures = await client();
+  const catalog = await fixtures.call("coordinator", "/g01/catalog");
+  const facility = catalog.versions.adapter === "facility-v2";
+  const asset = catalog.assets.find(
+    (item: { id: string; room_id: string; state: string | null }) =>
+      item.room_id === "A101" && item.state !== "retired",
+  );
+  if (!asset) throw new Error("G01 browser fixture needs an available A101 asset");
   const contexts = await Promise.all(
     Array.from({ length: 4 }, () =>
       browser.newContext({ viewport: { width: 390, height: 844 } }),
@@ -127,7 +136,7 @@ test("G01 four browser roles complete both return loops with timeline, deadline 
   const [r, c, t, a] = (await Promise.all(
     contexts.map((ctx) => ctx.newPage()),
   )) as [Page, Page, Page, Page];
-  const title = `Máy chiếu A101 hỏng ${Date.now()}`;
+  const title = `Thiết bị A101 hỏng ${Date.now()}`;
   await login(r, "reporter");
   await r.setViewportSize({ width: 390, height: 844 });
   await r.getByRole("button", { name: "Báo sự cố mới", exact: true }).click();
@@ -135,7 +144,7 @@ test("G01 four browser roles complete both return loops with timeline, deadline 
   await r.getByLabel("Phòng", { exact: true }).selectOption("A101");
   await r
     .getByLabel("Thiết bị", { exact: true })
-    .selectOption("A101-PROJECTOR");
+    .selectOption(asset.id);
   await r
     .getByLabel("Mô tả sự cố", { exact: true })
     .fill("Máy chiếu không lên hình. Nội dung báo hỏng giả lập để kiểm thử.");
@@ -153,7 +162,18 @@ test("G01 four browser roles complete both return loops with timeline, deadline 
   ).toHaveCount(0);
   await login(c, "coordinator");
   await open(c, title);
-  await c.locator(".return-action summary").click();
+  if (facility) {
+    await c
+      .getByRole("button", { name: "Nhận hồ sơ từ tổ", exact: true })
+      .click();
+    await expect(
+      c.getByRole("button", { name: "Tiếp nhận sự cố", exact: true }),
+    ).toBeEnabled();
+  }
+  await c
+    .locator(".return-action summary")
+    .filter({ hasText: "Yêu cầu bổ sung" })
+    .click();
   await c
     .getByLabel("Lý do trả lại", { exact: true })
     .fill("Cần bổ sung trạng thái đèn nguồn và cổng HDMI.");
@@ -172,6 +192,9 @@ test("G01 four browser roles complete both return loops with timeline, deadline 
   await refresh(c, "Chờ xác minh");
   await c.getByRole("button", { name: "Tiếp nhận sự cố", exact: true }).click();
   await state(c, "Chờ giao việc");
+  await expect(c.locator(".journey-handoff")).toContainText("Xác minh → Giao việc");
+  await expect(c.locator(".handoff-notice")).toContainText("Xác minh → Giao việc");
+  await expect(c.locator(".handoff-notice")).toContainText("Phụ trách:");
   await c
     .getByLabel("Người hoặc nhóm xử lý", { exact: true })
     .selectOption("person:33333333-3333-4333-8333-333333333333");
@@ -181,6 +204,7 @@ test("G01 four browser roles complete both return loops with timeline, deadline 
   await c.getByLabel("Hạn hoàn thành", { exact: true }).fill(localDue());
   await c.getByRole("button", { name: "Giao xử lý", exact: true }).click();
   await state(c, "Chờ nhận việc");
+  await expect(c.locator(".journey-handoff")).toContainText("Giao việc → Xử lý");
   await login(t, "technician");
   await expect(
     t.getByLabel("Công việc của tôi", { exact: true }),
@@ -189,20 +213,29 @@ test("G01 four browser roles complete both return loops with timeline, deadline 
   await open(t, title);
   await t.getByRole("button", { name: "Nhận xử lý", exact: true }).click();
   await state(t, "Đang xử lý");
+  if (facility) {
+    await t
+      .getByLabel("Chẩn đoán", { exact: true })
+      .fill("Đã kiểm tra nguồn và đầu nối HDMI trong tình huống giả lập.");
+    await t.getByRole("button", { name: "Lưu chẩn đoán", exact: true }).click();
+    await expect(t.locator('[data-action="save_work"]')).toBeEnabled();
+  }
   await t
     .getByLabel("Biện pháp xử lý", { exact: true })
     .fill("Thay cáp HDMI và vệ sinh đầu nối.");
   await t
     .getByLabel("Kết quả xử lý", { exact: true })
     .fill("Thiết bị đã lên hình, đang theo dõi.");
-  await t.getByRole("button", { name: "Lưu kết quả", exact: true }).click();
-  await expect(t.getByRole("status")).toContainText("Lưu kết quả xử lý");
+  await t.locator('[data-action="save_work"]').click();
+  await expect(t.locator(".work-save-feedback")).toContainText(
+    "Lưu kết quả xử lý",
+  );
   for (const width of [1440, 390]) {
     await t.setViewportSize({ width, height: 900 });
     const saveButton = await t
-      .getByRole("button", { name: "Lưu kết quả", exact: true })
+      .locator('[data-action="save_work"]')
       .boundingBox();
-    const saveFeedback = await t.getByRole("status").boundingBox();
+    const saveFeedback = await t.locator(".work-save-feedback").boundingBox();
     expect(saveButton).not.toBeNull();
     expect(saveFeedback).not.toBeNull();
     expect(Math.abs(saveFeedback!.y - saveButton!.y)).toBeLessThan(160);
@@ -226,7 +259,10 @@ test("G01 four browser roles complete both return loops with timeline, deadline 
   ).toHaveCount(0);
   await login(a, "approver");
   await open(a, title);
-  await a.locator(".return-action summary").click();
+  await a
+    .locator(".return-action summary")
+    .filter({ hasText: "Trả lại xử lý" })
+    .click();
   await a
     .getByLabel("Lý do trả lại", { exact: true })
     .fill("Hình còn chớp; cần chạy thử liên tục lâu hơn.");
@@ -243,12 +279,33 @@ test("G01 four browser roles complete both return loops with timeline, deadline 
   await t.getByRole("button", { name: "Gửi nghiệm thu", exact: true }).click();
   await state(t, "Chờ nghiệm thu");
   await refresh(a, "Chờ nghiệm thu");
-  await a
-    .getByRole("button", { name: "Phê duyệt và đóng hồ sơ", exact: true })
-    .click();
+  if (facility) {
+    await a.getByLabel("Đã kiểm tra chức năng và đạt", { exact: true }).check();
+    await a
+      .getByLabel("Kết quả kiểm tra chức năng", { exact: true })
+      .fill("Đã kiểm tra liên tục 30 phút, hình ảnh ổn định.");
+    await a
+      .getByLabel("Đã bàn giao cho đơn vị sử dụng", { exact: true })
+      .check();
+    await a
+      .getByLabel("Người hoặc đơn vị nhận bàn giao", { exact: true })
+      .fill("Đơn vị sử dụng giả lập");
+    await a
+      .getByRole("button", { name: "Nghiệm thu và bàn giao", exact: true })
+      .click();
+  } else {
+    await a
+      .getByRole("button", { name: "Phê duyệt và đóng hồ sơ", exact: true })
+      .click();
+  }
   await state(a, "Đã đóng");
   await refresh(r, "Đã đóng");
-  await expect(r.locator(".closure")).toContainText("Nghiệm thu Demo");
+  await expect(r.locator(".closure")).toContainText(
+    catalog.people.find(
+      (person) => person.id === "44444444-4444-4444-8444-444444444444",
+    ).name,
+  );
+  await r.getByRole("button", { name: /^Xem toàn bộ lịch sử/ }).click();
   await expect(r.locator(".timeline")).toContainText(
     "Cần bổ sung trạng thái đèn nguồn",
   );
@@ -258,7 +315,11 @@ test("G01 four browser roles complete both return loops with timeline, deadline 
     .getByText("Thông tin phiên bản và liên kết quy trình", { exact: true })
     .click();
   await expect(r.locator(".technical-details")).toContainText(
-    "g01@1.0.0 / g01-case@1.0.0 / g01-facilities@1.0.0",
+    [
+      catalog.versions.package,
+      catalog.versions.schema,
+      catalog.versions.workflow,
+    ].join(" / "),
   );
   await noOverflow(r);
   await r.screenshot({

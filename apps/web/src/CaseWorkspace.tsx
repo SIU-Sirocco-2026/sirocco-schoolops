@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
-import { useEffect, useRef, useState } from "react";
-import { useMotionArrival } from "./useMotionArrival.js";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  ActionButton,
+  ActionFeedback,
+  RefreshButton,
+} from "./ActionFeedback.js";
+import { SegmentedControl } from "./SegmentedControl.js";
+import { CaseProgress } from "./CaseProgress.js";
+import { useSceneMotion } from "./scene-motion.js";
+import {
+  IconAlarm,
   IconArrowLeft,
   IconArrowUpRight,
+  IconArrowDown,
   IconCheck,
   IconChevronRight,
   IconPlus,
@@ -22,16 +31,22 @@ import {
   IconClipboardCheck,
   IconFlagCheck,
   IconPhoto,
+  IconLoader2,
   IconArrowRight,
   IconBuilding,
 } from "@tabler/icons-react";
 import {
   FacilityActions,
+  amountVnd,
+  type CostLedger,
   blockers,
   outcomes,
   priorities,
   repairModes,
 } from "./FacilityActions.js";
+import { CaseEvidenceDownload, CostFacts, SlaFacts, isFacilityRouting, type Sla } from "./FacilityFacts.js";
+import { FacilityReminders, FacilityReport } from "./FacilityReport.js";
+import { CaseUsagePanel } from "./FacilityUsage.js";
 import { CaseDistribution, type CaseSummary } from "./CaseDistribution.js";
 import {
   AccessLog,
@@ -57,16 +72,20 @@ import {
 type Person = { id: string; name: string; roles: string[] };
 type Catalog = {
   rooms: { id: string; name: string }[];
-  assets: { id: string; room_id: string; name: string }[];
+  assets: { id: string; room_id: string; name: string; state?: string | null }[];
   people: Person[];
   teams: { id: string; name: string }[];
   intakeTeams?: { id: string; name: string }[];
   canCreate: boolean;
   canAudit?: boolean;
+  canAssignBudgetApprover?: boolean;
   versions?: { adapter?: string };
 };
 type Case = {
   id: string;
+  archivedAt?: string | null;
+  technicalFixture?: boolean;
+  requiresBudgetApprover?: boolean;
   code: string;
   title: string;
   description: string;
@@ -93,7 +112,9 @@ type Case = {
   canReadInternalNotes?: boolean;
   responseDueAt?: string | null;
   firstResponseAt?: string | null;
+  sla?: Sla | null;
   facilityWork?: {
+    costs?: CostLedger;
     mode?: keyof typeof repairModes;
     diagnosis?: string;
     wait?: {
@@ -120,6 +141,7 @@ type Case = {
   measures: string | null;
   result: string | null;
   actions: string[];
+  requiresAction: boolean;
   evidencePolicy: { submit: { minClean: number; mimeTypes?: string[] } };
   packageVersion: string;
   schemaVersion: string;
@@ -143,6 +165,7 @@ type Event = {
 type Detail = {
   item: Case;
   timeline: Event[];
+  synchronization?: { id: string; action: string; state: string }[];
   duplicateCandidates?: { id: string; code: string; title: string }[];
 };
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -156,10 +179,17 @@ export const statusNames: Record<string, string> = {
   budget_review: "Chờ duyệt chi phí",
   closed: "Đã đóng",
 };
+const statusIcons: Record<string, typeof IconClock> = {
+  verification: IconSearch,
+  supplement: IconClipboardList,
+  assignment: IconUserCheck,
+  assigned: IconClock,
+  in_progress: IconTool,
+  acceptance: IconClipboardCheck,
+  budget_review: IconClipboardCheck,
+  closed: IconCircleCheck,
+};
 const actionNames: Record<string, string> = {
-  confirm: "Xác minh cảnh báo",
-  dismiss: "Đóng sau xác minh",
-  resolve: "Hoàn tất ứng phó và đóng",
   created: "Báo sự cố",
   accept: "Tiếp nhận",
   return_info: "Yêu cầu bổ sung",
@@ -175,6 +205,11 @@ const actionNames: Record<string, string> = {
   request_budget: "Gửi duyệt chi phí",
   approve_budget: "Duyệt chi phí",
   reject_budget: "Từ chối dự toán",
+  record_actual_cost: "Ghi chi phí thực tế",
+  close_without_repair: "Đóng khi chưa khắc phục",
+  workflow_cancelled: "Đã huỷ yêu cầu chuyển bước",
+  usage_restricted: "Cập nhật hạn chế sử dụng",
+  usage_restored: "Khôi phục sử dụng",
   reject: "Đóng vì không xác nhận sự cố",
   mark_duplicate: "Đóng hồ sơ trùng",
   withdraw: "Rút yêu cầu",
@@ -199,7 +234,7 @@ const date = (v: string) =>
 const initial = {
   title: "",
   roomId: "A101",
-  assetId: "A101-PROJECTOR",
+  assetId: "",
   description: "",
 };
 
@@ -208,14 +243,16 @@ export function CaseWorkspace({
   prefix = "g01",
   initialCase = null,
   defaultMine = false,
+  caseContext,
 }: {
   request: Request;
   prefix?: string;
   initialCase?: string | null;
   defaultMine?: boolean;
+  caseContext?: ReactNode;
 }) {
   const basePath = `/api/${prefix}`;
-  const usesCaseLayout = ["g01", "g02", "g03"].includes(prefix);
+  const usesCaseLayout = ["g01", "g03"].includes(prefix);
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [workspaceTab, setWorkspaceTab] = useState<"cases" | "overview">(
     "cases",
@@ -233,12 +270,45 @@ export function CaseWorkspace({
   const [catalog, setCatalog] = useState<Catalog | null>(null),
     [items, setItems] = useState<Case[]>([]),
     [total, setTotal] = useState(0);
-  const [detail, setDetail] = useState<Detail | null>(null);
+  const [loadedDetail, setDetail] = useState<Detail | null>(null);
+  const detail = loadedDetail?.item.id === selected ? loadedDetail : null;
+  const cancelledSync = detail?.item.syncStatus !== "ready" &&
+    !!detail?.synchronization?.length &&
+    detail.synchronization.every(({ state }) => state === "cancelled");
+  const detailSurface = useRef<HTMLDivElement>(null);
+  useSceneMotion(detailSurface, detail?.item.id || "");
   const detailSnapshot = useRef(detail);
   detailSnapshot.current = detail;
   const [revisionChanged, setRevisionChanged] = useState(false);
   const [discardGeneration, setDiscardGeneration] = useState(0);
   const [factsExpanded, setFactsExpanded] = useState(false);
+  const [historyExpanded, setHistoryExpanded] = useState(false);
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const [completedAction, setCompletedAction] = useState<string | null>(null);
+  const actionInFlight = useRef(false);
+  const [evidenceUploading, setEvidenceUploading] = useState(false);
+  const actionFocus = useRef<string | null>(null);
+  const taskColumn = useRef<HTMLElement | null>(null);
+  const [taskVisible, setTaskVisible] = useState(true);
+  useEffect(() => {
+    setHistoryExpanded(false);
+    setCompletedAction(null);
+    actionFocus.current = null;
+  }, [selected]);
+  useEffect(() => {
+    if (!completedAction) return;
+    const timer = window.setTimeout(() => setCompletedAction(null), 2500);
+    return () => window.clearTimeout(timer);
+  }, [completedAction]);
+  useEffect(() => {
+    const node = taskColumn.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setTaskVisible(!!entry?.isIntersecting),
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [detail?.item.id, detail?.item.syncStatus]);
   const [detailError, setDetailError] = useState("");
   const [listError, setListError] = useState("");
   const [pollError, setPollError] = useState("");
@@ -246,6 +316,7 @@ export function CaseWorkspace({
     [q, setQ] = useState(""),
     [search, setSearch] = useState(""),
     [mine, setMine] = useState(defaultMine),
+    [archived, setArchived] = useState(false),
     [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false),
     [form, setForm] = useState(initial),
@@ -263,9 +334,10 @@ export function CaseWorkspace({
     !!hazard ||
     immediate;
   const university =
-    prefix === "g01" && catalog?.versions?.adapter === "facility-v2";
+    prefix === "g01" && isFacilityRouting(catalog?.versions?.adapter);
   const physicalSafety =
-    prefix === "g03" && catalog?.versions?.adapter === "safety-v2";
+    prefix === "g03" &&
+    ["safety-v2", "safety-v3"].includes(catalog?.versions?.adapter || "");
   const creationSaved = useUnsavedChanges(hasCreationDraft, {
     view: caseViews[prefix]!,
   });
@@ -322,6 +394,7 @@ export function CaseWorkspace({
     const params = new URLSearchParams({
       page: String(page),
       mine: String(mine),
+      archived: String(archived),
       bucket,
     });
     if (status) params.set("status", status);
@@ -391,7 +464,7 @@ export function CaseWorkspace({
     return () => {
       generation.current++;
     };
-  }, [status, search, mine, page, bucket]);
+  }, [status, search, mine, page, bucket, archived]);
   useEffect(() => {
     setDetail(null);
     setRevisionChanged(false);
@@ -411,22 +484,46 @@ export function CaseWorkspace({
     setEvidenceReady(false);
   }, [detail?.item.taskId]);
   useEffect(() => {
-    if (!selected || !detail || detail.item.syncStatus === "ready") return;
+    if (!selected || !detail || busy || refreshing || evidenceUploading) return;
+    const syncing = detail.item.syncStatus !== "ready";
+    if (cancelledSync) return;
+    if (
+      !syncing &&
+      (prefix !== "g01" ||
+        detail.item.status === "closed" ||
+        detail.item.archivedAt)
+    )
+      return;
+    const interval = syncing ? 3000 : 15000;
     let active = true,
       inFlight = false,
       stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function poll() {
-      if (!active || stopped || inFlight || document.hidden) return;
+      if (
+        !active ||
+        stopped ||
+        inFlight ||
+        document.hidden ||
+        actionInFlight.current
+      )
+        return;
       inFlight = true;
-      let delay = 3000;
+      let delay = interval;
       try {
+        const previous = detailSnapshot.current?.item;
         const data = await loadDetail(selected!);
         if (!active || currentSelection.current !== selected || document.hidden)
           return;
         setPollError("");
-        if (data?.item.syncStatus === "ready") stopped = true;
-        await latestListLoader.current();
+        if (
+          data &&
+          (data.item.revision !== previous?.revision ||
+            data.item.syncStatus !== previous.syncStatus)
+        ) {
+          if (syncing && data.item.syncStatus === "ready") stopped = true;
+          await latestListLoader.current();
+        }
       } catch (e) {
         if (active && currentSelection.current === selected) {
           setPollError((e as Error).message);
@@ -445,16 +542,26 @@ export function CaseWorkspace({
       clearTimeout(timer);
       if (!document.hidden) void poll();
     }
-    timer = setTimeout(() => void poll(), 3000);
+    timer = setTimeout(() => void poll(), interval);
     document.addEventListener("visibilitychange", visibilityChanged);
     return () => {
       active = false;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", visibilityChanged);
     };
-  }, [selected, detail?.item.syncStatus]);
+  }, [
+    selected,
+    detail?.item.syncStatus,
+    detail?.item.status,
+    detail?.item.archivedAt,
+    cancelledSync,
+    busy,
+    refreshing,
+    evidenceUploading,
+  ]);
   async function refresh(discardAccepted = false) {
     const selection = selected;
+    detailGeneration.current++;
     setRefreshing(true);
     setError("");
     setPollError("");
@@ -480,6 +587,9 @@ export function CaseWorkspace({
   }
   async function create(event: React.FormEvent) {
     event.preventDefault();
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
+    setPendingAction("create");
     setBusy(true);
     setError("");
     setNotice("");
@@ -521,118 +631,198 @@ export function CaseWorkspace({
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      actionInFlight.current = false;
+      setPendingAction(null);
       setBusy(false);
     }
   }
   async function act(action: string, fields: Record<string, unknown> = {}) {
-    if (!detail || detailError || revisionChanged) return;
+    if (
+      !detail ||
+      detailError ||
+      revisionChanged ||
+      refreshing ||
+      evidenceUploading ||
+      actionInFlight.current
+    )
+      return;
+    const caseId = detail.item.id;
+    actionInFlight.current = true;
+    detailGeneration.current++;
+    actionFocus.current = action;
+    setPendingAction(action);
+    setCompletedAction(null);
     setBusy(true);
     setError("");
     setNotice("");
     try {
+      const usageAction = action === "usage_restricted" || action === "usage_restored";
       const data = await request<{ item: Case; message?: string }>(
-        `${basePath}/cases/${detail.item.id}/actions`,
+        `${basePath}/cases/${detail.item.id}/${usageAction ? "impact" : "actions"}`,
         {
           method: "POST",
           body: JSON.stringify({
-            action,
-            revision: detail.item.revision,
+            ...(usageAction
+              ? { caseRevision: detail.item.revision }
+              : { action, revision: detail.item.revision }),
             ...fields,
           }),
         },
       );
       setNotice(
-        data.message ||
-          `${actionNames[action]}. Hồ sơ ${data.item.code}: ${statusNames[data.item.status]}.`,
+        data.message || (usageAction
+          ? `${actionNames[action]}. Hồ sơ ${detail.item.code}.`
+          : `${actionNames[action]}. Hồ sơ ${data.item.code}: ${statusNames[data.item.status]}.`),
       );
-      await loadDetail(data.item.id, true);
+      const updated = await loadDetail(caseId, true);
       await loadList();
+      if (updated?.item.syncStatus === "ready" && currentSelection.current === caseId)
+        setCompletedAction(action);
     } catch (e) {
-      setError((e as Error).message);
-      await refresh();
-      setError((e as Error).message);
+      if (currentSelection.current === caseId) {
+        await refresh();
+        if (currentSelection.current === caseId)
+          setError(
+            e instanceof ApiError && ["STALE_REVISION", "STALE_IMPACT", "STALE_IMPACT_CASE"].includes(e.code ?? "")
+              ? "Hồ sơ vừa thay đổi. Thao tác của bạn chưa được áp dụng. Kiểm tra bước hiện tại trước khi tiếp tục."
+              : (e as Error).message,
+          );
+      }
     } finally {
+      actionInFlight.current = false;
+      setPendingAction(null);
       setBusy(false);
     }
   }
+  useEffect(() => {
+    if (busy || !actionFocus.current) return;
+    const action = actionFocus.current;
+    actionFocus.current = null;
+    // A revision replaces the form. Restore focus only when it was lost there.
+    if (document.activeElement !== document.body) return;
+    const node = detailPanel.current?.querySelector<HTMLButtonElement>(
+      `[data-action="${action}"]`,
+    );
+    if (node && !node.disabled && node.getClientRects().length)
+      node.focus({ preventScroll: true });
+    else detailHeading.current?.focus({ preventScroll: true });
+  }, [busy, detail?.item.revision]);
+  function focusTask() {
+    const node = document.getElementById(`case-actions-${prefix}`);
+    node?.focus({ preventScroll: true });
+    node?.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+  const timeline =
+    detail?.timeline.filter(
+      (event) =>
+        event.action !== "action_requested" ||
+        (detail.item.syncStatus !== "ready" &&
+          event.revision === detail.item.revision),
+    ) || [];
   const name = (id: string | null) =>
     catalog?.people.find((p) => p.id === id)?.name ||
     detail?.timeline.find((e) => e.actorId === id)?.actorName ||
     (id ? "Tài khoản đã thay đổi quyền" : "Chưa giao");
-  const nextStep =
-    detail &&
-    (detail.item.syncStatus !== "ready"
-      ? "Đã nhận yêu cầu. Hệ thống đang xác nhận chuyển bước; bạn không cần gửi lại."
-      : detail.item.status === "closed"
-        ? "Hồ sơ đã hoàn tất. Kết quả và lịch sử được giữ tại đây."
-        : detail.item.actions.includes("assign")
-          ? "Chọn người xử lý, người nghiệm thu và hạn hoàn thành."
-          : detail.item.actions.includes("approve")
-            ? "Kiểm tra kết quả và bằng chứng, sau đó nghiệm thu hoặc trả lại xử lý."
-            : detail.item.actions.includes("resolve")
-              ? "Ghi kết quả ứng phó, tải bằng chứng và nêu lý do trước khi đóng hồ sơ."
-              : detail.item.actions.includes("submit")
-                ? "Cập nhật kết quả, tải bằng chứng của lần xử lý này rồi gửi nghiệm thu."
-                : detail.item.actions.includes("receive")
-                  ? "Nhận công việc để bắt đầu cập nhật kết quả xử lý."
-                  : detail.item.actions.includes("resubmit")
-                    ? "Bổ sung thông tin theo yêu cầu trong lịch sử, sau đó gửi lại."
-                    : detail.item.actions.length
-                      ? "Kiểm tra nội dung và chọn cách xử lý phù hợp."
-                      : `Đang chờ ${detail.item.status === "acceptance" ? name(detail.item.approverId) : ["assigned", "in_progress"].includes(detail.item.status) ? (detail.item.technicianId ? name(detail.item.technicianId) : catalog?.teams.find((t) => t.id === detail.item.teamId)?.name || "người được giao") : name(detail.item.coordinatorId)} thực hiện bước tiếp theo.`);
   const hasFilters = !!(
     q ||
     search ||
     status ||
     mine ||
+    archived ||
     bucket !== "all" ||
     page !== 1
   );
+  const current = detail?.item;
+  const hasCurrentTask = !!current?.requiresAction;
+  const taskState =
+    cancelledSync ? "cancelled" : !current || current.syncStatus !== "ready"
+      ? "syncing"
+      : current.archivedAt || current.status === "closed"
+        ? "finished"
+        : hasCurrentTask
+          ? "action"
+          : "waiting";
+  const canJumpToTask =
+    taskState === "action" && !detailError && !revisionChanged;
+  const responseDue =
+    current && !current.firstResponseAt && current.responseDueAt;
+  const resolutionDue = current?.sla ? current.sla.resolutionDueAt : current?.dueAt;
+  const nextDeadline =
+    current?.facilityWork?.wait?.reviewAt || responseDue || resolutionDue;
+  const nextDeadlineLabel = current?.facilityWork?.wait
+    ? "Xem lại lúc"
+    : responseDue
+      ? "Hạn phản hồi"
+      : "Hạn hoàn thành";
+  const taskLinkLabel = "Đến bước xử lý";
+  const DetailStatusIcon = statusIcons[current?.status || ""] || IconClock;
+  const activeStepLabels: Record<string, string> = {
+    verification:
+      current?.actions.includes("triage_safety") &&
+      !current.safetyDetails?.triage
+        ? "Phân loại nguy cơ"
+        : current?.actions.includes("claim_intake")
+          ? "Nhận hồ sơ từ tổ"
+          : prefix === "g03"
+            ? "Xác minh phản ánh"
+            : "Xác minh sự cố",
+    supplement: "Bổ sung và gửi lại",
+    assignment: "Giao người xử lý",
+    assigned: "Nhận việc",
+    in_progress: "Cập nhật xử lý",
+    budget_review: "Duyệt chi phí",
+    acceptance: "Kiểm tra và nghiệm thu",
+  };
   const visualNextStep =
-    detail &&
-    (detail.item.syncStatus !== "ready"
-      ? "Đang xác nhận…"
-      : detail.item.status === "closed"
-        ? detail.item.outcome
-          ? outcomes[detail.item.outcome]
-          : "Hồ sơ đã đóng"
-        : detail.item.status === "budget_review"
-          ? "Duyệt dự toán"
-          : detail.item.facilityWork?.wait
-            ? blockers[detail.item.facilityWork.wait.blocker]
-            : detail.item.actions.includes("claim_intake")
-              ? "Nhận hồ sơ từ tổ"
-              : detail.item.actions.includes("assign")
-                ? "Giao người xử lý"
-                : detail.item.actions.includes("approve")
-                  ? "Kiểm tra & nghiệm thu"
-                  : detail.item.actions.includes("resolve")
-                    ? "Hoàn tất ứng phó"
-                    : detail.item.actions.includes("submit")
-                      ? "Hoàn tất xử lý"
-                      : detail.item.actions.includes("receive")
-                        ? "Nhận việc"
-                        : detail.item.actions.includes("resubmit")
-                          ? "Bổ sung hồ sơ"
-                          : detail.item.actions.length
-                            ? "Xác minh sự cố"
-                            : "Chờ người phụ trách");
+    cancelledSync ? "Yêu cầu quy trình đã huỷ" : !current || taskState === "syncing"
+      ? "Hệ thống đang xác nhận bước tiếp theo."
+      : current.archivedAt
+        ? "Hồ sơ đã lưu trữ"
+        : current.status === "closed"
+          ? current.outcome
+            ? outcomes[current.outcome]
+            : "Hồ sơ đã đóng"
+          : current.facilityWork?.wait
+            ? blockers[current.facilityWork.wait.blocker]
+            : current.requiresBudgetApprover
+              ? "Chỉ định người duyệt dự toán"
+              : hasCurrentTask
+                ? activeStepLabels[current.status]
+                : current.status === "verification" && prefix === "g01"
+                  ? current.coordinatorId
+                    ? "Chờ điều phối xác minh"
+                    : "Chờ tổ tiếp nhận và xác minh"
+                  : statusNames[current.status];
+  const NextStepIcon =
+    cancelledSync ? IconAlertTriangle : taskState === "syncing"
+      ? IconLoader2
+      : taskState === "finished"
+        ? IconCircleCheck
+        : taskState === "waiting"
+          ? IconClock
+          : current?.status === "acceptance"
+            ? IconClipboardCheck
+            : IconUserCheck;
   const nextOwner =
     detail &&
-    (detail.item.status === "supplement"
-      ? name(detail.item.reporterId)
-      : ["budget_review", "acceptance", "closed"].includes(detail.item.status)
-        ? name(detail.item.approverId)
-        : ["assigned", "in_progress"].includes(detail.item.status)
-          ? detail.item.technicianId
-            ? name(detail.item.technicianId)
-            : catalog?.teams.find((t) => t.id === detail.item.teamId)?.name ||
-              "Chưa giao"
-          : detail.item.coordinatorId
-            ? name(detail.item.coordinatorId)
-            : catalog?.intakeTeams?.find(
-                (team) => team.id === detail.item.intakeTeamId,
-              )?.name || "Chờ tổ tiếp nhận");
+    (detail.item.facilityWork?.wait
+      ? name(detail.item.facilityWork.wait.ownerId)
+      : detail.item.status === "supplement"
+        ? name(detail.item.reporterId)
+        : detail.item.requiresBudgetApprover
+          ? name(detail.item.coordinatorId)
+          : ["budget_review", "acceptance", "closed"].includes(detail.item.status)
+            ? name(detail.item.approverId)
+            : ["assigned", "in_progress"].includes(detail.item.status)
+              ? detail.item.technicianId
+                ? name(detail.item.technicianId)
+                : catalog?.teams.find((t) => t.id === detail.item.teamId)?.name ||
+                  "Chưa giao"
+              : detail.item.coordinatorId
+                ? name(detail.item.coordinatorId)
+                : catalog?.intakeTeams?.find(
+                    (team) => team.id === detail.item.intakeTeamId,
+                  )?.name || "Chờ tổ tiếp nhận");
   const bucketLabels: Record<string, string> = {
     all: "Tất cả",
     open: "Đang mở",
@@ -641,8 +831,10 @@ export function CaseWorkspace({
     closed_other: "Đóng theo kết quả khác",
     response_overdue: "Trễ phản hồi",
     waiting: "Đang chờ điều kiện xử lý",
+    budget_assignment: "Cần chỉ định người duyệt",
   };
   function selectBucket(id: string) {
+    setArchived(false);
     setBucket(id);
     setStatus("");
     setMine(false);
@@ -655,11 +847,13 @@ export function CaseWorkspace({
     bucketLabels[bucket],
     status && statusNames[status],
     mine && "Công việc của tôi",
+    archived && "Hồ sơ kiểm thử / lưu trữ",
     search && `Tìm “${search}”`,
   ]
     .filter(Boolean)
     .join(" · ");
   function clearFilters() {
+    setArchived(false);
     setBucket("all");
     setStatus("");
     setMine(false);
@@ -667,40 +861,43 @@ export function CaseWorkspace({
     setQ("");
     setPage(1);
   }
-  const viewMotion = useMotionArrival(
-    `${workspaceTab}:${selected}:${showCreate}`,
-  );
+  const responseCount = summary?.response_overdue ?? 0;
+  const responseFilter = bucket === "response_overdue";
   return (
     <div
-      ref={viewMotion}
+      onChange={() => {
+        setCompletedAction(null);
+        setNotice("");
+      }}
       className={`g01 ${selected ? "has-selection" : ""} ${usesCaseLayout ? "g01-redesign" : ""}`}
     >
       {usesCaseLayout && !selected && (
         <div className="workspace-viewbar">
-          <nav className="workspace-views" aria-label="Góc nhìn hồ sơ">
-            <button
-              type="button"
-              aria-pressed={workspaceTab === "cases"}
-              onClick={() => setWorkspaceTab("cases")}
-            >
-              <IconListDetails size={18} aria-hidden="true" />
-              Hồ sơ
-            </button>
-            <button
-              type="button"
-              aria-pressed={workspaceTab === "overview"}
-              onClick={() => {
-                setShowCreate(false);
-                setWorkspaceTab("overview");
-              }}
-            >
-              <IconChartBar size={18} aria-hidden="true" />
-              Tổng quan
-            </button>
-          </nav>
+          <SegmentedControl
+            label="Góc nhìn hồ sơ"
+            value={workspaceTab}
+            options={[
+              {
+                value: "cases",
+                label: "Hồ sơ",
+                icon: <IconListDetails size={18} aria-hidden="true" />,
+              },
+              {
+                value: "overview",
+                label: "Tổng quan",
+                icon: <IconChartBar size={18} aria-hidden="true" />,
+              },
+            ]}
+            onChange={(value) => {
+              if (value === "overview") setShowCreate(false);
+              setWorkspaceTab(value);
+            }}
+          />
           {catalog?.canCreate && (
             <button
               className="button primary"
+              aria-expanded={showCreate}
+              aria-controls={showCreate ? `report-form-${prefix}` : undefined}
               onClick={() => {
                 setShowCreate((v) => !v);
                 setWorkspaceTab("cases");
@@ -717,6 +914,99 @@ export function CaseWorkspace({
           )}
         </div>
       )}
+      {university &&
+        !selected &&
+        !showCreate &&
+        workspaceTab === "cases" &&
+        (responseCount > 0 || responseFilter) && (
+          <button
+            type="button"
+            className="response-shortcut"
+            aria-pressed={responseFilter}
+            onClick={() => {
+              if (responseFilter) {
+                setBucket("all");
+                setPage(1);
+              } else {
+                selectBucket("response_overdue");
+              }
+            }}
+          >
+            <span className="response-shortcut-icon">
+              <IconAlarm size={22} aria-hidden="true" />
+            </span>
+            <span className="response-shortcut-copy">
+              <strong>Cần phản hồi</strong>
+              <span>{responseCount} hồ sơ trễ hạn</span>
+            </span>
+            <span className="response-shortcut-action" aria-hidden="true">
+              {responseFilter ? "Đang lọc" : "Xem hồ sơ"}
+              {responseFilter ? (
+                <IconCheck size={17} />
+              ) : (
+                <IconArrowRight size={17} />
+              )}
+            </span>
+          </button>
+        )}
+      {catalog?.versions?.adapter === "facility-v3" && prefix === "g01" && !selected && !showCreate && workspaceTab === "cases" && (
+        <FacilityReminders request={request} openCase={chooseCase} onDenied={clearDeniedSnapshot} />
+      )}
+      {usesCaseLayout &&
+        summary &&
+        !selected &&
+        !showCreate &&
+        workspaceTab === "cases" && (
+          <section className="queue-pulse" aria-label="Tóm tắt hàng đợi">
+            {[
+              {
+                key: "open",
+                label: "Đang mở",
+                count: summary.open,
+                icon: IconClock,
+              },
+              {
+                key: "overdue",
+                label: "Quá hạn",
+                count: summary.overdue,
+                icon: IconAlertTriangle,
+              },
+              {
+                key: "waiting",
+                label: "Chờ điều kiện",
+                count: summary.waiting ?? 0,
+                icon: IconTool,
+              },
+              {
+                key: "completed",
+                label: "Đã khắc phục",
+                count: summary.completed,
+                icon: IconCircleCheck,
+              },
+            ].map((s) => (
+              <button
+                type="button"
+                key={s.key}
+                aria-label={"Lọc hồ sơ: " + s.label}
+                aria-pressed={bucket === s.key}
+                onClick={() => selectBucket(bucket === s.key ? "all" : s.key)}
+              >
+                <span className={"queue-pulse-icon " + s.key}>
+                  <s.icon size={21} aria-hidden="true" />
+                </span>
+                <span>
+                  {s.label}
+                  <strong>{s.count}</strong>
+                </span>
+                {bucket === s.key ? (
+                  <IconCheck size={17} aria-hidden="true" />
+                ) : (
+                  <IconArrowUpRight size={17} aria-hidden="true" />
+                )}
+              </button>
+            ))}
+          </section>
+        )}
       {summary && (
         <section
           className="report-summary"
@@ -733,9 +1023,6 @@ export function CaseWorkspace({
                 <h2>Tổng quan xử lý</h2>
                 <p>Trong quyền xem của bạn</p>
               </div>
-              <span className="overview-caption">
-                Chọn số liệu để mở danh sách
-              </span>
             </div>
           )}
           {(
@@ -813,6 +1100,13 @@ export function CaseWorkspace({
           {usesCaseLayout && (
             <CaseDistribution summary={summary} select={selectBucket} />
           )}
+          {prefix === "g01" && !selected && !showCreate && workspaceTab === "overview" && (
+            <FacilityReport request={request} openCase={chooseCase} statusNames={statusNames}
+              onDenied={(error) => {
+                clearDeniedSnapshot(error);
+                setError(error.message);
+              }} />
+          )}
         </section>
       )}
       <div className="g01-toolbar" hidden={usesCaseLayout}>
@@ -821,9 +1115,7 @@ export function CaseWorkspace({
           <p className="intro">
             {prefix === "g03"
               ? "Theo dõi phản ánh an toàn trong phạm vi được cấp quyền."
-              : prefix === "g02"
-                ? "Xác minh cảnh báo, ghi biện pháp và theo dõi kết quả xử lý."
-                : "Báo hỏng, phối hợp xử lý và nghiệm thu tại một nơi."}
+              : "Báo hỏng, phối hợp xử lý và nghiệm thu tại một nơi."}
           </p>
         </div>
         {catalog?.canCreate && (
@@ -847,15 +1139,14 @@ export function CaseWorkspace({
           catalog &&
           !detailError &&
           detail.item.syncStatus === "ready" &&
-          (detail.item.actions.includes("submit") ||
-            detail.item.actions.includes("resolve"))
+          detail.item.actions.includes("submit")
         ) && (
           <div role="status" className="message success">
             {notice}
           </div>
         )}
       {showCreate && catalog && (
-        <section className="panel report-panel">
+        <section className="panel report-panel" id={`report-form-${prefix}`}>
           <div className="section-heading">
             <div>
               <h2>{labels.form}</h2>
@@ -916,6 +1207,7 @@ export function CaseWorkspace({
               catalog={catalog}
               prefix="new"
               disabled={busy}
+              activeAssetsOnly={prefix === "g01"}
               change={(v) => {
                 setForm(v);
                 setKey(crypto.randomUUID());
@@ -940,137 +1232,17 @@ export function CaseWorkspace({
                 </select>
               </label>
             )}
-            <button type="submit" className="button primary" disabled={busy}>
-              {busy ? "Đang gửi…" : labels.submit}
-            </button>
+            <ActionButton
+              action="create"
+              pending={busy}
+              type="submit"
+              className="button primary"
+              disabled={busy}
+            >
+              {labels.submit}
+            </ActionButton>
           </form>
         </section>
-      )}
-      <form
-        className="filters"
-        hidden={
-          usesCaseLayout &&
-          (!!selected || showCreate || workspaceTab !== "cases")
-        }
-        onSubmit={(e) => {
-          e.preventDefault();
-          setPage(1);
-          setSearch(q);
-        }}
-      >
-        <div className="filter-search">
-          <label>
-            Tìm hồ sơ
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Mã, tiêu đề hoặc mô tả"
-              maxLength={160}
-            />
-          </label>
-          <button className="button secondary" type="submit">
-            {usesCaseLayout && <IconSearch size={17} aria-hidden="true" />}
-            Tìm kiếm
-          </button>
-          {usesCaseLayout && (
-            <button
-              type="button"
-              className="button secondary mobile-filter-toggle"
-              aria-label="Bộ lọc hồ sơ"
-              aria-expanded={filtersExpanded}
-              aria-controls={`case-filters-${prefix}`}
-              onClick={() => setFiltersExpanded((v) => !v)}
-            >
-              <IconAdjustmentsHorizontal size={17} aria-hidden="true" />
-              Bộ lọc
-            </button>
-          )}
-        </div>
-        <div
-          id={`case-filters-${prefix}`}
-          className={`filter-options ${filtersExpanded ? "expanded" : ""}`}
-        >
-          <label>
-            Trạng thái
-            <select
-              aria-label="Trạng thái"
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Tất cả trạng thái</option>
-              {Object.entries(statusNames)
-                .filter(([k]) => k !== "budget_review" || prefix === "g01")
-                .map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label className="check-filter">
-            <input
-              type="checkbox"
-              checked={mine}
-              onChange={(e) => {
-                setMine(e.target.checked);
-                setPage(1);
-              }}
-            />
-            Công việc của tôi
-          </label>
-          <button
-            className="button secondary"
-            type="button"
-            data-list-refresh
-            disabled={busy || loading || refreshing}
-            onClick={() => {
-              if (confirmCaseRefresh(caseViews[prefix]!, selected))
-                void refresh(true);
-            }}
-          >
-            Làm mới hồ sơ
-          </button>
-          <button
-            className="button secondary"
-            type="button"
-            disabled={!hasFilters}
-            onClick={clearFilters}
-          >
-            Bỏ bộ lọc
-          </button>
-        </div>
-      </form>
-      {university &&
-        !selected &&
-        !showCreate &&
-        workspaceTab === "cases" &&
-        !!summary?.response_reminded && (
-          <button
-            className="button secondary"
-            type="button"
-            onClick={() => selectBucket("response_overdue")}
-          >
-            {summary.response_reminded} hồ sơ đến hạn cần phản hồi
-          </button>
-        )}
-      {!loading && !listError && (
-        <p
-          className="filter-summary"
-          hidden={
-            usesCaseLayout &&
-            (!!selected || showCreate || workspaceTab !== "cases")
-          }
-          aria-live="polite"
-          aria-atomic="true"
-          aria-label="Bộ lọc đang áp dụng"
-        >
-          Đang xem: {appliedFilters}. {total} hồ sơ phù hợp · Trang {page} /{" "}
-          {Math.max(1, Math.ceil(total / 25))}.
-        </p>
       )}
       <div className="work-grid g01-grid">
         <section
@@ -1085,10 +1257,151 @@ export function CaseWorkspace({
             <h2 ref={listHeading} tabIndex={-1}>
               Danh sách hồ sơ <span className="muted-count">{total}</span>
             </h2>
-            <small>{mine ? "Cần bạn thao tác" : "Theo quyền của bạn"}</small>
+            {mine && <small>Cần bạn thao tác</small>}
+            {catalog?.canAssignBudgetApprover && (
+              <button
+                type="button"
+                className="button secondary"
+                aria-pressed={bucket === "budget_assignment"}
+                onClick={() =>
+                  selectBucket(
+                    bucket === "budget_assignment" ? "all" : "budget_assignment",
+                  )
+                }
+              >
+                Cần chỉ định người duyệt
+              </button>
+            )}
           </div>
+          <form
+            className="filters"
+            hidden={
+              usesCaseLayout &&
+              (!!selected || showCreate || workspaceTab !== "cases")
+            }
+            onSubmit={(e) => {
+              e.preventDefault();
+              setPage(1);
+              setSearch(q);
+            }}
+          >
+            <div className="filter-search">
+              <label>
+                Tìm hồ sơ
+                <input
+                  type="search"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Mã, tiêu đề hoặc mô tả"
+                  maxLength={160}
+                />
+              </label>
+              <button className="button secondary" type="submit">
+                {usesCaseLayout && <IconSearch size={17} aria-hidden="true" />}
+                Tìm kiếm
+              </button>
+              {usesCaseLayout && (
+                <button
+                  type="button"
+                  className="button secondary mobile-filter-toggle"
+                  aria-label="Bộ lọc hồ sơ"
+                  aria-expanded={filtersExpanded}
+                  aria-controls={`case-filters-${prefix}`}
+                  onClick={() => setFiltersExpanded((v) => !v)}
+                >
+                  <IconAdjustmentsHorizontal size={17} aria-hidden="true" />
+                  Bộ lọc
+                </button>
+              )}
+            </div>
+            <div
+              id={`case-filters-${prefix}`}
+              className={`filter-options ${filtersExpanded ? "expanded" : ""}`}
+            >
+              <label>
+                Trạng thái
+                <select
+                  aria-label="Trạng thái"
+                  value={status}
+                  onChange={(e) => {
+                    setStatus(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Tất cả trạng thái</option>
+                  {Object.entries(statusNames)
+                    .filter(([k]) => k !== "budget_review" || prefix === "g01")
+                    .map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label className="check-filter">
+                <input
+                  type="checkbox"
+                  checked={mine}
+                  onChange={(e) => {
+                    setMine(e.target.checked);
+                    setPage(1);
+                  }}
+                />
+                Công việc của tôi
+              </label>
+              <label className="check-filter">
+                <input
+                  type="checkbox"
+                  checked={archived}
+                  onChange={(e) => {
+                    setArchived(e.target.checked);
+                    setMine(false);
+                    setBucket("all");
+                    setPage(1);
+                  }}
+                />
+                Hồ sơ kiểm thử / lưu trữ
+              </label>
+              <RefreshButton
+                label="Làm mới hồ sơ"
+                busy={refreshing}
+                data-list-refresh
+                disabled={busy || loading}
+                onClick={() => {
+                  if (confirmCaseRefresh(caseViews[prefix]!, selected))
+                    void refresh(true);
+                }}
+              />
+              <button
+                className="button secondary"
+                type="button"
+                disabled={!hasFilters}
+                onClick={clearFilters}
+              >
+                Bỏ bộ lọc
+              </button>
+            </div>
+          </form>
+          {!loading && !listError && (
+            <p
+              className="filter-summary"
+              hidden={
+                usesCaseLayout &&
+                (!!selected || showCreate || workspaceTab !== "cases")
+              }
+              aria-live="polite"
+              aria-atomic="true"
+              role="status"
+              aria-label="Bộ lọc đang áp dụng"
+            >
+              Đang xem: {appliedFilters}. {total} hồ sơ phù hợp · Trang {page} /{" "}
+              {Math.max(1, Math.ceil(total / 25))}.
+            </p>
+          )}
           {loading ? (
-            <p className="loading">Đang tải hồ sơ…</p>
+            <div className="workspace-loading" role="status">
+              Đang tải hồ sơ…
+            </div>
           ) : listError ? (
             <div className="empty">
               <h3>Chưa tải được danh sách hồ sơ</h3>
@@ -1137,72 +1450,110 @@ export function CaseWorkspace({
                   <span />
                 </li>
               )}
-              {items.map((c) => (
-                <li key={c.id}>
-                  <button
-                    className={`task-row ${selected === c.id ? "selected" : ""}`}
-                    aria-current={selected === c.id ? "true" : undefined}
-                    onClick={() => chooseCase(c.id)}
-                  >
-                    <span className="task-copy">
-                      <small>
-                        {c.code} ·{" "}
-                        {catalog?.rooms.find((r) => r.id === c.roomId)?.name}
-                      </small>
-                      <strong>{c.title}</strong>
-                      <small
-                        className={
-                          usesCaseLayout ? "row-date-legacy" : undefined
-                        }
-                      >
-                        {c.dueAt
-                          ? `Hạn: ${date(c.dueAt)}`
-                          : `Tạo: ${date(c.createdAt)}`}
-                      </small>
-                    </span>
-                    <span
-                      className={`status ${c.status === "closed" ? "completed" : c.syncStatus === "ready" ? c.status : "needs_reconciliation"}`}
+              {items.map((c) => {
+                const responseDeadline =
+                  university &&
+                  c.status !== "closed" &&
+                  !c.firstResponseAt &&
+                  c.responseDueAt
+                    ? c.responseDueAt
+                    : null;
+                const deadline = responseDeadline || c.dueAt;
+                const overdue =
+                  !!deadline &&
+                  c.status !== "closed" &&
+                  ((responseFilter && !!responseDeadline) ||
+                    Date.parse(deadline) < Date.now());
+                const RowStatusIcon =
+                  c.syncStatus === "ready"
+                    ? statusIcons[c.status] || IconClock
+                    : IconClock;
+                return (
+                  <li key={c.id}>
+                    <button
+                      className={`task-row ${selected === c.id ? "selected" : ""}`}
+                      aria-current={selected === c.id ? "true" : undefined}
+                      onClick={() => chooseCase(c.id)}
                     >
-                      {c.syncStatus === "ready"
-                        ? statusNames[c.status]
-                        : "Đang xác nhận"}
-                    </span>
-                    {usesCaseLayout && (
-                      <>
-                        <span className="row-owner">
-                          <small>Phụ trách</small>
-                          {c.status === "closed"
-                            ? "Đã hoàn tất"
-                            : c.status === "supplement"
-                              ? name(c.reporterId)
-                              : c.status === "acceptance"
-                                ? name(c.approverId)
-                                : ["assigned", "in_progress"].includes(c.status)
-                                  ? c.technicianId
-                                    ? name(c.technicianId)
-                                    : catalog?.teams.find(
-                                        (t) => t.id === c.teamId,
-                                      )?.name || "Chưa giao"
-                                  : name(c.coordinatorId)}
-                        </span>
-                        <span
-                          className={`row-due ${c.dueAt && c.status !== "closed" && new Date(c.dueAt) < new Date() ? "overdue" : ""}`}
+                      <span className="task-copy">
+                        <small>
+                          {c.code} ·{" "}
+                          {catalog?.rooms.find((r) => r.id === c.roomId)?.name}
+                        </small>
+                        <strong>{c.title}</strong>
+                        <small
+                          className={
+                            usesCaseLayout ? "row-date-legacy" : undefined
+                          }
                         >
-                          <small>
-                            {c.dueAt ? "Hạn hoàn thành" : "Ngày tạo"}
-                          </small>
-                          {date(c.dueAt || c.createdAt)}
-                        </span>
-                        <IconChevronRight
-                          className="row-arrow"
-                          size={18}
-                          aria-hidden="true"
-                        />
-                      </>
-                    )}
-                  </button>
-                </li>
-              ))}
+                          {c.dueAt
+                            ? `Hạn: ${date(c.dueAt)}`
+                            : `Tạo: ${date(c.createdAt)}`}
+                        </small>
+                      </span>
+                      <span
+                        className={`status case-status ${c.syncStatus !== "ready" ? "needs_reconciliation" : c.status === "closed" ? "completed" : c.status}`}
+                      >
+                        <RowStatusIcon size={14} aria-hidden="true" />
+                        {c.syncStatus === "ready"
+                          ? c.requiresBudgetApprover
+                            ? "Chờ chỉ định người duyệt"
+                            : statusNames[c.status]
+                          : "Đang xác nhận"}
+                      </span>
+                      {usesCaseLayout && (
+                        <>
+                          <span className="row-owner">
+                            <small>Phụ trách</small>
+                            {c.status === "closed"
+                              ? "Đã hoàn tất"
+                              : c.status === "supplement"
+                                ? name(c.reporterId)
+                                : !c.requiresBudgetApprover &&
+                                    ["acceptance", "budget_review"].includes(c.status)
+                                  ? name(c.approverId)
+                                  : ["assigned", "in_progress"].includes(
+                                        c.status,
+                                      )
+                                    ? c.technicianId
+                                      ? name(c.technicianId)
+                                      : catalog?.teams.find(
+                                          (t) => t.id === c.teamId,
+                                        )?.name || "Chưa giao"
+                                    : c.coordinatorId
+                                      ? name(c.coordinatorId)
+                                      : catalog?.intakeTeams?.find(
+                                          (team) => team.id === c.intakeTeamId,
+                                        )?.name ||
+                                        (c.intakeTeamId
+                                          ? "Chờ tiếp nhận"
+                                          : "Chưa giao")}
+                          </span>
+                          <span
+                            className={`row-due${overdue ? " overdue" : ""}${responseDeadline ? " response-deadline" : ""}`}
+                          >
+                            <small>
+                              {responseDeadline
+                                ? "Hạn phản hồi"
+                                : c.dueAt
+                                  ? "Hạn hoàn thành"
+                                  : "Ngày tạo"}
+                            </small>
+                            <time dateTime={deadline || c.createdAt}>
+                              {date(deadline || c.createdAt)}
+                            </time>
+                          </span>
+                          <IconChevronRight
+                            className="row-arrow"
+                            size={18}
+                            aria-hidden="true"
+                          />
+                        </>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
           {total > 25 && (
@@ -1236,17 +1587,16 @@ export function CaseWorkspace({
             <h2>Chi tiết hồ sơ</h2>
             {selected && (
               <div className="detail-tools">
-                <button
-                  type="button"
-                  className="text-button"
-                  disabled={busy || loading || refreshing}
+                <RefreshButton
+                  label="Làm mới hồ sơ"
+                  busyLabel="Đang làm mới hồ sơ…"
+                  busy={refreshing}
+                  disabled={busy || loading || evidenceUploading}
                   onClick={() => {
                     if (confirmCaseRefresh(caseViews[prefix]!, selected))
                       void refresh(true);
                   }}
-                >
-                  {refreshing ? "Đang làm mới hồ sơ…" : "Làm mới hồ sơ"}
-                </button>
+                />
                 <button
                   type="button"
                   className="button secondary case-list-return"
@@ -1262,7 +1612,11 @@ export function CaseWorkspace({
             )}
           </div>
           {!detail ? (
-            <div className="detail-empty">
+            <div
+              className={
+                selected && !detailError ? "workspace-loading" : "detail-empty"
+              }
+            >
               <p>
                 {detailError
                   ? "Chưa mở được hồ sơ. Thử làm mới hoặc về danh sách để chọn hồ sơ khác."
@@ -1273,7 +1627,7 @@ export function CaseWorkspace({
               {detailError && <p role="alert">{detailError}</p>}
             </div>
           ) : (
-            <div className="details case-detail">
+            <div className="details case-detail" ref={detailSurface}>
               {detailError && (
                 <p role="alert" className="message error case-read-error">
                   Chưa đọc được trạng thái mới. Nội dung đang nhập vẫn được giữ
@@ -1289,62 +1643,109 @@ export function CaseWorkspace({
                 </p>
               )}
               <span
-                className={`status ${detail.item.status === "closed" ? "completed" : detail.item.status}`}
+                className={`status case-status ${detail.item.status === "closed" ? "completed" : detail.item.status}`}
               >
+                <DetailStatusIcon size={14} aria-hidden="true" />
                 {statusNames[detail.item.status]}
               </span>
               <span className="case-code">{detail.item.code}</span>
+              {detail.item.technicalFixture && (
+                <p className="message">
+                  Hồ sơ kiểm thử kỹ thuật · Không tính vào số liệu công việc vận
+                  hành.
+                </p>
+              )}
+              {detail.item.archivedAt && (
+                <p className="message">
+                  Hồ sơ lưu trữ · Chỉ xem lịch sử, không xử lý tiếp.
+                </p>
+              )}
+              {detail.item.priority && (
+                <span
+                  className={`priority-chip priority-${detail.item.priority}`}
+                >
+                  <IconAlertTriangle size={14} aria-hidden="true" /> Ưu tiên{" "}
+                  {priorities[detail.item.priority]}
+                </span>
+              )}
               <h3 ref={detailHeading} tabIndex={-1}>
                 {detail.item.title}
               </h3>
+              <div
+                className="next-step"
+                data-sync={detail.item.syncStatus}
+                data-task-state={taskState}
+              >
+                {usesCaseLayout && (
+                  <span className="next-step-symbol" aria-hidden="true">
+                    <NextStepIcon size={27} />
+                  </span>
+                )}
+                <div role="status">
+                  <span className="section-kicker">
+                    {
+                      {
+                        action: "Cần bạn thực hiện",
+                        waiting: "Bạn đang theo dõi",
+                        syncing: "Đang chuyển bước",
+                        cancelled: "Cần kiểm tra hồ sơ",
+                        finished: "Đã kết thúc",
+                      }[taskState]
+                    }
+                  </span>
+                  <p>{visualNextStep}</p>
+                  {(taskState === "action" || taskState === "waiting") && (
+                    <dl className="next-facts">
+                      <div>
+                        <dt>Phụ trách</dt>
+                        <dd>{nextOwner}</dd>
+                      </div>
+                      <div>
+                        <dt>{nextDeadlineLabel}</dt>
+                        <dd
+                          className={
+                            nextDeadline &&
+                            Date.parse(nextDeadline) < Date.now()
+                              ? "overdue"
+                              : undefined
+                          }
+                        >
+                          {nextDeadline ? (
+                            <time dateTime={nextDeadline}>
+                              {date(nextDeadline)}
+                            </time>
+                          ) : (
+                            "Chưa đặt hạn"
+                          )}
+                        </dd>
+                      </div>
+                    </dl>
+                  )}
+                </div>
+                {canJumpToTask && (
+                  <button
+                    className="button primary"
+                    type="button"
+                    onClick={focusTask}
+                    disabled={busy || refreshing || evidenceUploading}
+                  >
+                    {taskLinkLabel}{" "}
+                    <IconArrowDown size={16} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+              <p className="case-description">{detail.item.description}</p>
+              {caseContext}
               {usesCaseLayout &&
                 (!detail.item.outcome ||
                   detail.item.outcome === "resolved") && (
-                  <CaseProgress status={detail.item.status} prefix={prefix} />
+                  <CaseProgress
+                    key={`journey-${detail.item.id}`}
+                    owner={nextOwner ?? undefined}
+                    status={detail.item.status}
+                    pending={busy || detail.item.syncStatus !== "ready"}
+                  />
                 )}
-              <p className="case-description">{detail.item.description}</p>
-              <div className="next-step">
-                {usesCaseLayout && (
-                  <span className="next-step-symbol" aria-hidden="true">
-                    {detail.item.status === "closed" ? (
-                      <IconCircleCheck size={27} />
-                    ) : (
-                      <IconUserCheck size={27} />
-                    )}
-                  </span>
-                )}
-                <div>
-                  <span className="section-kicker">
-                    {detail.item.actions.length &&
-                    detail.item.syncStatus === "ready"
-                      ? "Cần bạn thực hiện"
-                      : "Tiến độ xử lý"}
-                  </span>
-                  <p>{usesCaseLayout ? visualNextStep : nextStep}</p>
-                  {usesCaseLayout && (
-                    <small className="next-owner">{nextOwner}</small>
-                  )}
-                </div>
-                {!!detail.item.actions.length &&
-                  detail.item.syncStatus === "ready" && (
-                    <button
-                      className="button primary"
-                      type="button"
-                      onClick={() => {
-                        const node = document.getElementById(
-                          `case-actions-${prefix}`,
-                        );
-                        node?.focus({ preventScroll: true });
-                        node?.scrollIntoView({
-                          block: "start",
-                          behavior: "auto",
-                        });
-                      }}
-                    >
-                      Đến bước xử lý <span aria-hidden="true">↓</span>
-                    </button>
-                  )}
-              </div>
               <dl
                 id={`case-facts-${prefix}`}
                 className={`case-facts ${usesCaseLayout && !factsExpanded ? "compact-facts" : ""}`}
@@ -1361,7 +1762,10 @@ export function CaseWorkspace({
                     Phòng / thiết bị
                   </dt>
                   <dd>
-                    {detail.item.roomId} /{" "}
+                    {catalog?.rooms.find(
+                      (room) => room.id === detail.item.roomId,
+                    )?.name || detail.item.roomId}{" "}
+                    /{" "}
                     {catalog?.assets.find((a) => a.id === detail.item.assetId)
                       ?.name || "Chưa xác định thiết bị"}
                   </dd>
@@ -1399,16 +1803,14 @@ export function CaseWorkspace({
                   </dt>
                   <dd
                     className={
-                      detail.item.dueAt &&
-                      new Date(detail.item.dueAt) < new Date() &&
+                      resolutionDue &&
+                      new Date(resolutionDue) < new Date() &&
                       detail.item.status !== "closed"
                         ? "overdue"
                         : ""
                     }
                   >
-                    {detail.item.dueAt
-                      ? date(detail.item.dueAt)
-                      : "Chưa đặt hạn"}
+                    {resolutionDue ? date(resolutionDue) : detail.item.sla?.paused ? "Đang tạm dừng SLA" : "Chưa đặt hạn"}
                   </dd>
                 </div>
                 <div>
@@ -1437,48 +1839,154 @@ export function CaseWorkspace({
                   <IconChevronRight size={15} aria-hidden="true" />
                 </button>
               )}
-              {detail.item.measures && (
-                <div className="work-result">
-                  <h4>Biện pháp xử lý</h4>
-                  <p>{detail.item.measures}</p>
-                  <h4>Kết quả</h4>
-                  <p>{detail.item.result}</p>
-                </div>
-              )}
-              <Evidence
-                key={`evidence-${detail.item.id}:${detail.item.taskId}:${discardGeneration}`}
-                request={request}
-                caseId={detail.item.id}
-                taskId={detail.item.taskId}
-                prefix={prefix}
-                policy={detail.item.evidencePolicy.submit}
-                onReady={setEvidenceReady}
-                disabled={
-                  busy || refreshing || !!detailError || revisionChanged
-                }
-              />
-              {detail.item.syncStatus !== "ready" ? (
-                <p className="message error">
-                  Yêu cầu đã được lưu. Hệ thống đang xác nhận kết quả và sẽ tự
-                  mở lại thao tác khi sẵn sàng. Hãy giữ nguyên hồ sơ, không gửi
-                  lại.
-                </p>
-              ) : (
-                catalog && (
-                  <Actions
-                    key={`${detail.item.id}:${detail.item.revision}:${discardGeneration}`}
-                    item={detail.item}
-                    catalog={catalog}
-                    busy={busy || refreshing}
-                    blocked={!!detailError || revisionChanged}
-                    act={act}
-                    evidenceReady={evidenceReady}
+              <div className="case-workspace-body">
+                <section
+                  className="case-task-column"
+                  aria-label="Thao tác hồ sơ"
+                  ref={taskColumn}
+                >
+                  {detail.item.syncStatus !== "ready" ? (
+                    <p className="message pending-confirmation" role="status">
+                      {cancelledSync
+                        ? "Yêu cầu quy trình đã huỷ do quyền của người gửi thay đổi. Hồ sơ được giữ để điều phối kiểm tra."
+                        : "Yêu cầu đã được lưu. Hệ thống đang xác nhận kết quả và sẽ tự mở lại thao tác khi sẵn sàng. Hãy giữ nguyên hồ sơ, không gửi lại."}
+                    </p>
+                  ) : (
+                    catalog && (
+                      <ActionFeedback.Provider
+                        value={{
+                          pending: pendingAction,
+                          completed: completedAction,
+                        }}
+                      >
+                        <Actions
+                          key={`${detail.item.id}:${detail.item.revision}:${discardGeneration}`}
+                          item={detail.item}
+                          catalog={catalog}
+                          busy={busy || refreshing || evidenceUploading}
+                          blocked={!!detailError || revisionChanged}
+                          act={act}
+                          evidenceReady={evidenceReady}
+                          prefix={prefix}
+                          notice={notice}
+                          duplicates={detail.duplicateCandidates || []}
+                        />
+                      </ActionFeedback.Provider>
+                    )
+                  )}
+                </section>
+                <section
+                  className="case-context-column"
+                  aria-label="Nội dung và bằng chứng"
+                >
+                  {detail.item.sla && <SlaFacts sla={detail.item.sla} />}
+                  {prefix === "g01" && detail.item.adapter === "facility-v3" && (
+                    <CaseUsagePanel key={`impact-${detail.item.id}:${detail.item.revision}:${discardGeneration}`}
+                      request={request} caseId={detail.item.id} assetId={detail.item.assetId}
+                      owners={(catalog?.people ?? []).filter((person) =>
+                        (person.id === detail.item.coordinatorId && person.roles.includes("coordinator")) ||
+                        (person.id === detail.item.technicianId && person.roles.includes("technician")))}
+                      disabled={busy || refreshing || evidenceUploading || !!detailError || revisionChanged}
+                      act={act} onDenied={clearDeniedSnapshot} name={name} />
+                  )}
+                  {detail.item.facilityWork?.costs && <CostFacts costs={detail.item.facilityWork.costs} />}
+                  {detail.item.facilityWork && (
+                    <section
+                      className="case-facts"
+                      aria-label="Chẩn đoán và tiến độ"
+                    >
+                      {detail.item.priority && (
+                        <p>Mức ưu tiên {priorities[detail.item.priority]}.</p>
+                      )}
+                      {!detail.item.sla && detail.item.responseDueAt && (
+                        <p>
+                          Hạn phản hồi {date(detail.item.responseDueAt)}.
+                          {detail.item.firstResponseAt
+                            ? " Đã phản hồi " +
+                              date(detail.item.firstResponseAt) +
+                              "."
+                            : " Chưa phản hồi."}
+                        </p>
+                      )}
+                      {detail.item.facilityWork.mode && (
+                        <p>
+                          Phương án {repairModes[detail.item.facilityWork.mode]}
+                          .
+                        </p>
+                      )}
+                      {detail.item.facilityWork.diagnosis && (
+                        <p>Chẩn đoán. {detail.item.facilityWork.diagnosis}</p>
+                      )}
+                      {detail.item.facilityWork.wait && (
+                        <p>
+                          {blockers[detail.item.facilityWork.wait.blocker]}.{" "}
+                          {detail.item.facilityWork.wait.reason}. Xem lại{" "}
+                          {date(detail.item.facilityWork.wait.reviewAt)} ·{" "}
+                          {name(detail.item.facilityWork.wait.ownerId)}
+                        </p>
+                      )}
+                      {detail.item.facilityWork.budget && (
+                        <p>
+                          Dự toán{" "}
+                          {new Intl.NumberFormat("vi-VN").format(
+                            detail.item.facilityWork.budget.amount,
+                          )}{" "}
+                          ₫ ·
+                          {
+                            {
+                              requested: " Chờ duyệt",
+                              approved: " Đã duyệt",
+                              rejected: " Đã từ chối",
+                            }[detail.item.facilityWork.budget.status]
+                          }
+                          . {detail.item.facilityWork.budget.decisionReason}
+                        </p>
+                      )}
+                      {detail.item.facilityWork.acceptance && (
+                        <p>
+                          Kiểm tra chức năng.{" "}
+                          {detail.item.facilityWork.acceptance.functionTest}.
+                          Bàn giao cho{" "}
+                          {detail.item.facilityWork.acceptance.handoverTo}.{" "}
+                          {detail.item.facilityWork.acceptance.note}
+                        </p>
+                      )}
+                    </section>
+                  )}
+
+                  {detail.item.measures && (
+                    <div className="work-result">
+                      <h4>Biện pháp xử lý</h4>
+                      <p>{detail.item.measures}</p>
+                      <h4>Kết quả</h4>
+                      <p>{detail.item.result}</p>
+                    </div>
+                  )}
+                  {prefix === "g01" && detail.item.syncStatus === "ready" && (
+                    <CaseEvidenceDownload key={detail.item.id} request={request}
+                      caseId={detail.item.id} code={detail.item.code}
+                      disabled={busy || refreshing || evidenceUploading || !!detailError || revisionChanged}
+                      onDenied={clearDeniedSnapshot} />
+                  )}
+                  <Evidence
+                    key={`evidence-${detail.item.id}:${detail.item.taskId}:${discardGeneration}`}
+                    request={request}
+                    caseId={detail.item.id}
+                    taskId={detail.item.taskId}
                     prefix={prefix}
-                    notice={notice}
-                    duplicates={detail.duplicateCandidates || []}
+                    policy={detail.item.evidencePolicy.submit}
+                    onReady={setEvidenceReady}
+                    onUploadingChange={setEvidenceUploading}
+                    onCaseChanged={() => {
+                      if (!actionInFlight.current)
+                        void loadDetail(detail.item.id).catch(() => {});
+                    }}
+                    disabled={
+                      busy || refreshing || !!detailError || revisionChanged
+                    }
                   />
-                )
-              )}
+                </section>
+              </div>
               {detail.item.safetyDetails && (
                 <section className="case-facts" aria-label="Phân loại nguy cơ">
                   <p>
@@ -1501,67 +2009,6 @@ export function CaseWorkspace({
                   caseId={detail.item.id}
                   request={request}
                 />
-              )}
-              {detail.item.facilityWork && (
-                <section
-                  className="case-facts"
-                  aria-label="Chẩn đoán và tiến độ"
-                >
-                  {detail.item.priority && (
-                    <p>Mức ưu tiên {priorities[detail.item.priority]}.</p>
-                  )}
-                  {detail.item.responseDueAt && (
-                    <p>
-                      Hạn phản hồi {date(detail.item.responseDueAt)}.
-                      {detail.item.firstResponseAt
-                        ? " Đã phản hồi " +
-                          date(detail.item.firstResponseAt) +
-                          "."
-                        : " Chưa phản hồi."}
-                    </p>
-                  )}
-                  {detail.item.facilityWork.mode && (
-                    <p>
-                      Phương án {repairModes[detail.item.facilityWork.mode]}.
-                    </p>
-                  )}
-                  {detail.item.facilityWork.diagnosis && (
-                    <p>Chẩn đoán. {detail.item.facilityWork.diagnosis}</p>
-                  )}
-                  {detail.item.facilityWork.wait && (
-                    <p>
-                      {blockers[detail.item.facilityWork.wait.blocker]}.{" "}
-                      {detail.item.facilityWork.wait.reason}. Xem lại{" "}
-                      {date(detail.item.facilityWork.wait.reviewAt)} ·{" "}
-                      {name(detail.item.facilityWork.wait.ownerId)}
-                    </p>
-                  )}
-                  {detail.item.facilityWork.budget && (
-                    <p>
-                      Dự toán{" "}
-                      {new Intl.NumberFormat("vi-VN").format(
-                        detail.item.facilityWork.budget.amount,
-                      )}{" "}
-                      ₫ ·
-                      {
-                        {
-                          requested: " Chờ duyệt",
-                          approved: " Đã duyệt",
-                          rejected: " Đã từ chối",
-                        }[detail.item.facilityWork.budget.status]
-                      }
-                      . {detail.item.facilityWork.budget.decisionReason}
-                    </p>
-                  )}
-                  {detail.item.facilityWork.acceptance && (
-                    <p>
-                      Kiểm tra chức năng.{" "}
-                      {detail.item.facilityWork.acceptance.functionTest}. Bàn
-                      giao cho {detail.item.facilityWork.acceptance.handoverTo}.{" "}
-                      {detail.item.facilityWork.acceptance.note}
-                    </p>
-                  )}
-                </section>
               )}
               {detail.item.relatedCase && (
                 <p>
@@ -1616,38 +2063,62 @@ export function CaseWorkspace({
                 />
               )}
               <h3 className="timeline-title">Lịch sử xử lý</h3>
-              <ol className="timeline">
-                {detail.timeline
-                  .filter(
-                    (e) =>
-                      e.action !== "action_requested" ||
-                      (detail.item.syncStatus !== "ready" &&
-                        e.revision === detail.item.revision),
-                  )
-                  .map((e) => {
-                    const EventIcon = e.action.includes("evidence")
-                      ? IconPhoto
-                      : e.action === "assign"
-                        ? IconUserCheck
-                        : e.action.includes("return")
-                          ? IconAlertTriangle
-                          : e.action === "approve"
-                            ? IconFlagCheck
-                            : IconCheck;
-                    return (
-                      <li key={e.id}>
-                        {usesCaseLayout && (
-                          <span className="timeline-icon" aria-hidden="true">
-                            <EventIcon size={16} />
-                          </span>
-                        )}
-                        <strong>{actionNames[e.action] || e.action}</strong>
-                        <small>
-                          {e.actorName} · {date(e.createdAt)}
-                        </small>
-                        {e.action !== "action_requested" && (
+              {timeline.length > 3 && (
+                <div className="timeline-controls">
+                  <span>
+                    {historyExpanded
+                      ? `${timeline.length} hoạt động`
+                      : "3 hoạt động gần nhất"}
+                  </span>
+                  <button
+                    type="button"
+                    className="text-button"
+                    aria-expanded={historyExpanded}
+                    aria-controls={`case-timeline-${prefix}`}
+                    onClick={() => setHistoryExpanded((value) => !value)}
+                  >
+                    {historyExpanded
+                      ? "Thu gọn lịch sử"
+                      : `Xem toàn bộ lịch sử (${timeline.length})`}
+                    <IconChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+              <ol className="timeline" id={`case-timeline-${prefix}`}>
+                {(historyExpanded ? timeline : timeline.slice(-3)).map((e) => {
+                  const EventIcon = e.action.includes("evidence")
+                    ? IconPhoto
+                    : e.action === "assign"
+                      ? IconUserCheck
+                      : e.action.includes("return")
+                        ? IconAlertTriangle
+                        : e.action === "approve"
+                          ? IconFlagCheck
+                          : IconCheck;
+                  return (
+                    <li key={e.id}>
+                      {usesCaseLayout && (
+                        <span className="timeline-icon" aria-hidden="true">
+                          <EventIcon size={16} />
+                        </span>
+                      )}
+                      <strong>
+                        {e.action === "evidence_scanned"
+                          ? {
+                              clean: "Bằng chứng đã quét an toàn",
+                              infected: "Bằng chứng bị cách ly",
+                              error: "Sẽ quét lại bằng chứng",
+                            }[e.details.scanStatus || ""] ||
+                            actionNames[e.action]
+                          : actionNames[e.action] || e.action}
+                      </strong>
+                      <small>
+                        {e.actorName} · {date(e.createdAt)}
+                      </small>
+                      {e.action !== "action_requested" &&
+                        !e.action.startsWith("evidence_") && (
                           <span className="timeline-transition">
-                            {e.fromStatus && (
+                            {e.fromStatus && e.fromStatus !== e.toStatus && (
                               <>
                                 <span>{statusNames[e.fromStatus]}</span>
                                 <IconArrowRight size={13} aria-hidden="true" />
@@ -1656,76 +2127,76 @@ export function CaseWorkspace({
                             <span>{statusNames[e.toStatus]}</span>
                           </span>
                         )}
-                        {e.details.reason && (
-                          <p className="timeline-reason">
-                            <IconAlertTriangle size={14} aria-hidden="true" />
-                            {e.details.reason}
-                          </p>
-                        )}
-                        {Object.entries(e.details).some(
-                          ([k, v]) =>
-                            v &&
-                            [
-                              "description",
-                              "measures",
-                              "result",
-                              "dueAt",
-                              "technicianId",
-                              "teamId",
-                              "approverId",
-                            ].includes(k),
-                        ) && (
-                          <details
-                            className="timeline-details"
-                            open={!usesCaseLayout}
-                          >
-                            <summary>Chi tiết</summary>
-                            {Object.entries(e.details)
-                              .filter(
-                                ([k, v]) =>
-                                  v &&
-                                  [
-                                    "description",
-                                    "measures",
-                                    "result",
-                                    "dueAt",
-                                    "technicianId",
-                                    "teamId",
-                                    "approverId",
-                                  ].includes(k),
-                              )
-                              .map(([k, v]) => (
-                                <p key={k}>
-                                  <b>
+                      {e.details.reason && (
+                        <p className="timeline-reason">
+                          <IconAlertTriangle size={14} aria-hidden="true" />
+                          {e.details.reason}
+                        </p>
+                      )}
+                      {Object.entries(e.details).some(
+                        ([k, v]) =>
+                          v &&
+                          [
+                            "description",
+                            "measures",
+                            "result",
+                            "dueAt",
+                            "technicianId",
+                            "teamId",
+                            "approverId",
+                          ].includes(k),
+                      ) && (
+                        <details
+                          className="timeline-details"
+                          open={!usesCaseLayout}
+                        >
+                          <summary>Chi tiết</summary>
+                          {Object.entries(e.details)
+                            .filter(
+                              ([k, v]) =>
+                                v &&
+                                [
+                                  "description",
+                                  "measures",
+                                  "result",
+                                  "dueAt",
+                                  "technicianId",
+                                  "teamId",
+                                  "approverId",
+                                ].includes(k),
+                            )
+                            .map(([k, v]) => (
+                              <p key={k}>
+                                <b>
+                                  {
                                     {
-                                      {
-                                        reason: "Lý do",
-                                        description: "Mô tả",
-                                        measures: "Biện pháp",
-                                        result: "Kết quả",
-                                        dueAt: "Hạn hoàn thành",
-                                        technicianId: "Người xử lý",
-                                        teamId: "Nhóm xử lý",
-                                        approverId: "Người nghiệm thu",
-                                      }[k]
-                                    }
-                                    :
-                                  </b>{" "}
-                                  {k === "dueAt"
-                                    ? date(v!)
-                                    : k.endsWith("Id")
-                                      ? k === "teamId"
-                                        ? catalog?.teams.find((t) => t.id === v)
-                                            ?.name || v
-                                        : name(v)
-                                      : v}
-                                </p>
-                              ))}
-                          </details>
-                        )}
-                      </li>
-                    );
-                  })}
+                                      reason: "Lý do",
+                                      description: "Mô tả",
+                                      measures: "Biện pháp",
+                                      result: "Kết quả",
+                                      dueAt: "Hạn hoàn thành",
+                                      technicianId: "Người xử lý",
+                                      teamId: "Nhóm xử lý",
+                                      approverId: "Người nghiệm thu",
+                                    }[k]
+                                  }
+                                  :
+                                </b>{" "}
+                                {k === "dueAt"
+                                  ? date(v!)
+                                  : k.endsWith("Id")
+                                    ? k === "teamId"
+                                      ? catalog?.teams.find((t) => t.id === v)
+                                          ?.name || v
+                                      : name(v)
+                                    : v}
+                              </p>
+                            ))}
+                        </details>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
               <details className="technical-details">
                 <summary>Thông tin phiên bản và liên kết quy trình</summary>
@@ -1758,92 +2229,32 @@ export function CaseWorkspace({
           )}
         </section>
       </div>
+      {detail && canJumpToTask && (
+        <div className="mobile-case-dock" hidden={taskVisible}>
+          <span>
+            <strong>{visualNextStep}</strong>
+            <small>{nextOwner}</small>
+          </span>
+          <button
+            type="button"
+            className="button primary"
+            onClick={focusTask}
+            disabled={busy || refreshing || evidenceUploading}
+          >
+            <IconArrowDown size={16} aria-hidden="true" /> {taskLinkLabel}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
-function CaseProgress({ status, prefix }: { status: string; prefix: string }) {
-  const environment = prefix === "g02";
-  const steps = environment
-    ? ["Ghi nhận", "Xác minh", "Ứng phó", "Hoàn tất"]
-    : ["Ghi nhận", "Xác minh", "Giao việc", "Xử lý", "Nghiệm thu", "Hoàn tất"];
-  const current = environment
-    ? ((
-        { triage: 1, verification: 1, in_progress: 2, closed: 3 } as Record<
-          string,
-          number
-        >
-      )[status] ?? 0)
-    : ((
-        {
-          verification: 1,
-          supplement: 0,
-          assignment: 2,
-          assigned: 3,
-          in_progress: 3,
-          budget_review: 3,
-          acceptance: 4,
-          closed: 5,
-        } as Record<string, number>
-      )[status] ?? 0);
-  const icons = environment
-    ? [IconFilePlus, IconSearch, IconTool, IconFlagCheck]
-    : [
-        IconFilePlus,
-        IconSearch,
-        IconUserCheck,
-        IconTool,
-        IconClipboardCheck,
-        IconFlagCheck,
-      ];
-  return (
-    <ol
-      className={`case-progress ${environment ? "compact-progress" : ""}`}
-      aria-label="Tiến trình hồ sơ"
-    >
-      {steps.map((label, index) => {
-        const StepIcon = icons[index]!;
-        return (
-          <li
-            key={label}
-            className={
-              index < current ? "done" : index === current ? "current" : ""
-            }
-            aria-current={index === current ? "step" : undefined}
-          >
-            <span className="progress-marker">
-              {index < current || status === "closed" ? (
-                <IconCheck size={16} aria-hidden="true" />
-              ) : (
-                <StepIcon size={19} aria-hidden="true" />
-              )}
-            </span>
-            <span>
-              {label}
-              {index === current && (
-                <small>
-                  {status === "supplement"
-                    ? "Cần bổ sung"
-                    : status === "assigned"
-                      ? "Chờ nhận việc"
-                      : status === "closed"
-                        ? "Đã đóng hồ sơ"
-                        : "Bước hiện tại"}
-                </small>
-              )}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 function ReportFields({
   value,
   catalog,
   prefix,
   change,
   disabled,
+  activeAssetsOnly,
   noun = "sự cố",
 }: {
   value: typeof initial;
@@ -1851,20 +2262,16 @@ function ReportFields({
   prefix: string;
   change: (v: typeof initial) => void;
   disabled: boolean;
+  activeAssetsOnly: boolean;
   noun?: string;
 }) {
+  const roomAssets = catalog.assets.filter((asset) => asset.room_id === value.roomId);
+  const selectedRetired =
+    activeAssetsOnly &&
+    roomAssets.some((asset) => asset.id === value.assetId && asset.state === "retired");
+  const retiredHint = prefix + "-retired-asset";
   return (
     <fieldset disabled={disabled} className="report-fields">
-      <label htmlFor={`${prefix}-title`}>Tiêu đề {noun}</label>
-      <input
-        id={`${prefix}-title`}
-        placeholder="Mô tả ngắn điều cần xử lý"
-        required
-        minLength={5}
-        maxLength={160}
-        value={value.title}
-        onChange={(e) => change({ ...value, title: e.target.value })}
-      />
       <div className="field-pair">
         <label>
           Phòng
@@ -1887,20 +2294,37 @@ function ReportFields({
           Thiết bị
           <select
             aria-label="Thiết bị"
+            aria-describedby={selectedRetired ? retiredHint : undefined}
             value={value.assetId}
             onChange={(e) => change({ ...value, assetId: e.target.value })}
           >
             <option value="">Chưa xác định / sự cố tại phòng</option>
-            {catalog.assets
-              .filter((a) => a.room_id === value.roomId)
-              .map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
+            {roomAssets.map((asset) => {
+              const retired = activeAssetsOnly && asset.state === "retired";
+              return (
+                <option key={asset.id} value={asset.id} disabled={retired}>
+                  {asset.name}{retired ? " · Đã ngừng sử dụng" : ""}
                 </option>
-              ))}
+              );
+            })}
           </select>
         </label>
       </div>
+      {selectedRetired && (
+        <p className="hint" id={retiredHint}>
+          Thiết bị đã ngừng sử dụng. Chọn thiết bị khác hoặc báo theo phòng.
+        </p>
+      )}
+      <label htmlFor={`${prefix}-title`}>Tiêu đề {noun}</label>
+      <input
+        id={`${prefix}-title`}
+        placeholder="Mô tả ngắn điều cần xử lý"
+        required
+        minLength={5}
+        maxLength={160}
+        value={value.title}
+        onChange={(e) => change({ ...value, title: e.target.value })}
+      />
       <label htmlFor={`${prefix}-description`}>Mô tả {noun}</label>
       <textarea
         id={`${prefix}-description`}
@@ -1942,7 +2366,8 @@ function Actions({
     [due, setDue] = useState(""),
     [mode, setMode] = useState("internal"),
     [assignmentDirty, setAssignmentDirty] = useState(false);
-  const university = prefix === "g01" && item.adapter === "facility-v2";
+  const university = prefix === "g01" && isFacilityRouting(item.adapter);
+  const estimate = item.facilityWork?.costs?.estimates.at(-1);
   const [measures, setMeasures] = useState(item.measures || ""),
     [result, setResult] = useState(item.result || "");
   const [form, setForm] = useState({
@@ -1991,23 +2416,72 @@ function Actions({
       </p>
     );
   return (
-    <div className="action-panel" aria-label="Thao tác hồ sơ">
+    <div className="action-panel" role="group" aria-label="Thao tác hồ sơ">
+      <button
+        type="button"
+        className="text-button evidence-jump"
+        onClick={() => {
+          const node = document.getElementById(`case-evidence-${prefix}`);
+          node?.focus({ preventScroll: true });
+          node?.scrollIntoView({
+            block: "start",
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+              .matches
+              ? "auto"
+              : "smooth",
+          });
+        }}
+      >
+        <IconPhoto size={17} aria-hidden="true" /> Xem hoặc thêm bằng chứng
+      </button>
       <h3 id={`case-actions-${prefix}`} tabIndex={-1}>
         {prefix === "g03" && has("approve")
           ? "Nghiệm thu an toàn"
-          : "Bước tiếp theo"}
+          : item.requiresAction
+            ? "Bước tiếp theo"
+            : "Thao tác tùy chọn"}
       </h3>
+      {item.requiresBudgetApprover && (
+        <p className="hint">
+          Dự toán cần người duyệt có quyền và hạn mức phù hợp. Điều phối viên
+          dùng mục “Đổi người duyệt dự toán” để giao lại.
+        </p>
+      )}
       {prefix === "g03" && has("approve") && (
         <p className="hint">
           Bạn được phân công nghiệm thu hồ sơ này. Kiểm tra kết quả và bằng
           chứng trước khi phê duyệt hoặc yêu cầu xử lý lại.
         </p>
       )}
+      {university &&
+        (has("approve_budget") || has("reject_budget")) &&
+        item.facilityWork?.budget && (
+          <div className="decision-summary" aria-label="Dự toán cần duyệt">
+            <span>Dự toán cần duyệt</span>
+            <strong>
+              {new Intl.NumberFormat("vi-VN").format(
+                item.facilityWork.budget.amount,
+              )}{" "}
+              ₫
+            </strong>
+            <p>{item.facilityWork.budget.reason}</p>
+          </div>
+        )}
+      {university && estimate && (has("approve_budget") || has("reject_budget")) && (
+        <div className="decision-summary" aria-label="Dự toán cần duyệt">
+          <span>Dự toán bản {estimate.revision} cần duyệt</span>
+          <strong>{amountVnd(estimate.amount)}</strong>
+          <p>Phạm vi. {estimate.scope}</p>
+          <p>{estimate.reason}</p>
+        </div>
+      )}
       {university && (
         <FacilityActions
           caseId={item.id}
           actions={item.actions}
           diagnosis={item.facilityWork?.diagnosis}
+          versionedCosts={item.adapter === "facility-v3"}
+          costs={item.facilityWork?.costs}
           priority={item.priority}
           duplicates={duplicates}
           blocked={busy || blocked}
@@ -2015,13 +2489,14 @@ function Actions({
         />
       )}
       {has("approve") && !university && (
-        <button
+        <ActionButton
+          action="approve"
           className="button primary"
           disabled={busy || blocked}
           onClick={() => void act("approve")}
         >
           Phê duyệt và đóng hồ sơ
-        </button>
+        </ActionButton>
       )}
       {has("triage_safety") && (
         <SafetyTriage
@@ -2031,46 +2506,15 @@ function Actions({
           act={act}
         />
       )}
-      {has("confirm") && (
-        <button
-          className="button primary"
-          disabled={busy || blocked}
-          onClick={() => void act("confirm")}
-        >
-          Xác nhận cần xử lý
-        </button>
-      )}
-      {has("dismiss") && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void act("dismiss", { reason });
-          }}
-        >
-          <label>
-            Lý do đóng sau xác minh
-            <textarea
-              aria-label="Lý do đóng sau xác minh"
-              disabled={busy}
-              required
-              minLength={5}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </label>
-          <button className="button secondary" disabled={busy || blocked}>
-            Đóng sau xác minh
-          </button>
-        </form>
-      )}
       {has("accept") && (
-        <button
+        <ActionButton
+          action="accept"
           className="button primary"
           disabled={busy || blocked}
           onClick={() => void act("accept")}
         >
           {prefix === "g03" ? "Tiếp nhận phản ánh" : "Tiếp nhận sự cố"}
-        </button>
+        </ActionButton>
       )}
       {(has("return_info") || has("return_work")) && (
         <details className="return-action">
@@ -2099,9 +2543,13 @@ function Actions({
                 disabled={busy}
               />
             </label>
-            <button className="button secondary" disabled={busy || blocked}>
+            <ActionButton
+              action={has("return_info") ? "return_info" : "return_work"}
+              className="button secondary"
+              disabled={busy || blocked}
+            >
               {has("return_info") ? "Trả bổ sung" : "Trả lại xử lý"}
-            </button>
+            </ActionButton>
           </form>
         </details>
       )}
@@ -2119,10 +2567,15 @@ function Actions({
             catalog={catalog}
             prefix="supplement"
             disabled={busy}
+            activeAssetsOnly={prefix === "g01"}
           />
-          <button className="button primary" disabled={busy || blocked}>
+          <ActionButton
+            action="resubmit"
+            className="button primary"
+            disabled={busy || blocked}
+          >
             Bổ sung và gửi lại
-          </button>
+          </ActionButton>
         </form>
       )}
       {has("assign") && (
@@ -2195,6 +2648,7 @@ function Actions({
                 onChange={(e) => setDue(e.target.value)}
               />
             </label>
+
             {university && (
               <label>
                 Phương án xử lý
@@ -2208,23 +2662,34 @@ function Actions({
               </label>
             )}
           </fieldset>
-          <button className="button primary" disabled={busy || blocked}>
+          <ActionButton
+            action="assign"
+            className="button primary"
+            disabled={busy || blocked}
+          >
             Giao xử lý
-          </button>
+          </ActionButton>
         </form>
       )}
       {has("claim_intake") && (
-        <button
+        <ActionButton
+          action="claim_intake"
           className="button primary"
           disabled={busy || blocked}
           onClick={() => void act("claim_intake")}
         >
           Nhận hồ sơ từ tổ
-        </button>
+        </ActionButton>
       )}
       {assignmentChanges.map(({ action, role, field, current }) => (
         <details className="return-action" key={action}>
-          <summary>{actionNames[action]}</summary>
+          <summary>
+            {action === "replace_approver" && item.status === "budget_review"
+              ? "Đổi người duyệt dự toán"
+              : prefix === "g03" && action === "reassign_technician"
+                ? "Đổi người xử lý"
+                : actionNames[action]}
+          </summary>
           <form
             onChange={() => setAssignmentDirty(true)}
             onSubmit={(e) => {
@@ -2237,11 +2702,20 @@ function Actions({
             }}
           >
             <fieldset disabled={busy || blocked}>
+              {prefix === "g03" && (
+                <p className="hint">
+                  Quyền xem sẽ theo phân công mới sau khi hệ thống xác nhận.
+                </p>
+              )}
               {role && (
                 <label>
                   {role === "technician"
-                    ? "Kỹ thuật viên mới"
-                    : "Người nghiệm thu mới"}
+                    ? prefix === "g03"
+                      ? "Người xử lý mới"
+                      : "Kỹ thuật viên mới"
+                    : item.status === "budget_review"
+                      ? "Người duyệt dự toán mới"
+                      : "Người nghiệm thu mới"}
                   <select name="participant" required defaultValue="">
                     <option value="">Chọn người phụ trách</option>
                     {catalog.people
@@ -2271,34 +2745,35 @@ function Actions({
                   maxLength={2000}
                 />
               </label>
-              <button className="button secondary" type="submit">
+              <ActionButton
+                action={action}
+                className="button secondary"
+                type="submit"
+              >
                 {field ? "Xác nhận đổi người" : "Tiếp quản hồ sơ"}
-              </button>
+              </ActionButton>
             </fieldset>
           </form>
         </details>
       ))}
       {has("receive") && (
-        <button
+        <ActionButton
+          action="receive"
           className="button primary"
           disabled={busy || blocked}
           onClick={() => void act("receive")}
         >
           Nhận xử lý
-        </button>
+        </ActionButton>
       )}
-      {(has("submit") || has("resolve")) && (
+      {has("submit") && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
             const action =
               (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ||
               "submit";
-            void act(action, {
-              measures,
-              result,
-              ...(action === "resolve" ? { reason } : {}),
-            });
+            void act(action, { measures, result });
           }}
         >
           <label>
@@ -2325,20 +2800,9 @@ function Actions({
               disabled={busy}
             />
           </label>
-          {has("resolve") && (
-            <label>
-              Lý do đóng hồ sơ
-              <textarea
-                aria-label="Lý do đóng hồ sơ"
-                disabled={busy}
-                value={reason}
-                minLength={5}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </label>
-          )}
           <div className="action-buttons">
-            <button
+            <ActionButton
+              action="save_work"
               className="button secondary"
               type="submit"
               value="save_work"
@@ -2346,11 +2810,12 @@ function Actions({
               disabled={busy || blocked}
             >
               {university ? "Lưu bản nháp" : "Lưu kết quả"}
-            </button>
-            <button
+            </ActionButton>
+            <ActionButton
+              action="submit"
               className="button primary"
               type="submit"
-              value={has("resolve") ? "resolve" : "submit"}
+              value="submit"
               disabled={
                 busy ||
                 blocked ||
@@ -2361,8 +2826,8 @@ function Actions({
                     result.trim().length < 5))
               }
             >
-              {has("resolve") ? "Hoàn tất ứng phó và đóng" : "Gửi nghiệm thu"}
-            </button>
+              Gửi nghiệm thu
+            </ActionButton>
             {notice && (
               <div
                 className="message success work-save-feedback"

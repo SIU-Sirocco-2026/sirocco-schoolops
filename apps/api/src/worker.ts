@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
+import { remindFacilitySla } from "./facility-sla.js";
 import { remindOverdueIntake } from "./facility-response.js";
 import { pool, migrate } from "./db.js";
 import { Flowable } from "./workflow.js";
@@ -7,26 +8,17 @@ import { ObjectStore } from "./storage.js";
 import { ClamScanner } from "./scanner.js";
 import { scanNextFoundationFile } from "./foundation-files.js";
 import { executeCommand } from "./outbox.js";
-import { routeEnvironmentEpisode } from "./environment-routing.js";
 import { enabledPacks } from "./enabled-packs.js";
 import { scanNextEvidence } from "./evidence.js";
 import {
-  archiveNextObservation,
-  environmentArchiveAge,
-} from "./environment-archive.js";
-import {
-  CoreConnection,
   RemoteObjectStore,
   RemoteWorkflow,
   RemoteScanner,
 } from "./remote-core.js";
 
-const connection = process.env.CORE_API_URL
-  ? new CoreConnection(
-      process.env.CORE_API_URL,
-      process.env.CORE_CONNECTOR_TOKEN || "",
-    )
-  : undefined;
+import { configuredCoreConnection } from "./core-connection.js";
+
+const connection = configuredCoreConnection();
 const workflow = connection
   ? new RemoteWorkflow(connection)
   : new Flowable(
@@ -46,7 +38,6 @@ process.on("SIGINT", () => {
   stopping = true;
 });
 await migrate();
-const archiveAgeHours = environmentArchiveAge();
 console.log("Workflow and evidence worker started");
 // Separate lanes: scanner outage must not block workflow reconciliation or heartbeats.
 async function lane(job: () => Promise<unknown>, interval: number) {
@@ -64,25 +55,18 @@ await Promise.all([
   lane(
     () =>
       enabledPacks().includes("g01")
-        ? remindOverdueIntake(pool)
+        ? Promise.all([remindOverdueIntake(pool), remindFacilitySla(pool)])
         : Promise.resolve(),
     15000,
   ),
   lane(async () => {
-    if (!enabledPacks().includes("g02")) return;
-    const routed = await routeEnvironmentEpisode(pool);
-    if (routed) await executeCommand(pool, workflow, routed.commandId);
-  }, 1000),
-  lane(
-    () => archiveNextObservation(pool, store, scanner, archiveAgeHours),
-    5000,
-  ),
-  lane(async () => {
-    await store.ready();
+    // A remote readiness check includes the scanner. Let the file attempt
+    // record the outage and schedule a retry instead of leaving it pending.
+    if (!connection) await store.ready();
     await scanNextEvidence(pool, store, scanner);
   }, 1000),
   lane(async () => {
-    await store.ready();
+    if (!connection) await store.ready();
     await scanNextFoundationFile(pool, store, scanner);
   }, 1000),
   lane(

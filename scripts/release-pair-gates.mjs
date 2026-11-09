@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 export const pairIntegrationCounts = {
   "core-only-integration": 7,
   "core-connection-integration": 3,
-  "g02-history-integration": 3,
+  "g02-retirement-integration": 7,
+  "g02-retirement-upgrade-integration": 7,
   "phase4-integration": 7,
   "module-switch-integration": 3,
   "pair-recovery-integration": 5,
@@ -47,6 +48,25 @@ export function assertPairIntegration(report, name, source, version) {
     report.results.every((item) => item.status === "pass"),
     `Failed suite: ${name}`,
   );
+  if (name.startsWith("g02-retirement-")) {
+    const retirement = report.retirement;
+    assert.equal(
+      retirement?.mode,
+      name.includes("upgrade") ? "upgrade" : "fresh",
+    );
+    assert.equal(retirement.archiveVerified, true);
+    assert.match(retirement.archiveSha256, /^[a-f0-9]{64}$/);
+    assert.ok(
+      Number.isInteger(retirement.archivedCases) &&
+        retirement.archivedCases > 0,
+    );
+    assert.equal(retirement.runtime.retired, 1);
+    assert.equal(retirement.runtime.events, 1);
+    for (const key of ["active", "enabledSources", "roles"])
+      assert.equal(retirement.runtime[key], 0);
+    if (retirement.mode === "fresh") assert.equal(retirement.runtime.cases, 0);
+    else assert.ok(retirement.runtime.cases > 0);
+  }
 }
 
 export function assertPairRestore(report, source, coreSource, version) {
@@ -61,9 +81,11 @@ export function assertPairRestore(report, source, coreSource, version) {
     "inFlightCaseCompleted",
     "fileDownloadChecksumMatch",
     "restrictedAclPreserved",
-    "archivedG02LineagePreserved",
+    "retirementStatePreserved",
+    "offlineArchiveVerified",
   ])
     assert.equal(report[field], true, `Incomplete restore evidence: ${field}`);
+  assert.match(report.offlineArchiveSha256, /^[a-f0-9]{64}$/);
   assert.ok(
     Number.isInteger(report.files) && report.files > 0,
     "Restore did not check any files",

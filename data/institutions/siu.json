@@ -1,0 +1,87 @@
+{
+  "batchId": "siu-thaodien-reference-2026-v1",
+  "name": "Trường Đại học Tư thục Quốc tế Sài Gòn",
+  "shortName": "SIU",
+  "englishName": "The Saigon International University",
+  "website": "https://siu.edu.vn/",
+  "campusName": "SIU · Cụm cơ sở Thảo Điền",
+  "address": "Đường Tống Hữu Định, phường An Khánh, TP.HCM",
+  "sources": [
+    {
+      "id": "siu-home",
+      "label": "Website chính thức SIU",
+      "url": "https://siu.edu.vn/",
+      "checkedOn": "2026-11-06"
+    },
+    {
+      "id": "siu-assessment-2026",
+      "label": "Báo cáo tự đánh giá SIU 2026, trang in 15–16",
+      "url": "https://file.siu.edu.vn/Phongban/KhaothivaDBCL/2026/%C4%90H%20TTQT%20SAI%20GON_BCT%C4%90G_CT%C4%90T_%20Luat%20kinh%20te_2026.pdf",
+      "checkedOn": "2026-11-06"
+    }
+  ],
+  "assumptions": "Phòng, mã phòng, sức chứa, thiết bị, nhân sự và hồ sơ là dữ liệu giả lập. Mỗi tầng được bố trí 3–4 phòng; đây không phải sơ đồ mặt bằng hoặc dữ liệu vận hành do SIU cung cấp.",
+  "halls": [
+    {
+      "id": "SIU-LEW",
+      "code": "LEW",
+      "name": "Lewis Hall",
+      "address": "8C Tống Hữu Định",
+      "floors": 8,
+      "floorBasis": "official",
+      "floorLabel": "8 tầng theo công bố",
+      "addressBasis": "official",
+      "description": "Không gian học tập và sinh hoạt tại cơ sở Thảo Điền.",
+      "sourceIds": ["siu-home", "siu-assessment-2026"]
+    },
+    {
+      "id": "SIU-ELI",
+      "code": "ELI",
+      "name": "Eliot Hall",
+      "address": "7–9 Tống Hữu Định",
+      "floors": 5,
+      "floorBasis": "assumed",
+      "floorLabel": "5 lầu giả định",
+      "addressBasis": "mixed",
+      "addressNote": "SIU công bố địa chỉ số 9; phạm vi bổ sung số 7 theo thông tin người dùng, chưa được xác nhận trong nguồn hiện hành.",
+      "description": "Khu học tập, nghiên cứu và thực hành.",
+      "sourceIds": ["siu-home", "siu-assessment-2026"]
+    },
+    {
+      "id": "SIU-MCC",
+      "code": "MCC",
+      "name": "McCarthy Hall",
+      "address": "10 Tống Hữu Định",
+      "floors": 5,
+      "floorBasis": "assumed",
+      "floorLabel": "5 lầu giả định",
+      "addressBasis": "official",
+      "description": "Bối cảnh trung tâm dữ liệu, AI và thực hành công nghệ.",
+      "sourceIds": ["siu-home", "siu-assessment-2026"]
+    },
+    {
+      "id": "SIU-FLE",
+      "code": "FLE",
+      "name": "Fleming Hall",
+      "address": "16 Tống Hữu Định",
+      "floors": 8,
+      "floorBasis": "official",
+      "floorLabel": "8 tầng theo công bố",
+      "addressBasis": "official",
+      "description": "Không gian học tập, thực hành và hoạt động thể thao.",
+      "sourceIds": ["siu-home", "siu-assessment-2026"]
+    },
+    {
+      "id": "SIU-DOA",
+      "code": "DOA",
+      "name": "Đông A Hall",
+      "address": "18 Tống Hữu Định",
+      "floors": 5,
+      "floorBasis": "assumed",
+      "floorLabel": "5 lầu giả định",
+      "addressBasis": "official",
+      "description": "Bối cảnh giảng đường, thư viện và hoạt động văn hóa.",
+      "sourceIds": ["siu-home", "siu-assessment-2026"]
+    }
+  ]
+}

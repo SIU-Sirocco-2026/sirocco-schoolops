@@ -5,11 +5,17 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
+import { connectorContract } from "@sirocco/core/connector-contract";
 import { CoreConnection, RemoteWorkflow } from "../src/remote-core.js";
 test("RemoteWorkflow sends assignment through the guarded connector instead of generic task completion", async () => {
   const token = "synthetic-server-credential-0123456789";
   const seen: any[] = [];
   const server = createServer(async (req, res) => {
+    if (req.url?.endsWith("/contract")) {
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify(connectorContract()));
+      return;
+    }
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     seen.push({

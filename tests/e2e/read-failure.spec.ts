@@ -25,28 +25,46 @@ test("a real revision conflict followed by a failed list read keeps work and fil
   await page.getByLabel("Biện pháp xử lý",{exact:true}).fill(draft);
   await page.getByLabel("Kết quả xử lý",{exact:true}).fill("Kết quả giả lập chưa gửi.");
   await page.getByLabel("Ảnh hoặc tài liệu bằng chứng (tối đa 10 MB)",{exact:true}).setInputFiles({name:"giu-nhap.png",mimeType:"image/png",buffer:png});
-  await c.act(row,"technician","save_work",{measures:"Nội dung từ client khác đã được server lưu.",result:"Revision mới từ phép kiểm thật."});
-  const pattern="**/api/g01/cases?*";
-  await page.route(pattern,route=>route.fulfill({status:503,contentType:"application/json",json:{error:{message:"Lỗi đọc danh sách giả lập E03."}}}));
+  const pattern = "**/api/g01/cases?*";
+  const actionPath = `**/api/g01/cases/${row.id}/actions`;
+  const save = page.locator('[data-action="save_work"]');
+  await page.route(actionPath, async (route) => {
+    // Advance the revision only after the browser has sent the real save.
+    await c.act(row, "technician", "save_work", {
+      measures: "Nội dung từ client khác đã được server lưu.",
+      result: "Revision mới từ phép kiểm thật.",
+    });
+    const response = await route.fetch();
+    expect(response.status()).toBe(409);
+    await page.route(pattern, (read) => read.fulfill({
+      status: 503,
+      contentType: "application/json",
+      json: { error: { message: "Lỗi đọc danh sách giả lập E03." } },
+    }));
+    await route.fulfill({ response });
+  }, { times: 1 });
   let posts=0;
   page.on("request",r=>{if(r.method()==="POST"&&r.url().endsWith(`/api/g01/cases/${row.id}/actions`))posts++;});
   try {
-    await page.getByRole("button",{name:"Lưu kết quả",exact:true}).click();
-    await expect(page.getByRole("alert").filter({hasText:"Hồ sơ đã thay đổi"}).first()).toBeVisible();
+    await save.click();
+    await expect(page.getByRole("alert").filter({hasText:"Hồ sơ vừa thay đổi"}).first()).toBeVisible();
     await info.attach("read-failure-before-or-after",{contentType:"application/json",body:Buffer.from(JSON.stringify({caseDetail:await page.locator(".case-detail").count(),draftFields:await page.getByLabel("Biện pháp xử lý",{exact:true}).count(),posts,injection:"GET list 503 after real POST 409"}))});
     await expect(page.getByLabel("Biện pháp xử lý",{exact:true})).toHaveValue(draft);
     await expect(page.locator(".file-name")).toHaveText("giu-nhap.png");
     await expect(page.locator(".case-read-error")).toContainText("Nội dung đang nhập vẫn được giữ");
     await expect(page.getByLabel("Biện pháp xử lý",{exact:true})).toBeEnabled();
-    await expect(page.getByRole("button",{name:"Lưu kết quả",exact:true})).toBeDisabled();
+    await expect(save).toBeDisabled();
     await expect(page.getByRole("button",{name:"Tải bằng chứng",exact:true})).toBeDisabled();
     expect(posts).toBe(1);
-  } finally {await page.unroute(pattern);}
+  } finally {
+    await page.unroute(actionPath);
+    await page.unroute(pattern);
+  }
   page.once("dialog",dialog=>dialog.accept());
   await page.getByRole("button",{name:"Làm mới hồ sơ",exact:true}).click();
   await expect(page.getByLabel("Biện pháp xử lý",{exact:true})).toHaveValue("Nội dung từ client khác đã được server lưu.");
   await expect(page.locator(".case-read-error")).toHaveCount(0);
-  await expect(page.getByRole("button",{name:"Lưu kết quả",exact:true})).toBeEnabled();
+  await expect(save).toBeEnabled();
   expect(posts).toBe(1);
 });
 

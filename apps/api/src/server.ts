@@ -5,11 +5,9 @@ import { migrate, pool, technicianId } from "./db.js";
 import { Flowable } from "./workflow.js";
 import { ObjectStore } from "./storage.js";
 import { createSchoolOpsApp, initializeSchoolOps } from "./schoolops.js";
-import {
-  CoreConnection,
-  RemoteObjectStore,
-  RemoteWorkflow,
-} from "./remote-core.js";
+import { RemoteObjectStore, RemoteWorkflow } from "./remote-core.js";
+
+import { configuredCoreConnection } from "./core-connection.js";
 
 function required(name: string) {
   const value = process.env[name];
@@ -17,13 +15,10 @@ function required(name: string) {
   return value;
 }
 const issuer = required("OIDC_ISSUER");
-const connection = process.env.CORE_API_URL
-  ? new CoreConnection(
-      process.env.CORE_API_URL,
-      required("CORE_CONNECTOR_TOKEN"),
-    )
-  : undefined;
-const store = connection ? new RemoteObjectStore(connection) : new ObjectStore();
+const connection = configuredCoreConnection();
+const store = connection
+  ? new RemoteObjectStore(connection)
+  : new ObjectStore();
 const workflow = connection
   ? new RemoteWorkflow(connection)
   : new Flowable(

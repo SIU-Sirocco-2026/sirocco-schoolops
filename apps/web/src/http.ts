@@ -6,6 +6,7 @@ export class ApiError extends Error {
     public status: number,
     public retryAfterMs = 0,
     public origin: "response" | "session" = "response",
+    public code?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -56,15 +57,19 @@ export function authenticatedRequest(
 }
 
 export function isVerifiedAccessDenial(error: unknown) {
-  return error instanceof ApiError && error.origin === "response" && [401, 403, 404].includes(error.status);
+  return (
+    error instanceof ApiError &&
+    error.origin === "response" &&
+    [401, 403, 404].includes(error.status)
+  );
 }
 
 export async function decodeResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     if (response.status === 429) {
       const seconds = Number(
-        response.headers.get("X-RateLimit-Reset") ??
-          response.headers.get("Retry-After") ??
+        response.headers.get("Retry-After") ??
+          response.headers.get("X-RateLimit-Reset") ??
           60,
       );
       const retryAfterMs =
@@ -77,11 +82,12 @@ export async function decodeResponse<T>(response: Response): Promise<T> {
         retryAfterMs,
       );
     }
-    let message: string | undefined;
+    let message: string | undefined, code: string | undefined;
     if (response.headers.get("content-type")?.includes("application/json")) {
       try {
         const data = await response.json();
         message = data.error?.message;
+        code = data.error?.code;
       } catch {
         /* gateway may return an incomplete response */
       }
@@ -96,7 +102,7 @@ export async function decodeResponse<T>(response: Response): Promise<T> {
             : response.status >= 500
               ? "Dịch vụ đang gián đoạn. Hãy làm mới hồ sơ để kiểm tra kết quả trước khi gửi lại thao tác."
               : "Không thể hoàn tất yêu cầu. Hãy kiểm tra thông tin rồi thử lại.";
-    throw new ApiError(message, response.status);
+    throw new ApiError(message, response.status, 0, "response", code);
   }
   try {
     return (

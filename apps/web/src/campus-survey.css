@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.campus-reference-tabs, .survey-campus-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+.campus-reference-tabs button, .survey-campus-tabs button { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 9px 14px; color: var(--muted); background: #fff; font: inherit; font-size: 13px; }
+.campus-reference-tabs button[aria-pressed="true"], .survey-campus-tabs button[aria-pressed="true"] { color: #651329; border-color: #831b39; background: #f7eaf0; font-weight: 650; }
+.hall-survey-label { display: block; margin: -2px 0 12px; font-size: 12px; color: #651329; }
+.campus-survey { padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.campus-survey-intro { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin-bottom: 24px; }
+.campus-survey-intro h3 { margin: 0 0 8px; font-size: 22px; }
+.campus-survey-intro p { margin: 0; max-width: 65ch; color: var(--muted); }
+.campus-survey-intro > a, .survey-source-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #831b39; text-underline-offset: 3px; }
+.campus-survey-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.campus-map-preview { min-width: 0; margin: 0; position: sticky; top: 24px; }
+.campus-map-open { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: #eef2f6; overflow: hidden; cursor: zoom-in; }
+.campus-map-open img { display: block; width: 100%; height: auto; }
+.campus-map-open > span { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; color: #651329; background: #fff; font-size: 13px; font-weight: 650; }
+.campus-map-preview figcaption, .campus-map-note { margin-top: 10px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.campus-map-note summary, .survey-original summary, .survey-demo-disclosure > summary { cursor: pointer; padding-block: 10px; min-height: 44px; color: #651329; font-weight: 600; }
+.campus-survey-detail { min-width: 0; }
+.campus-survey-detail > div > h3 { font-size: 23px; margin: 4px 0 8px; }
+.survey-campus-tabs { margin-bottom: 16px; gap: 6px; }
+.survey-campus-tabs button { padding: 8px 10px; }
+.survey-address { display: flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--muted); }
+.survey-address svg { flex: none; align-self: center; }
+.survey-floors { margin-block: 20px; }
+.survey-floors > h3 { display: flex; align-items: center; gap: 8px; font-size: 17px; margin: 0 0 8px; }
+.survey-floors > h3 svg { flex: none; }
+.survey-source-note { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.survey-floor-list { list-style: none; margin: 16px 0; padding: 0; border-block: 1px solid var(--line); }
+.survey-floor-list > li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.survey-floor-list > li:last-child { border: 0; }
+.survey-floor-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+.survey-floor-heading > span { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.survey-floor-list p { margin: 5px 0 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.survey-original { font-size: 12px; }
+.survey-original p { overflow-wrap: anywhere; }
+.survey-cell { color: #651329; font-weight: 700; }
+.survey-demo-disclosure { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+.survey-demo-disclosure .hall-floor-preview { margin-top: 8px; }
+.campus-map-viewer { width: min(1440px, calc(100% - 24px)); max-width: calc(100% - 24px); max-height: calc(100dvh - 24px); margin: auto; padding: 16px; border: 1px solid #fff; border-radius: 16px; background: #fff; color: #22242c; box-shadow: 0 20px 64px #18243340; overflow: auto; }
+.campus-map-viewer::backdrop { background: #18243399; }
+.campus-map-toolbar, .campus-map-toolbar > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.campus-map-toolbar { justify-content: space-between; margin-bottom: 12px; }
+.campus-map-toolbar strong { font-size: 17px; }
+.campus-map-toolbar button { min-height: 44px; min-width: 44px; }
+.campus-map-canvas { max-height: 72dvh; overflow: auto; border: 1px solid #dcd9df; background: #eef2f6; overscroll-behavior: contain; }
+.campus-map-canvas img { display: block; max-width: none; height: auto; }
+.campus-map-viewer-note { font-size: 12px; margin: 12px 0 0; line-height: 1.6; }
+.campus-map-viewer :focus-visible { outline: 2px solid #831b39; outline-offset: 2px; }
+@media (max-width: 1000px) { .campus-survey-layout { grid-template-columns: minmax(0, 1fr); } .campus-map-preview { position: static; } }
+@media (max-width: 600px) { .campus-survey { padding: 16px; } .campus-survey-intro h3 { font-size: 20px; } .campus-map-viewer { padding: 12px; } .campus-map-toolbar strong { font-size: 15px; } }
+@media (forced-colors: active) { .campus-reference-tabs button, .survey-campus-tabs button, .campus-survey, .campus-map-viewer { background: Canvas; color: CanvasText; border-color: ButtonText; } .campus-reference-tabs button[aria-pressed="true"], .survey-campus-tabs button[aria-pressed="true"] { border-color: Highlight; } }

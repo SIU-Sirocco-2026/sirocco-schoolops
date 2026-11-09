@@ -1,7 +1,7 @@
 {
   "name": "sirocco-schoolops",
   "private": true,
-  "version": "0.2.0-rc.2",
+  "version": "0.2.0-rc.6",
   "packageManager": "pnpm@11.25.0",
   "engines": {
     "node": ">=22.16.0"
@@ -36,8 +36,6 @@
     "packs:list": "node scripts/packs.mjs list",
     "demo:verify:phase4": "node scripts/verify-phase4.mjs",
     "demo:users": "node scripts/sync-demo-users.mjs",
-    "demo:replay:g02": "node scripts/replay-g02.mjs",
-    "demo:verify:g02-history": "node scripts/verify-g02-history.mjs",
     "demo:verify:modules": "node scripts/verify-module-switch.mjs",
     "demo:verify:phase5": "node scripts/verify-phase5.mjs",
     "demo:verify:phase6": "node scripts/verify-phase6.mjs",
@@ -51,7 +49,8 @@
     "release:prepare:pair": "node scripts/release-pair.mjs",
     "release:verify:pair": "node scripts/verify-release-pair.mjs",
     "legal:audit": "node scripts/license-audit.mjs",
-    "test:g02:ui": "node scripts/test-environment-ui.mjs"
+    "demo:verify:retirement": "node scripts/verify-g02-retirement.mjs",
+    "demo:verify:retirement:upgrade": "node scripts/verify-g02-retirement.mjs --legacy"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",

@@ -1,12 +1,12 @@
 # Sử dụng demo theo vai trò
 
-Trước đăng nhập, trang chủ giới thiệu ba không gian và sơ đồ phối hợp có thể bấm từng bước. Chọn **Cơ sở vật chất**, **Môi trường** hoặc **An toàn** để xem tính năng; có thể dùng phím mũi tên để chuyển mục. **Đăng nhập vào SchoolOps** mở hệ thống xác thực và đưa bạn vào không gian theo vai trò. **Kết nối lại** xuất hiện nếu chưa kết nối được dịch vụ. Đây là phần giới thiệu, không hiển thị dữ liệu hồ sơ.
+Trước đăng nhập, trang chủ giới thiệu ba không gian và sơ đồ phối hợp có thể bấm từng bước. Chọn **Cơ sở vật chất** hoặc **An toàn** để xem tính năng; có thể dùng phím mũi tên để chuyển mục. **Đăng nhập vào SchoolOps** mở hệ thống xác thực và đưa bạn vào không gian theo vai trò. **Kết nối lại** xuất hiện nếu chưa kết nối được dịch vụ. Đây là phần giới thiệu, không hiển thị dữ liệu hồ sơ.
 
 Chuyển trang, mở hồ sơ, biểu đồ và xem ảnh có hiệu ứng ngắn để theo dõi thay đổi. Nếu đã bật **Giảm chuyển động** trong cài đặt trợ năng của thiết bị hoặc trình duyệt, SchoolOps tự tắt animation, kể cả ở trang đăng nhập; thao tác và dữ liệu vẫn giữ nguyên.
 
-Đăng nhập ở `http://localhost:8088` với username bên dưới và mật khẩu local `DEMO_PASSWORD` trong `.env`. Tất cả là danh tính giả lập. Người khác vai trò có thể dùng trình duyệt/profile riêng; không chia sẻ token.
+Đăng nhập ở URL SchoolOps được bàn giao (ví dụ `http://localhost:18096` khi cài theo CONNECTED-CORE) với username bên dưới và mật khẩu local `DEMO_PASSWORD` trong `.env`. Tất cả là danh tính giả lập. Người khác vai trò có thể dùng trình duyệt/profile riêng; không chia sẻ token.
 
-Giao diện nền sáng, logo và màu xanh được dùng chung cho đăng nhập, Foundation, G01/G02/G03 và quản lý gói. G02/G03 có cùng góc nhìn **Hồ sơ/Tổng quan**, bộ lọc, màn hình chi tiết và thư viện bằng chứng; quyền và các bước nghiệp vụ vẫn theo từng gói. Các giải thích dài và dữ liệu kỹ thuật mở khi cần. Trên điện thoại, mở **Không gian** để đổi trang; tên và vai trò của bạn nằm trên thanh tài khoản.
+Giao diện giữ nhận diện SIU và đỏ rượu vang ở đăng nhập, G01/G03, danh mục và quản lý gói. G01/G03 có cùng góc nhìn **Hồ sơ/Tổng quan**, bộ lọc, màn hình chi tiết và thư viện bằng chứng; quyền và các bước nghiệp vụ vẫn theo từng gói. Các giải thích dài và dữ liệu kỹ thuật mở khi cần. Trên điện thoại, mở **Không gian** để đổi trang; tên và vai trò của bạn nằm trên thanh tài khoản.
 
 G01 có hai góc nhìn: **Hồ sơ** để tìm và xử lý công việc, **Tổng quan** để xem phân bổ và mở danh sách theo số tổng. Mở một hồ sơ sẽ chuyển sang màn hình chi tiết riêng, có tiến trình và người đang chịu trách nhiệm; dùng **Về danh sách** để quay lại. Khi cần trả bổ sung hoặc trả xử lý, mở dòng tương ứng trong **Bước tiếp theo**. Biểu mẫu **Báo sự cố mới** có không gian riêng; **Đóng biểu mẫu** giữ bản nháp trong phiên hiện tại.
 
@@ -14,7 +14,7 @@ Trên điện thoại, ô tìm kiếm nằm ngoài; mở **Bộ lọc** để ch
 
 Trong **Tổng quan**, biểu đồ vòng thể hiện đang mở/hoàn thành; vòng nhỏ bên trong đánh dấu phần quá hạn trên tổng hồ sơ. Bấm một hàng chú giải để mở danh sách tương ứng. Trong hồ sơ, sơ đồ biểu tượng cho biết bước hiện tại; **Thông tin khác** mở các trường phụ, **Chi tiết** trong lịch sử mở nội dung từng lần xử lý. Lý do trả lại luôn hiện trực tiếp.
 
-Trên nhánh giao diện mới chưa phát hành, màn hình đăng nhập dùng tiếng Việt. Với stack đã có dữ liệu, chạy `pnpm demo:up` rồi `pnpm demo:users` để gắn theme và cập nhật phần trình bày; không cần tạo lại realm. Kỹ thuật viên và người nghiệm thu mở danh sách **Công việc của tôi**; cán bộ môi trường/an toàn mở đúng không gian tương ứng. Nhiệm vụ nền tảng nằm trong **Công cụ kiểm tra**.
+Màn hình đăng nhập dùng tiếng Việt. Trong deployment kết nối, Identity và theme do Core quản lý; khởi động Core trước rồi SchoolOps theo [CONNECTED-CORE](CONNECTED-CORE.md). Kỹ thuật viên và người nghiệm thu mở danh sách **Công việc của tôi**; cán bộ an toàn mở không gian được cấp quyền. Nhiệm vụ nền tảng nằm trong **Công cụ kiểm tra**.
 
 | Tài khoản       | Việc có thể làm                                               | Việc cần quan sát                                                                |
 | --------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -22,12 +22,10 @@ Trên nhánh giao diện mới chưa phát hành, màn hình đăng nhập dùng
 | coordinator     | Tiếp nhận/trả bổ sung, giao cá nhân/tổ và hạn                 | Mỗi lần trả cần lý do; chỉ giao đúng vai trò                                     |
 | technician      | Nhận việc, ghi biện pháp/kết quả, tải bằng chứng              | Chờ tệp quét sạch trước gửi nghiệm thu; bằng chứng phải thuộc lần xử lý hiện tại |
 | approver        | Phê duyệt hoặc trả xử lý                                      | Không tự nghiệm thu phần mình xử lý; trả lại cần bằng chứng mới ở vòng sau       |
-| environment     | Xem PM2.5/lineage, xác minh, xử lý hoặc bác cảnh báo có lý do | Số đo giảm không tự đóng hồ sơ; ngưỡng chỉ là minh họa                           |
-| sensor          | Gửi replay qua CLI/API                                        | Không có quyền đọc hồ sơ hoặc dữ liệu môi trường                                 |
 | safety_reporter | Báo tình huống G03 trung tính, xem hồ sơ được cấp quyền       | Không nhập danh tính hoặc nội dung cá nhân thật                                  |
 | safety          | Tiếp nhận/giao/nhận/xử lý G03 và xem access log trong phạm vi | Cùng role chưa đủ nếu chưa có ACL/quan hệ case                                   |
 | safety_reviewer | Nghiệm thu G03 khi được giao                                  | Không xem được case chưa được cấp quyền                                          |
-| admin           | Kiểm tra/nạp/kích hoạt gói                                    | Không mặc định đọc G01/G02/G03                                                   |
+| admin           | Kiểm tra/nạp/kích hoạt gói                                    | Không mặc định đọc G01/G03                                                   |
 
 G01: **Báo sự cố mới → Gửi báo sự cố → Tiếp nhận → Giao xử lý → Nhận xử lý → ghi kết quả + tải bằng chứng → Gửi nghiệm thu → Phê duyệt và đóng**. Nhánh trả bổ sung quay về người báo; nhánh trả xử lý quay về kỹ thuật viên. Timeline ghi người, lúc thực hiện và phiên bản. Xem chi tiết [G01](PHASE-2.md) và [tệp/đối soát](PHASE-3.md).
 
@@ -37,7 +35,7 @@ Chọn hoặc kéo thả từng tệp vào **Bằng chứng**. Ảnh PNG/JPEG hi
 
 Ảnh đã quét sạch xuất hiện trong thư viện thumbnail: bấm vào ảnh để xem lớn. Nếu thumbnail chưa tải được, dùng **Thử lại**; tệp vẫn được giữ trong hồ sơ. Trên máy tính, đặt focus trong khung tải tệp rồi nhấn **Ctrl+V** để dán ảnh từ clipboard. Cần bấm **Tải bằng chứng** để gửi tệp đã chọn hoặc đã dán lên hồ sơ.
 
-G02: vận hành chạy `pnpm demo:replay:g02`; cán bộ mở Môi trường, chọn đợt, xem nguồn/đơn vị/quality/rule/raw/normalized và hồ sơ được liên kết. Xác minh rồi ghi biện pháp, kết quả, lý do đóng và bằng chứng sạch. Hoặc bác cảnh báo với lý do. Nguồn replay có nhãn, không dùng ngưỡng demo để quyết định y tế/môi trường thật.
+G02 đã gỡ khỏi SchoolOps. Bookmark môi trường cũ mở thông báo đã ngừng; API trả HTTP 410. Tài khoản chỉ có vai trò quan trắc cũ không có quyền tác nghiệp G01/G03. Dữ liệu lịch sử được quản lý ngoài ứng dụng theo [runbook](G02-RETIREMENT.md).
 
 G03: người báo tạo phản ánh vật cản hành lang giả lập, cán bộ được cấp quyền tiếp nhận, giao `safety` xử lý và `safety_reviewer` nghiệm thu. Thông báo chỉ mở case trong quyền hiện tại. Account G01 hoặc admin biết ID vẫn không đọc được case/file G03. Access log là chức năng giới hạn cho cán bộ được cấp quyền trên đúng hồ sơ.
 

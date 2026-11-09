@@ -1,6 +1,6 @@
 # Phản hồi người dùng theo vai trò
 
-Trạng thái ngày 25/10/2026: đã có phản biện nội bộ dựa trên tài liệu bàn giao; người phản biện ghi rõ chưa thử ứng dụng hoặc kiểm tra mã/CI/PR. Chưa có kết quả thao tác theo vai trò hoặc xác nhận của người dùng mục tiêu. Bản RC sẵn sàng cho đánh giá nội bộ; các kết quả tự động được ghi riêng trong [bằng chứng](EVIDENCE.md).
+Phản biện nội bộ ngày 25/10/2026 dựa trên tài liệu bàn giao. Buổi thử theo vai trò cần ghi phiên bản và kết quả quan sát riêng. Các phép kiểm tự động có [báo cáo kỹ thuật](EVIDENCE.md).
 
 Mở demo theo [user guide](../USER-GUIDE.md). Ghi source SHA/tag, môi trường và người thử thực tế ở lần chạy; không đưa mật khẩu/token/tên cá nhân thật của hồ sơ vào form. Một người có thể thử nhiều vai trò bằng các phiên riêng, nhưng ghi đúng ai đã thực hiện.
 
@@ -10,7 +10,6 @@ Mở demo theo [user guide](../USER-GUIDE.md). Ghi source SHA/tag, môi trườn
 | Điều phối                        | Tiếp nhận/trả bổ sung, giao cá nhân/tổ, đặt hạn            | Chưa có phản hồi                | Chờ người thử |
 | Kỹ thuật viên trên điện thoại    | Nhận, ghi kết quả, upload, chờ sạch rồi gửi nghiệm thu     | Chưa có phản hồi                | Chờ người thử |
 | Người nghiệm thu                 | Trả xử lý rồi phê duyệt, đọc timeline và bằng chứng        | Chưa có phản hồi                | Chờ người thử |
-| Cán bộ môi trường                | Đọc quality/lineage và đóng/bác cảnh báo có lý do          | Chưa có phản hồi                | Chờ người thử |
 | Người báo/cán bộ/ nghiệm thu G03 | Báo trung tính, giao/đóng; thử account G01 không nhìn thấy | Chưa có phản hồi                | Chờ người thử |
 | Quản trị/vận hành                | Xem gói active/lỗi, cài sạch và đọc restore report         | Chưa có phản hồi                | Chờ người thử |
 
@@ -22,7 +21,6 @@ Mở demo theo [user guide](../USER-GUIDE.md). Ghi source SHA/tag, môi trườn
 | Điều phối         | Trả có lý do, tiếp nhận, giao đúng người/nghiệm thu và hạn; bên được giao thấy cùng mã    | Giao sai quyền, mất hạn hoặc người được giao không nhận được công việc                        |
 | Kỹ thuật viên     | Nhận đúng task, lưu kết quả, tải tệp, đợi sạch rồi gửi nghiệm thu                         | Dùng được tệp chưa sạch, mất kết quả hoặc gửi sai task/vòng xử lý                             |
 | Nghiệm thu        | Trả xử lý có lý do, đọc bằng chứng mới ở vòng sau và đóng; người báo thấy kết quả         | Tự nghiệm thu việc mình xử lý, đóng thiếu điều kiện hoặc timeline sai                         |
-| Môi trường        | Đọc đúng nguồn/quality/rule/case và đóng hoặc bác có lý do                                | Không truy được số đo gốc hoặc số đo giảm tự đóng công việc                                   |
 | G03               | Các tài khoản được giao hoàn tất cùng case; G01/admin biết ID vẫn bị chặn nội dung và tệp | Rò case/file, số liệu hoặc thông báo ngoài quyền; cùng role tự đọc được case không có quan hệ |
 | Quản trị/vận hành | Xác nhận version/SHA, health, gói active; cài sạch hoặc khôi phục theo nhiệm vụ được giao | Sai phiên bản, mất dữ liệu hoặc khôi phục không tiếp tục được workflow                        |
 

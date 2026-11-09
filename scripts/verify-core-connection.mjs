@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { client, recorder, png } from "./test-client.mjs";
 import { createHash } from "node:crypto";
 import { local, readLocalEnv, parseLocalEnv } from "./local-config.mjs";
-import { compose, docker, root } from "./ops-lib.mjs";
+import { compose, docker, root, sourceRevision } from "./ops-lib.mjs";
 
 const env = readLocalEnv();
 const coreProject = env.SIROCCO_CORE_PROJECT;
@@ -25,6 +25,8 @@ assert.match(
 const connector = parseLocalEnv(
   await readFile(join(root, ".local/core-connector.env"), "utf8"),
 );
+const contractVersion = connector.CORE_CONTRACT_VERSION ?? "1.0";
+assert.ok(["1.0", "2.0"].includes(contractVersion));
 const c = await client();
 const { check } = await recorder("core-connection-integration");
 const ids = (project) =>
@@ -97,7 +99,10 @@ await check(
     });
     assert.equal(denied.status, 401);
     const allowed = await fetch(path, {
-      headers: { Authorization: `Bearer ${connector.CORE_CONNECTOR_TOKEN}` },
+      headers: {
+        Authorization: `Bearer ${connector.CORE_CONNECTOR_TOKEN}`,
+        "X-Core-Contract-Version": contractVersion,
+      },
       signal: AbortSignal.timeout(10000),
     });
     assert.equal(allowed.status, 200);
@@ -106,14 +111,26 @@ await check(
 await check(
   "G01 closes with clean checksum-verified evidence in the existing Core engine",
   async () => {
-    let row = await c.create();
+    let createRequestId, uploadRequestId;
+    let row = await c.create((headers) => {
+      createRequestId = headers.get("X-SchoolOps-Request-Id");
+    });
     row = await c.repair(row);
-    const file = await c.upload(row, "technician", png, "core-proof.png");
+    const file = await c.upload(
+      row,
+      "technician",
+      png,
+      "core-proof.png",
+      "g01",
+      (headers) => {
+        uploadRequestId = headers.get("X-SchoolOps-Request-Id");
+      },
+    );
     row = await c.act(row, "technician", "submit", {
       measures: "Thay cáp trong tình huống giả lập.",
       result: "Đã kiểm tra ảnh minh chứng qua Core.",
     });
-    row = await c.act(row, "approver", "approve");
+    row = await c.acceptRepair(row);
     assert.equal(row.status, "closed");
     const download = await fetch(
       `${local.webOrigin}/api/g01/cases/${row.id}/evidence/${file.id}/download`,
@@ -131,19 +148,87 @@ await check(
       headers: {
         Authorization: `Bearer ${connector.CORE_CONNECTOR_TOKEN}`,
         "Content-Type": "application/json",
+        "X-Core-Contract-Version": contractVersion,
       },
-      body: JSON.stringify({
-        path: `history/historic-process-instances?businessKey=${row.id}&finished=true&size=10`,
-      }),
+      body: JSON.stringify(
+        contractVersion === "2.0"
+          ? { operation: "processes.find", businessKey: row.id }
+          : {
+              path: `history/historic-process-instances?businessKey=${row.id}&finished=true&size=10`,
+            },
+      ),
     });
     assert.equal(response.status, 200);
-    const found = (await response.json()).data.data;
+    const readback = await response.json();
+    const found = readback.data.data;
     assert.ok(
       found.some(
         (x) =>
           x.id === row.processId && x.processDefinitionId === row.definitionId,
       ),
     );
+    const { timeline } = await c.call("reporter", `/g01/cases/${row.id}`);
+    const details = (action) => {
+      const match = timeline.find((event) => event.action === action);
+      assert.ok(match, `Missing audit event ${action}`);
+      return match.details;
+    };
+    const created = details("created");
+    const started = details("workflow_started");
+    const uploaded = details("evidence_uploaded");
+    const submitted = details("submit");
+    const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+    assert.match(createRequestId || "", uuid);
+    assert.match(uploadRequestId || "", uuid);
+    assert.equal(created.requestId, createRequestId);
+    assert.equal(started.requestId, createRequestId);
+    assert.match(started.commandId, uuid);
+    assert.equal(started.commandId, created.commandId);
+    assert.equal(started.processId, row.processId);
+    assert.equal(uploaded.requestId, uploadRequestId);
+    assert.equal(uploaded.processId, row.processId);
+    assert.equal(uploaded.evidenceId, file.id);
+    assert.equal(uploaded.checksum, file.checksum);
+    assert.equal(submitted.processId, row.processId);
+    assert.ok(submitted.evidence.some((reference) => reference.id === file.id));
+    if (contractVersion === "2.0") {
+      const operationId = started.connectorOperations["processes.start"];
+      assert.match(operationId, /^[a-f0-9]{64}$/);
+      const status = await fetch(
+        `${coreOrigin}/api/core/connector/operations/${operationId}`,
+        {
+          headers: {
+            Authorization: `Bearer ${connector.CORE_CONNECTOR_TOKEN}`,
+            "X-Core-Contract-Version": contractVersion,
+          },
+          signal: AbortSignal.timeout(10000),
+        },
+      );
+      assert.equal(status.status, 200);
+      const operation = await status.json();
+      assert.equal(operation.state, "applied");
+      assert.equal(operation.commandId, started.commandId);
+      assert.equal(operation.resource.processId, row.processId);
+      await writeFile(
+        join(root, "test-results/reconciliation-report.json"),
+        JSON.stringify(
+          {
+            state: "PASS",
+            source: sourceRevision(),
+            scope: "synthetic connected G01 workflow",
+            createRequestId,
+            uploadRequestId,
+            commandId: started.commandId,
+            operationId,
+            processId: row.processId,
+            fileId: file.id,
+            fileChecksum: file.checksum,
+          },
+          null,
+          2,
+        ),
+      );
+    }
     const coreAfter = inspect(coreProject).find(
       (x) => x.Config.Labels["com.docker.compose.service"] === "api",
     );
@@ -173,5 +258,5 @@ await check(
   },
 );
 console.log(
-  "Core connection checks passed. Run the G01/G02/G03 browser suites on this deployment to verify complete user flows.",
+  "Core connection checks passed. Run the G01/G03 browser suites on this deployment to verify complete user flows.",
 );

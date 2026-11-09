@@ -8,3 +8,7 @@ dependency-inventory.json, sbom.cdx.json and THIRD_PARTY_NOTICES.txt.
 
 SchoolOps is an independent integration of the components it uses. References
 to upstream names do not imply endorsement by their authors or foundations.
+
+SIU identity assets retain their original ownership and are excluded from the
+project's Apache-2.0 grant. See apps/web/public/brand/SIU-ASSETS.md for sources
+and the distinction between institutional identity and simulated operational data.

@@ -13,7 +13,7 @@ test("admin sees active and installed pack revisions and rejected validation err
   page,
 }) => {
   const c = await client();
-  await c.call(
+  const rejected = await c.call(
     "admin",
     "/packs/validate",
     { manifest: { id: "g01", version: "broken" } },
@@ -31,12 +31,31 @@ test("admin sees active and installed pack revisions and rejected validation err
   await page
     .getByRole("button", { name: "Gói nghiệp vụ", exact: true })
     .click();
+  const revisions = page.locator(".packs > .pack-register");
   await expect(
-    page.locator(".packs .evidence-list li").filter({ hasText: "g01 · 1.0.0" }),
+    revisions.getByRole("heading", { name: /^G01 · / }),
+  ).toBeVisible();
+  await expect(
+    revisions.locator("li").filter({ hasText: /^G01 · / }),
   ).toContainText("Đang kích hoạt");
   await expect(page.locator(".packs .timeline")).toContainText(
-    "validation_failed",
+    "Kiểm tra chưa đạt",
   );
+  await page
+    .locator(".packs summary")
+    .filter({ hasText: "Lịch sử kiểm tra và kích hoạt" })
+    .click();
+  const invalid = page
+    .locator(".packs .timeline > li")
+    .filter({ hasText: "Kiểm tra chưa đạt" })
+    .first();
+  await expect(invalid.locator(".pack-error-summary")).toBeVisible();
+  await invalid.locator("summary").click();
+  await expect(invalid.locator(".mono").first()).toBeVisible();
+  const errors = rejected.errors || rejected.error?.details?.errors;
+  expect(Array.isArray(errors) && errors.length > 0).toBe(true);
+  for (const error of errors)
+    await expect(invalid).toContainText(typeof error === "string" ? error : error.message);
   await expect(page.locator(".packs .timeline .error").first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(

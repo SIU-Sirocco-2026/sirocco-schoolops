@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 /* SchoolOps workspace. System fonts, task-first layout and shared control states. */
 :root {
   font-family:
@@ -526,7 +527,8 @@ pre {
 }
 .hint {
   background: #f0f4ed;
-  border-left: 3px solid #849c76;
+  border: 1px solid #cad9c2;
+  border-radius: var(--control-radius);
   padding: 13px 16px;
   font-size: 14px;
   color: #465c43;
@@ -606,7 +608,7 @@ pre {
 }
 .report-count[aria-pressed="true"] {
   background: #edf3ed;
-  box-shadow: inset 0 -3px var(--green);
+  border-color: var(--green);
   color: var(--green);
 }
 .report-count:hover {
@@ -874,7 +876,7 @@ input[type="datetime-local"] {
 .next-step {
   padding: 16px;
   background: #eff4ec;
-  border-left: 3px solid #66815c;
+  border: 1px solid #cbd9c6;
   margin: 20px 0;
   display: flex;
   flex-direction: column;
@@ -1054,7 +1056,8 @@ details summary {
   background: #eaf4e8;
   color: #2c5636;
   font-size: 14px;
-  border-left: 3px solid #527c4f;
+  border: 1px solid #bfd3c1;
+  border-radius: var(--control-radius);
 }
 .timeline-title {
   border-top: 1px solid var(--line);

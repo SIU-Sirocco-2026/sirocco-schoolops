@@ -6,8 +6,8 @@ export const integrationCounts = {
   "g01-integration": 9,
   "phase3-integration": 17,
   "phase4-integration": 7,
-  "phase5-integration": 9,
-  "phase6-integration": 8,
+  "g02-retirement-integration": 7,
+  "phase6-integration": 9,
   "phase7-integration": 9,
   "boundaries-integration": 6,
   "headless-client-integration": 4,
@@ -85,7 +85,11 @@ export function assertIntegration(report, name, source, version) {
 export const requiredBrowserScenarios = [
   [
     "environment.spec.ts",
-    "officer traces PM2.5 raw data and closes shared case with clean evidence on mobile",
+    "retired G02 bookmarks show a safe exit across reload and browser history",
+  ],
+  [
+    "facility-v4.spec.ts",
+    "v4 forms submit the shown estimate scope/revision/hash and block handover after actual costs change",
   ],
   [
     "foundation.spec.ts",

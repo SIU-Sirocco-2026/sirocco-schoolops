@@ -241,7 +241,9 @@ try {
           data.items.find((r) => r.active && r.packId === "g01").version,
           "1.0.0",
         );
-        assert.ok(!data.items.some((r) => r.version === "3.0.0"));
+        assert.ok(
+          !data.items.some((r) => r.packId === "g01" && r.version === "3.0.0"),
+        );
       } finally {
         engine("start");
       }

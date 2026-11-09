@@ -2,7 +2,7 @@
 
 Core và SchoolOps có source, lockfile, database và deployment riêng. SchoolOps dùng HTTP connector Core cho workflow, object storage và scanner; trình duyệt đăng nhập qua Identity Core. Gateway Core dùng alias `sirocco-foundation-api` để tránh trùng tên API trên mạng kết nối.
 
-Ứng viên pin Core `764ab38cb2aa7cbb6329dd306d140da3a587136a`. `infra/core-dependency.json` ghi source, release và hash hai asset. Repo Core là nơi phát triển source. Ứng viên này dùng bộ bundle/tarball local có checksum; thay `/path/to/core-artifacts` bằng đường dẫn được bàn giao. Chưa công bố release phụ thuộc mới.
+Ứng viên pin source Core trong `infra/core-dependency.json`. `infra/core-dependency.json` ghi source, release và hash hai asset. Repo Core là nơi phát triển source. Ứng viên này dùng bộ bundle/tarball local có checksum; thay `/path/to/core-artifacts` bằng đường dẫn được bàn giao. Chưa công bố release phụ thuộc mới.
 
 ## Khởi động từ checkout SchoolOps mới
 
@@ -29,10 +29,11 @@ pnpm --ignore-workspace install --frozen-lockfile
 pnpm demo:init
 pnpm demo:core:link:init
 pnpm demo:up
+pnpm demo:core:link:register
 pnpm demo:verify
 ```
 
-Link init tạo credential connector và mạng riêng cho cặp deployment. Init Core đăng ký redirect cho cổng SchoolOps và khởi tạo tài khoản demo. Không dùng `demo:users` của SchoolOps để quản trị realm Core.
+Link init tạo credential, mạng riêng và cấu hình connector v2 cho cặp deployment. Lệnh đăng ký client cấp scope theo cấu hình sau khi Core khởi động. Khi vận hành lại, dùng các lệnh startup thông thường. Việc cấp lại quyền cho client đã thu hồi là thao tác quản trị riêng. Init Core đăng ký redirect cho cổng SchoolOps và khởi tạo tài khoản demo. Không dùng `demo:users` của SchoolOps để quản trị realm Core.
 
 Trong cùng terminal, kết nối SchoolOps:
 
@@ -70,6 +71,7 @@ pnpm --ignore-workspace install --frozen-lockfile
 pnpm demo:init
 pnpm demo:core:link:init
 pnpm demo:up
+pnpm demo:core:link:register
 pnpm demo:verify
 cd "$schoolops_dir"
 export COMPOSE_PROJECT_NAME=schoolops-connected-demo
@@ -84,36 +86,36 @@ pnpm demo:verify:connection
 
 ### Phiên bản và quyền connector
 
-Gói build `@sirocco/core@0.1.0-rc.4` cung cấp thư viện cho SchoolOps, khóa bằng integrity trong lockfile. Tarball ứng viên có SHA-256 `1a2230f6c90b35a3e9de3285c216521a6adf3d399fe035d7a186299ce5db89c4`. Artifact local hiện được đóng gói bằng pnpm từ source Core sạch đã build; khả năng cài và dựng độc lập phải qua gate bản ứng viên. Khi đổi Core, phát hành asset/manifest/lock mới và kiểm lại cặp phiên bản; không thay tarball dưới cùng manifest.
+Gói build `@sirocco/core` được ghim bằng phiên bản, SHA-256 trong `infra/core-dependency.json` và integrity trong lockfile. Bundle source và SDK thuộc cùng source Core đã đóng gói. Đọc manifest của bản được bàn giao để lấy đúng cặp. Bản cài từ source archive phải qua kiểm cài sạch và phục hồi trước khi nghiệm thu.
 
-Connector dùng credential giữa server, giới hạn workflow hỗ trợ và namespace tệp SchoolOps. SchoolOps kiểm quyền người dùng trước khi gọi; token người dùng không thay credential connector. SchoolOps không nhận credential quản trị trực tiếp Flowable/S3 Core. Đây là kết nối demo local, chưa chứng minh plugin/BPMN tùy ý, HA hoặc production.
+Connector v2 dùng credential giữa server, scope theo ứng dụng, operation có schema và registry quyền sở hữu tài nguyên. Khi nâng một cặp v1 đang có hồ sơ, xuất tham chiếu rồi áp dụng quy trình di trú trong `docs/CONNECTOR-MIGRATION.md` của source Core được bàn giao. SchoolOps kiểm quyền người dùng trước khi gọi; token người dùng không thay credential connector. SchoolOps không nhận credential quản trị trực tiếp Flowable/S3 Core. Đây là kết nối demo local, chưa chứng minh plugin/BPMN tùy ý, HA hoặc production.
 
-Xem [ba gói nghiệp vụ](BUSINESS-MODULES.md) để bật/tắt và nâng phiên bản. Worker G02 archive JSON thô hợp lệ/đến muộn sau 720 giờ từ lúc nhận, cấu hình bằng `SIROCCO_G02_ARCHIVE_AFTER_HOURS`. Bản gốc chỉ rời PostgreSQL sau quét, kiểm hash và đọc lại thành công. ID, dữ liệu chuẩn hóa và truy nguyên vẫn ở database; API kiểm quyền/hash khi đọc archive. Bản tin invalid giữ trong database để chẩn đoán.
+Xem [cấu hình gói nghiệp vụ](BUSINESS-MODULES.md) để bật/tắt G01/G03. Dữ liệu G02 cũ được quản lý ngoài ứng dụng theo [runbook retirement](G02-RETIREMENT.md).
 
 ## Kiểm chứng cặp deployment
 
-Đặt ba biến Core như startup, chạy tuần tự trong SchoolOps trên demo riêng:
+Đặt ba biến Core như startup. Chạy tuần tự trên demo kỹ thuật riêng. Với retirement và recovery, dùng archive đã kiểm cùng hash SHA-256 ghi độc lập theo runbook. Chạy lại retirement với `--legacy` trên deployment nâng cấp riêng.
 
 ```powershell
 pnpm demo:verify:connection
-pnpm demo:verify:g02-history --isolated-demo
+pnpm demo:verify:retirement --isolated-demo --archive ARCHIVE.json --archive-sha256 TRUSTED_HASH
 pnpm demo:verify:phase4
 pnpm exec playwright install chromium
 pnpm test:e2e
 pnpm demo:verify:modules --isolated-demo
-pnpm demo:verify:recovery --with-g02-history
+pnpm demo:verify:recovery --archive ARCHIVE.json --archive-sha256 TRUSTED_HASH
 ```
 
-| Bộ kiểm                       | Phạm vi                                                                              |
-| ----------------------------- | ------------------------------------------------------------------------------------ |
-| `connection`                  | Core độc lập, danh tính/credential, G01 hoàn thành, byte bằng chứng                  |
-| `g02-history`                 | Chuyển tầng JSON, giữ truy nguyên, replay xung đột                                   |
-| `phase4`                      | Gói v1/v2 và case giữ revision đã pin                                                |
-| `test:e2e`                    | Browser, vai trò, quyền, biểu mẫu, responsive                                        |
-| `modules`                     | Tắt G02 khi G01 hoạt động; tắt cả ba khi Foundation còn phục vụ; bật lại giữ dữ liệu |
-| `recovery --with-g02-history` | Engine gián đoạn, chống lặp, restore, G03 ACL, tiếp tục G01, đọc archive G02         |
+| Bộ kiểm | Phạm vi |
+| --- | --- |
+| `connection` | Core độc lập, danh tính/credential, G01 hoàn thành, byte bằng chứng |
+| `retirement` | Cài mới và nâng cấp, G02 ngừng phục vụ, restart và xác minh archive |
+| `phase4` | Phiên bản gói và hồ sơ giữ revision đã ghim |
+| `test:e2e` | Browser, vai trò, quyền, biểu mẫu và responsive |
+| `modules` | Bật/tắt G01/G03, Foundation vẫn phục vụ, cấu hình cũ không hồi sinh G02 |
+| `recovery` | Engine gián đoạn, chống lặp, phục hồi cặp, ACL G03, tiếp tục G01 và xác minh retirement |
 
-Modules thay cấu hình API; recovery tạm dừng nguồn. Không chạy cùng người đang tự test. Report trong `test-results/` ghi source/điều kiện; [CI connected](../.github/workflows/connected.yml) chạy trên Linux. Kiểm tĩnh/nguồn/giấy phép theo INSTALL. Các kết quả không thay review độc lập và phản hồi người dùng thật.
+Modules tái cấu hình API/worker. Recovery tạm dừng nguồn. Chạy riêng để tránh gián đoạn người thử. Đọc report trong `test-results/` cùng source SHA và cấu hình tương ứng. Kiểm tĩnh, nguồn và giấy phép theo INSTALL.
 
 ## Backup và phục hồi
 
@@ -129,5 +131,7 @@ Dừng SchoolOps rồi Core nguồn để nhường cổng, giữ volume/cấu h
 ```powershell
 pnpm backup:pair:restore --input .local/backups/demo-pair.sirocco --target D:/SchoolOps-Recovery/demo-pair --core-project sirocco-core-restored --app-project schoolops-restored
 ```
+
+Khi Docker hết dải cấp tự động, truyền `--network-config FILE` vào lệnh restore hoặc recovery. FILE là JSON với ba khóa `core`, `link`, `app`, mỗi giá trị là một subnet IPv4 /24 còn trống. Đối chiếu với mạng Docker và route của máy trước khi chọn. Dải này áp dụng cho project phục hồi mới.
 
 Muốn mở nguồn, dừng đúng project phục hồi rồi mở Core nguồn trước SchoolOps nguồn. Không xóa volume để nhường cổng. Bộ `demo:verify:recovery` diễn tập và mở lại nguồn trong `finally`, giữ project/volume phục hồi để kiểm tiếp.

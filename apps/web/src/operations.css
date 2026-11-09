@@ -1,0 +1,1549 @@
+/* SPDX-License-Identifier: Apache-2.0
+ * Shared SIU operating surfaces. Workspace chrome floats above the register;
+ * controls and records use opaque, predictable backgrounds. */
+.workspace-modern[data-institution="siu"] {
+  --ops-brand: #831b39;
+  --ops-brand-deep: #651329;
+  --ops-brand-wash: #f7eaf0;
+  --ops-ink: #22242c;
+  --ops-muted: #525968;
+  --ops-line: #dcd9df;
+  --ops-paper: #fff;
+  --ops-recess: #f8f7f9;
+  --ops-glass: rgb(255 255 255 / 78%);
+  --ops-shadow: 0 12px 32px rgb(72 39 54 / 9%);
+  --ops-type-caption: 0.8rem;
+  --ops-type-label: 0.875rem;
+  --ops-type-section: 1.15rem;
+  --ops-type-title: 1.95rem;
+  --ops-type-title-mobile: 1.62rem;
+  --ops-space-2: 0.6rem;
+  --ops-space-3: 1rem;
+  --ops-space-4: 1.25rem;
+  --ops-control: 2.75rem;
+  --ops-control-border: #857c8a;
+  --ops-icon-size: 16px;
+  --ops-focus: #801b3a;
+  --ink: var(--ops-ink);
+  --muted: var(--ops-muted);
+  --line: var(--ops-line);
+  --green: var(--ops-brand);
+  --green-dark: var(--ops-brand-deep);
+  --surface-radius: 16px;
+  --control-radius: 9px;
+  --motion-swap: var(--motion-fast);
+  --motion-selection: var(--motion-state);
+  background: radial-gradient(ellipse at 0 0, #eee3e5, transparent 38rem)
+    #f6f3ef;
+  color: var(--ink);
+  color-scheme: light;
+  accent-color: var(--ops-brand);
+}
+
+.workspace-modern[data-institution="siu"] ::selection {
+  color: var(--ops-brand-deep);
+  background: #eed5df;
+}
+
+.workspace-modern[data-institution="siu"]
+  :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ops-focus);
+  outline-offset: 2px;
+}
+
+.workspace-modern[data-institution="siu"] :is(.sidebar, .topbar) {
+  background: var(--ops-glass);
+  border: 1px solid #fff;
+  border-radius: 18px;
+  box-shadow:
+    var(--ops-shadow),
+    inset 0 1px 0 #fff;
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+}
+
+.workspace-modern[data-institution="siu"] .topbar {
+  min-height: 48px;
+  height: auto;
+  gap: 12px;
+  position: static;
+}
+
+.workspace-modern[data-institution="siu"] .workspace-context {
+  color: var(--muted);
+  font-size: var(--ops-type-label);
+  overflow-wrap: anywhere;
+}
+
+.workspace-modern[data-institution="siu"] .workspace-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.workspace-modern[data-institution="siu"] .workspace-title h1 {
+  font-size: var(--ops-type-title);
+  letter-spacing: -0.025em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.workspace-modern[data-institution="siu"] .workspace-title > span {
+  font-size: var(--ops-type-caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.workspace-modern[data-institution="siu"] .page-heading {
+  margin: 0 0 1.15rem;
+}
+
+.workspace-modern[data-institution="siu"] .page-heading .intro {
+  margin: 0.45rem 0 0;
+  max-width: 70ch;
+  color: var(--muted);
+}
+
+.workspace-modern[data-institution="siu"] .workspace-label {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-block: 1px solid var(--line);
+  padding: 12px 8px;
+}
+
+.workspace-modern[data-institution="siu"] .nav-item {
+  min-height: var(--ops-control);
+  line-height: 1.35;
+}
+
+.workspace-modern[data-institution="siu"] .nav-item[aria-current="page"] {
+  background: transparent;
+  color: var(--ops-brand-deep);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.workspace-modern[data-institution="siu"] .nav-item:hover {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (forced-colors: active) {
+  .workspace-modern[data-institution="siu"] .nav-item[aria-current="page"] {
+    color: CanvasText;
+  }
+}
+
+.workspace-modern[data-institution="siu"] .button.primary {
+  background: var(--ops-brand);
+  border-color: var(--ops-brand);
+  color: #fff;
+  box-shadow:
+    0 3px 8px #65132924,
+    inset 0 1px 0 #ffffff36;
+}
+
+.workspace-modern[data-institution="siu"] .button.primary:hover:not(:disabled) {
+  background: var(--ops-brand-deep);
+  border-color: var(--ops-brand-deep);
+}
+
+.workspace-modern[data-institution="siu"]
+  :is(.button.secondary, .mobile-workspace-toggle) {
+  background: var(--ops-paper);
+  color: var(--ink);
+  border-color: var(--ops-control-border);
+}
+
+.workspace-modern[data-institution="siu"]
+  .button.secondary:hover:not(:disabled) {
+  background: var(--ops-recess);
+  border-color: var(--ops-brand);
+}
+
+.workspace-modern[data-institution="siu"]
+  :is(
+    .button,
+    .logout-control,
+    .mobile-workspace-toggle,
+    .motion-segments button
+  ) {
+  min-height: var(--ops-control);
+}
+
+.workspace-modern[data-institution="siu"] .panel {
+  background: var(--ops-paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px #2e1c2908;
+}
+
+.workspace-modern[data-institution="siu"]
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-color: var(--ops-control-border);
+  background-color: var(--ops-paper);
+  color: var(--ink);
+  min-width: 0;
+}
+
+.workspace-modern[data-institution="siu"] :is(input, textarea)::placeholder {
+  color: var(--muted);
+}
+
+.workspace-modern[data-institution="siu"]
+  :is(.case-list-columns, .filters, .settings-section, .module-help, .summary) {
+  background: var(--ops-recess);
+}
+
+.workspace-modern[data-institution="siu"] .workspace-views.motion-segments {
+  background: #ede9ee;
+  border-color: var(--line);
+  min-width: 0;
+}
+
+.workspace-modern[data-institution="siu"]
+  .workspace-views.motion-segments
+  button {
+  color: var(--muted);
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.workspace-modern[data-institution="siu"]
+  .workspace-views.motion-segments
+  button[aria-pressed="true"] {
+  color: var(--ops-brand-deep);
+}
+
+.workspace-modern[data-institution="siu"]
+  :is(.module-help, .report-scope, .technical-details)
+  > summary {
+  color: var(--ops-brand-deep);
+}
+
+.workspace-modern[data-institution="siu"] .queue-pulse {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+  margin: 0 0 var(--ops-space-3);
+  background: var(--ops-paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: visible;
+}
+
+.workspace-modern[data-institution="siu"] .queue-pulse button {
+  min-width: 0;
+  min-height: 3.5rem;
+  gap: var(--ops-space-2);
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 0;
+  border-inline-end: 1px solid var(--line);
+  box-shadow: none;
+  background: transparent;
+}
+
+.workspace-modern[data-institution="siu"] .queue-pulse button:first-child {
+  border-radius: 11px 0 0 11px;
+}
+
+.workspace-modern[data-institution="siu"] .queue-pulse button:last-child {
+  border-inline-end: 0;
+  border-radius: 0 11px 11px 0;
+}
+
+.workspace-modern[data-institution="siu"] .queue-pulse button:hover {
+  background: var(--ops-recess);
+}
+
+.workspace-modern[data-institution="siu"]
+  .queue-pulse
+  button[aria-pressed="true"] {
+  background: var(--ops-brand-wash);
+  box-shadow: inset 0 -2px var(--ops-brand);
+  color: var(--ops-brand-deep);
+}
+
+.workspace-modern[data-institution="siu"]
+  .queue-pulse
+  button
+  > span:nth-child(2) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.55rem;
+  min-width: 0;
+  color: var(--muted);
+  white-space: normal;
+  font-size: var(--ops-type-caption);
+}
+
+.workspace-modern[data-institution="siu"] .queue-pulse strong {
+  font-size: 1.25rem;
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-modern[data-institution="siu"] .queue-pulse-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.workspace-modern[data-institution="siu"] .queue-pulse-icon svg {
+  width: var(--ops-icon-size);
+  height: var(--ops-icon-size);
+}
+
+.workspace-modern[data-institution="siu"] .case-list-panel > .filters {
+  margin: 0;
+  padding: 12px 18px;
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.workspace-modern[data-institution="siu"] .case-list-panel > .filter-summary {
+  border: 0;
+  padding: 8px 18px;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.workspace-modern[data-institution="siu"] .case-list-panel .task-list {
+  padding-inline: 0;
+}
+
+.workspace-modern[data-institution="siu"] :is(.case-list-columns, .task-row) {
+  padding-block: 11px;
+}
+
+.workspace-modern[data-institution="siu"] .case-list-panel .task-row {
+  border-radius: 0;
+  margin: 0;
+}
+
+.workspace-modern[data-institution="siu"]
+  .case-list-panel
+  .task-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.workspace-modern[data-institution="siu"] .task-copy strong {
+  overflow-wrap: anywhere;
+}
+
+.workspace-modern[data-institution="siu"] .report-count {
+  min-height: 64px;
+  padding: 10px 14px;
+  background: var(--ops-paper);
+  border-color: var(--line);
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.workspace-modern[data-institution="siu"] .report-count[aria-pressed="true"] {
+  border-color: var(--ops-brand);
+  background: var(--ops-brand-wash);
+}
+
+.workspace-modern[data-institution="siu"] .report-count strong {
+  font-size: 1.42rem;
+  line-height: 1.25;
+}
+
+.workspace-modern[data-institution="siu"]
+  :is(.row-due, .report-count strong, .room-count, .summary strong) {
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-modern[data-institution="siu"]
+  :is(.environment, .safety, .packs)
+  > .section-heading
+  h2
+  svg {
+  color: var(--ops-brand);
+}
+
+.workspace-modern[data-institution="siu"]
+  :is(.environment, .safety, .packs)
+  .evidence-list
+  > li {
+  border-color: var(--line);
+}
+
+.workspace-modern[data-institution="siu"] :is(.environment, .safety) + .g01 {
+  margin-top: var(--ops-space-3);
+}
+
+.workspace-modern[data-institution="siu"]
+  :is(.settings-section, .case-facts, .timeline, .asset-detail, .module-empty) {
+  overflow-wrap: anywhere;
+}
+
+.workspace-modern[data-institution="siu"] .next-step {
+  border-color: #e0ced7;
+  background: var(--ops-brand-wash);
+}
+
+.workspace-modern[data-institution="siu"]
+  :is(.next-step-symbol, .next-facts dt) {
+  color: var(--ops-brand-deep);
+}
+
+.workspace-modern[data-institution="siu"]
+  .next-step:not([data-task-state="action"]) {
+  border-color: #cfdbe9;
+  background: #f2f6fa;
+}
+
+.workspace-modern[data-institution="siu"]
+  .next-step:not([data-task-state="action"])
+  :is(.next-step-symbol, .next-facts dt) {
+  color: #385776;
+}
+
+.workspace-modern[data-institution="siu"]
+  .next-step[data-task-state="action"]
+  .section-kicker {
+  color: var(--ops-brand-deep);
+}
+
+.workspace-modern[data-institution="siu"] .home {
+  padding-top: var(--ops-space-3);
+}
+
+.workspace-modern[data-institution="siu"] .siu-wordmark {
+  background: var(--ops-brand-deep);
+  padding: 10px 18px;
+  border-radius: 10px;
+  width: min(30rem, 100%);
+  margin: 0;
+}
+
+.workspace-modern[data-institution="siu"] .siu-wordmark img {
+  width: min(28rem, 100%);
+}
+
+.workspace-modern[data-institution="siu"] .home-hero {
+  padding: 0.5rem 0 1.5rem;
+  gap: clamp(1.5rem, 3.7vw, 3.75rem);
+}
+
+.workspace-modern[data-institution="siu"] .home-lead {
+  max-width: 40ch;
+  font-size: 1.12rem;
+}
+
+.workspace-modern[data-institution="siu"]
+  :is(.home-account-note, .page-footer) {
+  color: var(--ops-muted);
+}
+
+.workspace-modern[data-institution="siu"] .home-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.workspace-modern[data-institution="siu"] .home-explore {
+  min-height: var(--ops-control);
+}
+
+.workspace-modern[data-institution="siu"] .home .institution-strip {
+  border-block-start: 1px solid var(--line);
+  margin: 1.5rem 0 0;
+  padding: 12px 0;
+  gap: 0.5rem 1rem;
+}
+
+.workspace-modern[data-institution="siu"] .siu-campus-photo {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--surface-radius);
+  background: var(--ops-paper);
+  box-shadow: 0 15px 38px rgb(72 39 54 / 12%);
+}
+
+.workspace-modern[data-institution="siu"] .siu-campus-photo img {
+  border-radius: 15px 15px 0 0;
+}
+
+.siu-campus-photo figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 4px 12px;
+}
+
+.siu-campus-photo figcaption a {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 36px;
+  color: var(--ops-brand-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.workspace-modern[data-institution="siu"] .home > .home-flow {
+  display: block;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 16px 0 0;
+}
+
+.workspace-modern[data-institution="siu"] .home-stage-list {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.workspace-modern[data-institution="siu"] .home-stage {
+  border-color: var(--line);
+  min-height: 44px;
+}
+
+.workspace-modern[data-institution="siu"] .home-stage[aria-pressed="true"] {
+  border-color: var(--ops-brand);
+  background: var(--ops-brand-wash);
+}
+
+.workspace-modern[data-institution="siu"]
+  .home-stage[aria-pressed="true"]
+  .home-stage-icon {
+  background: var(--ops-brand);
+  color: white;
+}
+
+.workspace-modern[data-institution="siu"] .home-stage-description {
+  min-height: 3em;
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+.workspace-modern[data-institution="siu"] .home-stage-description p {
+  font-size: var(--ops-type-label);
+}
+
+.workspace-modern[data-institution="siu"] .home-header-links a:hover {
+  color: var(--ops-brand);
+}
+
+@media (max-width: 1024px) {
+  .workspace-modern[data-institution="siu"] .queue-pulse button > svg {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace-modern[data-institution="siu"] .workspace-title h1 {
+    font-size: var(--ops-type-title-mobile);
+  }
+
+  .workspace-modern[data-institution="siu"] .workspace-context {
+    display: none;
+  }
+
+  .workspace-modern[data-institution="siu"] .mobile-workspace-toggle {
+    min-width: 0;
+    max-width: min(48vw, 14rem);
+    line-height: 1.25;
+    white-space: normal;
+    text-align: left;
+  }
+
+  .workspace-modern[data-institution="siu"] .mobile-workspace-toggle svg {
+    flex: none;
+  }
+
+  .workspace-modern[data-institution="siu"] .queue-pulse {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-block: var(--ops-space-2);
+  }
+
+  .workspace-modern[data-institution="siu"] .queue-pulse button {
+    min-height: 2.75rem;
+  }
+
+  .workspace-modern[data-institution="siu"] .queue-pulse button:nth-child(2) {
+    border-inline-end: 0;
+  }
+
+  .workspace-modern[data-institution="siu"]
+    .queue-pulse
+    button:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .workspace-modern[data-institution="siu"]
+    .case-list-panel
+    > :is(.filters, .filter-summary) {
+    padding-inline: 12px;
+  }
+
+  .workspace-modern[data-institution="siu"] .home-actions {
+    gap: 0.4rem 1rem;
+  }
+
+  .workspace-modern[data-institution="siu"] .home-hero {
+    gap: 16px;
+  }
+
+  .workspace-modern[data-institution="siu"] .home h1 {
+    margin-bottom: 12px;
+  }
+
+  .workspace-modern[data-institution="siu"] .home-lead {
+    font-size: 1rem;
+    margin-bottom: 14px;
+  }
+
+  .workspace-modern[data-institution="siu"] .home-stage {
+    padding: 8px;
+    gap: 6px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .workspace-modern[data-institution="siu"] .home-stage-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .workspace-modern[data-institution="siu"] .home-stage-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .workspace-modern[data-institution="siu"] .home-stage-arrow {
+    display: none;
+  }
+
+  .workspace-modern[data-institution="siu"] .home-stage strong {
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .workspace-modern[data-institution="siu"] {
+    --ops-glass: #fff;
+  }
+
+  .workspace-modern[data-institution="siu"] :is(.sidebar, .topbar) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .workspace-modern[data-institution="siu"]
+    :is(.sidebar, .topbar, .panel, .queue-pulse, .queue-pulse button) {
+    border-color: CanvasText;
+  }
+
+  .workspace-modern[data-institution="siu"]
+    :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+.workspace-modern[data-institution="siu"] .campus-overview {
+  background: var(--ops-brand-deep);
+  border-radius: var(--surface-radius);
+  box-shadow: var(--ops-shadow);
+  padding: clamp(14px, 2vw, 24px);
+}
+
+.workspace-modern[data-institution="siu"] .campus-overview > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 12px;
+  align-items: center;
+}
+
+.workspace-modern[data-institution="siu"] .campus-institution-seal {
+  grid-row: span 2;
+  width: 42px;
+  height: 42px;
+  margin: 0;
+}
+
+.workspace-modern[data-institution="siu"] .campus-overview h2 {
+  font-size: var(--ops-type-section);
+  margin: 0;
+}
+
+.workspace-modern[data-institution="siu"] .campus-overview p {
+  margin: 0;
+}
+
+.workspace-modern[data-institution="siu"] :is(.environment, .safety, .packs) {
+  padding: clamp(12px, 2vw, 20px);
+}
+
+.workspace-modern[data-institution="siu"]
+  :is(.environment, .safety, .packs)
+  > .section-heading {
+  padding: 0 0 8px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  background: transparent;
+}
+
+.workspace-modern[data-institution="siu"] .module-help {
+  border-radius: var(--control-radius);
+  padding-inline: 10px;
+}
+
+.workspace-modern .module-disclosure {
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+
+.workspace-modern .module-disclosure > summary {
+  padding: 10px 4px;
+  min-height: 44px;
+  color: var(--green);
+}
+
+.workspace-modern .module-disclosure[open] > summary {
+  font-weight: 650;
+}
+
+.workspace-modern .module-strip[hidden] {
+  display: none;
+}
+
+.workspace-modern[data-institution="siu"] .module-strip > .section-heading {
+  padding-bottom: 4px;
+  margin-bottom: 0;
+  gap: 8px;
+}
+
+.workspace-modern .module-strip .section-heading > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.source-station,
+.source-reading,
+.source-detail {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.source-reading strong {
+  color: var(--ink);
+  font-size: 1.15rem;
+}
+
+.source-reading {
+  text-align: end;
+}
+
+.source-detail {
+  margin-bottom: 4px;
+}
+
+.environment .module-source-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+
+.environment .module-source-tools > :not(details),
+.environment .module-source-tools > details[open] {
+  grid-column: 1 / -1;
+}
+
+.workspace-modern .module-source-tools > .module-disclosure > summary,
+.workspace-modern .module-strip > .module-disclosure > summary {
+  padding-block: 8px;
+  min-height: 38px;
+}
+
+.module-disclosure > summary svg {
+  vertical-align: -2px;
+}
+
+.notification-new {
+  margin-inline-start: 0.5em;
+  color: var(--green-dark);
+  font-weight: 650;
+}
+
+.workspace-modern .environment-lineage {
+  padding: 12px 16px 4px;
+  margin: 0 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--ops-recess, #f2f5f8);
+}
+
+.workspace-modern .environment-lineage:has(> button) {
+  padding: 8px 12px;
+}
+
+.lineage-story {
+  overflow: clip;
+  padding: 4px;
+}
+.lineage-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.lineage-controls strong,
+.lineage-controls > span,
+.lineage-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lineage-controls > span {
+  flex-wrap: wrap;
+}
+.lineage-controls strong {
+  font-size: 0.85rem;
+}
+.lineage-controls button {
+  min-height: 44px;
+  font-size: 0.8rem;
+}
+.lineage-rail {
+  height: 3px;
+  margin: 8px 10px 12px;
+  background: var(--line);
+  border-radius: 4px;
+}
+.lineage-rail > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: transform var(--motion-reveal) cubic-bezier(0.77, 0, 0.175, 1);
+}
+.lineage-rail i {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  transform: translate(-50%, -5px);
+  background: var(--green-dark);
+  border: 2px solid var(--panel, #fff);
+  box-shadow: 0 2px 5px #18243330;
+}
+.lineage-path {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  gap: 8px;
+}
+.lineage-path li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lineage-path button {
+  width: 100%;
+  height: 100%;
+  min-height: 64px;
+  padding: 10px;
+  text-align: left;
+  background: var(--panel, #fff);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+}
+.lineage-path button[aria-pressed="true"] {
+  border-color: var(--green-dark);
+  box-shadow: inset 0 -2px var(--green-dark);
+}
+.lineage-path small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.lineage-current {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 0;
+  font-size: 0.8rem;
+  color: var(--green-dark);
+}
+.lineage-current > svg {
+  flex: none;
+  align-self: center;
+}
+
+.next-step .next-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+}
+
+.next-step .next-facts dt {
+  font-size: inherit;
+}
+
+.next-step .next-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-loading {
+  padding: 18px;
+  color: var(--muted);
+}
+
+.workspace-loading::after {
+  content: "";
+  display: block;
+  width: min(100%, 30rem);
+  height: 2.75rem;
+  margin-top: 12px;
+  border-radius: var(--control-radius);
+  background: var(--ops-recess, #f2f5f8);
+}
+
+.workspace-modern .workspace-loading::before,
+.workspace-loading .campus-spinner {
+  display: none;
+}
+
+.packs-workspace {
+  display: grid;
+  gap: 16px;
+}
+
+.packs-settings {
+  padding: 12px 16px;
+}
+
+.packs-settings > h2 {
+  margin: 0 0 6px;
+  font-size: var(--ops-type-section, 1.1rem);
+}
+
+.facility-settings .message {
+  white-space: pre-line;
+}
+
+.campus-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.campus-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--green-dark);
+}
+
+.campus-context p {
+  margin: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.campus-context button,
+.campus-room-assets {
+  min-height: 44px;
+}
+
+.evidence-file-heading .scan-state {
+  gap: 5px;
+}
+
+.evidence-file-heading .scan-state svg {
+  flex: none;
+}
+
+.workspace-modern .case-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: normal;
+}
+
+.case-status svg {
+  flex: none;
+}
+
+.workspace-modern :is(.asset-state, .pack-register .scan-state) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.workspace-modern :is(.asset-state, .pack-register .scan-state) svg {
+  flex: none;
+}
+
+/* Keyboard navigation resolves immediately while pointer transitions retarget. */
+.workspace-modern:has(:focus-visible)
+  :is(.segment-indicator, .journey-track > span),
+.workspace-modern :is(button, a, summary):focus-visible {
+  transition: none;
+}
+
+.workspace-modern :is(button, a, summary):focus-visible:active {
+  transform: none;
+}
+
+.workspace-modern:has(:focus-visible)
+  :is(
+    .home-module-icon svg,
+    .home-stage-icon svg,
+    .feedback-icon,
+    .image-viewer,
+    .hall-explorer,
+    .hall-gallery-stage,
+    .campus-context p
+  ),
+.workspace-modern:has(:focus-visible) .lineage-path li::before {
+  animation: none;
+  transition: none;
+}
+
+@media (max-width: 480px) {
+  .lineage-path {
+    grid-template-columns: 1fr;
+  }
+  .lineage-path button {
+    min-height: 58px;
+  }
+}
+.campus-floor-map {
+  width: 36px;
+  height: 52px;
+  flex: none;
+}
+.campus-floor-map rect {
+  fill: var(--line);
+}
+.campus-floor-map .campus-floor-marker {
+  fill: var(--green-dark);
+  transition:
+    transform var(--motion-reveal) cubic-bezier(0.77, 0, 0.175, 1),
+    opacity var(--motion-state) ease;
+}
+.campus-context p {
+  flex: 1;
+  min-width: 150px;
+}
+.journey-courier {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--green-dark);
+  border: 2px solid #fff;
+  opacity: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow: 0 2px 7px #18243340;
+}
+.journey-handoff {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 14px 0 0;
+  font-size: 0.8rem;
+  color: var(--green-dark);
+}
+.workspace-modern:has(:focus-visible)
+  :is(.lineage-rail > span, .campus-floor-marker) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lineage-rail > span,
+  .campus-floor-marker {
+    transition: none;
+  }
+}
+
+.workspace-modern[data-institution="siu"] .pack-register {
+  display: block;
+  padding: 0;
+  margin: 12px 0 18px;
+  border-block: 1px solid var(--line);
+}
+
+.workspace-modern[data-institution="siu"] .pack-register > li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 0.75fr) minmax(8rem, 0.9fr) minmax(
+      10rem,
+      2fr
+    );
+  align-items: start;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--ops-paper);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.workspace-modern[data-institution="siu"] .pack-register > li:last-child {
+  border-bottom: 0;
+}
+
+.workspace-modern[data-institution="siu"] .pack-register h3 {
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.workspace-modern[data-institution="siu"] .pack-register .scan-state {
+  width: fit-content;
+  margin: 0;
+}
+
+.workspace-modern[data-institution="siu"] .pack-register details {
+  margin: 0;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .workspace-modern[data-institution="siu"] .pack-register > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .workspace-modern[data-institution="siu"] .pack-register details {
+    grid-column: 1 / -1;
+  }
+}
+
+.workspace-modern .foundation-totals {
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .workspace-modern[data-institution="siu"]:not(.guest-workspace) .sidebar {
+    padding: 5px 10px;
+  }
+
+  .workspace-modern[data-institution="siu"] .account-bar {
+    margin: 0 8px;
+    padding: 0 8px;
+    min-height: 44px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .workspace-modern[data-institution="siu"] .account-bar .topbar-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 4px 8px;
+  }
+
+  .workspace-modern[data-institution="siu"] .account-bar .topbar-user {
+    overflow-wrap: anywhere;
+  }
+
+  .workspace-modern[data-institution="siu"] .account-bar .env-badge {
+    display: inline-block;
+    padding: 0;
+    color: var(--ops-brand-deep);
+    background: none;
+    border: 0;
+    max-inline-size: 10em;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  .workspace-modern[data-institution="siu"] .account-bar .small-dot {
+    display: none;
+  }
+
+  .workspace-modern[data-institution="siu"] .account-bar .logout-control {
+    padding-inline: 4px;
+  }
+
+  .workspace-modern[data-institution="siu"]:not(.guest-workspace) .page {
+    padding-top: 12px;
+  }
+
+  .workspace-modern .case-detail-panel {
+    scroll-margin-top: 72px;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace-modern .workspace-viewbar .workspace-views.motion-segments button {
+    min-height: 44px;
+    padding-inline: 8px;
+    gap: 6px;
+  }
+
+  .workspace-modern .workspace-viewbar > .button {
+    min-height: 44px;
+  }
+
+  .workspace-modern .case-list-panel > .section-heading {
+    min-height: 44px;
+    padding-block: 8px;
+  }
+}
+
+/* One time-sensitive shortcut, separate from the routine queue filters. */
+.workspace-modern .response-shortcut {
+  --response-ink: #643f13;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  margin: 0 0 12px;
+  padding: 9px 14px;
+  border: 1px solid #d8b679;
+  border-radius: 12px;
+  background: #fff4df;
+  color: var(--response-ink);
+  text-align: left;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out;
+}
+
+.workspace-modern .response-shortcut:hover,
+.workspace-modern .response-shortcut[aria-pressed="true"] {
+  background: #ffebc5;
+  border-color: #aa7635;
+}
+
+.response-shortcut-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #f4d79e;
+}
+
+.response-shortcut-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+
+.response-shortcut-copy strong {
+  font-size: 0.98rem;
+}
+
+.response-shortcut-copy > span {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.response-shortcut-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.response-shortcut-action svg {
+  flex: none;
+}
+
+.workspace-modern .queue-pulse button[aria-pressed="true"] {
+  background: var(--ops-brand-wash, #e6f0ff);
+  box-shadow: inset 0 0 0 1px var(--ops-brand, #18549a);
+}
+
+.workspace-modern .row-due.response-deadline > small {
+  display: block;
+  color: inherit;
+}
+
+.workspace-modern .row-due.overdue {
+  color: #874019;
+  font-weight: 650;
+}
+
+.workspace-modern :is(.refresh-tool, .filters .refresh-tool) {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .response-shortcut-action svg {
+    transition: transform 160ms ease-out;
+  }
+
+  .response-shortcut:hover:not([aria-pressed="true"])
+    .response-shortcut-action
+    svg {
+    transform: translateX(2px);
+  }
+
+  .refresh-tool[aria-busy="true"] > svg {
+    animation: schoolops-spin 800ms linear infinite;
+  }
+}
+
+@media (max-width: 480px) {
+  .workspace-modern .response-shortcut {
+    gap: 9px;
+    padding-inline: 10px;
+  }
+
+  .response-shortcut-copy {
+    flex-direction: column;
+  }
+}
+
+@media (forced-colors: active) {
+  .workspace-modern .response-shortcut[aria-pressed="true"],
+  .workspace-modern .queue-pulse button[aria-pressed="true"] {
+    border-color: Highlight;
+  }
+}
+
+/* Server-confirmed handoff stays visible when the form is below the journey. */
+.handoff-notice {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 12px 12px 12px 16px;
+  border: 1px solid #d9c4cb;
+  border-radius: 12px;
+  background: #fffafc;
+  color: #651329;
+  box-shadow: 0 8px 28px #35232b24;
+  font-family: inherit;
+  font-size: 13px;
+}
+.handoff-notice > svg {
+  flex: none;
+}
+.handoff-notice strong,
+.handoff-notice small {
+  display: block;
+}
+.handoff-notice small {
+  margin-top: 4px;
+}
+.handoff-notice button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid #dbcbd0;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .handoff-notice {
+    transition:
+      transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 180ms ease;
+    @starting-style {
+      transform: translateY(10px);
+      opacity: 0.45;
+    }
+  }
+}
+body:has(:focus-visible) .handoff-notice {
+  transition: none;
+}
+@media (max-width: 1100px) {
+  .handoff-notice {
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    right: 16px;
+  }
+}
+
+/* Auth bootstrap has its own stable surface, before guest/member shell selection. */
+.workspace-modern.startup-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-height: 100svh;
+  padding: 24px;
+  background: radial-gradient(ellipse at 0 0, #eee3e5, transparent 38rem)
+    #f6f3ef;
+  color: #22242c;
+}
+.startup-workspace .startup-card {
+  width: min(100%, 440px);
+  min-width: 0;
+  min-height: 268px;
+  padding: 32px;
+  border: 1px solid #ded9df;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 12px 32px #48273612;
+}
+.startup-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  margin-bottom: 24px;
+}
+.startup-brand img,
+.startup-mark-placeholder {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  object-fit: contain;
+}
+.startup-mark-placeholder {
+  border: 1px solid #e2dde2;
+  border-radius: 12px;
+  background: #f8f7f9;
+}
+.startup-workspace .startup-brand h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+.startup-card p {
+  margin: 0 0 20px;
+  color: #525968;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.startup-skeleton {
+  display: grid;
+  gap: 9px;
+}
+.startup-skeleton span {
+  display: block;
+  height: 10px;
+  border-radius: 4px;
+  background: #f0edf1;
+}
+.startup-skeleton span:nth-child(2) {
+  width: 80%;
+}
+.startup-skeleton span:nth-child(3) {
+  width: 56%;
+}
+.startup-card .startup-retry {
+  min-height: 44px;
+  background: #831b39;
+  border-color: #831b39;
+  color: #fff;
+}
+@media (max-width: 480px) {
+  .workspace-modern.startup-workspace {
+    padding: 20px;
+  }
+  .startup-workspace .startup-card {
+    padding: 24px;
+  }
+  .startup-workspace .startup-brand h1 {
+    font-size: 20px;
+  }
+}
+
+.campus-photo-open {
+  position: relative;
+  display: block;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--ops-recess, #f8f7f9);
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.campus-photo-open .campus-photo {
+  border-radius: 0;
+}
+.campus-photo-zoom {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  background: rgb(255 255 255 / 94%);
+  color: #651329;
+  font-size: 11px;
+  font-weight: 650;
+}
+.catalog-image-viewer .image-viewer-heading button {
+  min-height: 44px;
+}
+.catalog-image-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.catalog-image-error {
+  padding: 48px 0;
+  text-align: center;
+}
+
+.workspace-modern .retired-space {
+  padding: var(--ops-space-4, 1.25rem);
+}
+.workspace-modern .retired-space h2 {
+  margin: 0 0 var(--ops-space-3, 1rem);
+}
+.workspace-modern .retired-space p {
+  max-width: 65ch;
+  margin: 0 0 var(--ops-space-3, 1rem);
+}

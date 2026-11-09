@@ -84,8 +84,7 @@ const settings = Object.fromEntries(
 
 for (const [view, account, heading] of [
   ["g01", "reporter", "Sự cố cơ sở vật chất"],
-  ["foundation", "reporter", "Công việc của tôi"],
-  ["environment", "environment", "Môi trường PM2.5"],
+  ["foundation", "reporter", "Nhiệm vụ nền tảng"],
   ["safety", "safety_reporter", "An toàn hạn chế"],
   ["packs", "admin", "Gói nghiệp vụ"],
 ]) {
@@ -114,24 +113,27 @@ for (const [view, account, heading] of [
     await expect(page.locator(".workspace")).toHaveClass(/workspace-modern/);
     await expect(page.locator(".sidebar")).toHaveCSS(
       "background-color",
-      "rgb(255, 255, 255)",
+      /^rgba\(\d+, \d+, \d+, 0\.\d+\)$/,
     );
-    await expect(page.locator(".topbar")).toHaveCSS("backdrop-filter", "none");
+    expect(
+      await page
+        .locator(".topbar")
+        .evaluate((node) => getComputedStyle(node).backdropFilter),
+    ).toContain("blur(");
     await expect(
       page.getByRole("button", { name: "Giảm hiệu ứng", exact: true }),
     ).toHaveCount(0);
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await expect(
-        page.getByRole("link", { name: "SchoolOps trang chủ", exact: true }),
+        page.getByRole("link", { name: /SchoolOps trang chủ$|SchoolOps Sirocco · Trang chủ$/, exact: true }),
       ).toBeVisible();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      if (width === 1440 || width === 390)
-        await page.screenshot({
+      await page.screenshot({
           path: info.outputPath(`${view}-${width}.png`),
           fullPage: true,
         });
@@ -200,7 +202,7 @@ test("login and invalid credentials share the SchoolOps branding and keyboard co
         { exact: true },
       )
       .first(),
-  ).toHaveCSS("animation-name", "schoolops-auth-fade");
+  ).toHaveCSS("animation-name", "none");
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     expect(

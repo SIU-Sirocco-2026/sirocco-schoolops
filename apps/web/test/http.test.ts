@@ -118,6 +118,15 @@ test("missing or malformed quota reset is bounded", async () => {
       (e: ApiError) => e.retryAfterMs === 60100,
     );
 });
+test("an explicit retry delay takes precedence over the outer gateway window", async () => {
+  await assert.rejects(
+    decodeResponse(new Response("", {
+      status: 429,
+      headers: { "Retry-After": "60", "X-RateLimit-Reset": "5" },
+    })),
+    (e: ApiError) => e.status === 429 && e.retryAfterMs === 60100,
+  );
+});
 test("HTML server failures advise checking result before repeating mutation", async () => {
   await assert.rejects(
     decodeResponse(new Response("<html>error</html>", { status: 502 })),

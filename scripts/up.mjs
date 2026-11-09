@@ -4,25 +4,15 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { local, parseLocalEnv } from "./local-config.mjs";
 import { assertLocalStartup } from "./local-secrets.mjs";
+import { startupRevision } from "./startup-revision.mjs";
 import {
   root,
   compose,
   ensureDocker,
-  sourceRevision,
-  run,
 } from "./ops-lib.mjs";
 await assertLocalStartup(root);
 ensureDocker();
-let source;
-try {
-  source =
-    sourceRevision() +
-    (run("git", ["status", "--porcelain"]).trim() ? "-dirty" : "");
-} catch {
-  source = (await readFile(join(root, "SOURCE-REVISION"), "utf8")).trim();
-  if (!/^[a-f0-9]{40}$/.test(source))
-    throw new Error("Source revision metadata is missing");
-}
+const source = await startupRevision();
 const version = JSON.parse(
   await readFile(join(root, "package.json"), "utf8"),
 ).version;

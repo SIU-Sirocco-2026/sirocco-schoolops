@@ -16,7 +16,7 @@ test("home explains each space, supports keyboard tours and stays responsive", a
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Vận hành trường học",
+      name: /^(?:Vận hành trường học|Cổng vận hành cơ sở SIU)$/,
       exact: true,
     }),
   ).toBeVisible();
@@ -27,11 +27,16 @@ test("home explains each space, supports keyboard tours and stays responsive", a
   await tabs.getByRole("tab", { name: "Cơ sở vật chất", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(
-    tabs.getByRole("tab", { name: "Môi trường", exact: true }),
+    tabs.getByRole("tab", { name: "An toàn", exact: true }),
   ).toBeFocused();
   await expect(page.getByRole("tabpanel")).toContainText(
-    "Từ cảnh báo đến hành động cụ thể.",
+    "Phối hợp xử lý trong đúng phạm vi.",
   );
+  await expect(tabs.getByRole("tab")).toHaveCount(2);
+  await page.keyboard.press("ArrowRight");
+  await expect(tabs.getByRole("tab", { name: "Cơ sở vật chất", exact: true })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(tabs.getByRole("tab", { name: "An toàn", exact: true })).toBeFocused();
   await page.keyboard.press("End");
   await expect(page.getByRole("tabpanel")).toContainText(
     "Phối hợp xử lý trong đúng phạm vi.",
@@ -57,7 +62,7 @@ test("home explains each space, supports keyboard tours and stays responsive", a
       ),
     ).toBe(true);
     await expect(
-      page.getByRole("link", { name: "SchoolOps trang chủ", exact: true }),
+      page.getByRole("link", { name: /SchoolOps trang chủ$|SchoolOps Sirocco · Trang chủ$/, exact: true }),
     ).toBeVisible();
     expect(
       (await page
@@ -72,7 +77,7 @@ test("home explains each space, supports keyboard tours and stays responsive", a
         scrollY,
     );
     expect(footerGap).toBeLessThan(40);
-    if ([1440, 390, 320].includes(width))
+    if ([1440, 768, 390, 320].includes(width))
       await page.screenshot({
         path: info.outputPath(`home-${width}.png`),
         fullPage: true,
@@ -109,9 +114,9 @@ test("home exposes connection recovery when configuration is unavailable", async
   await expect(page.getByRole("alert")).toContainText("Chưa kết nối được API");
   await expect(
     page.getByRole("button", { name: /Đăng nhập vào SchoolOps/ }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
   await page.unroute("**/api/config");
-  await page.getByRole("button", { name: "Kết nối lại", exact: true }).click();
+  await page.getByRole("button", { name: "Thử kết nối lại", exact: true }).click();
   await expect(
     page.getByRole("button", { name: /Đăng nhập vào SchoolOps/ }),
   ).toBeEnabled();

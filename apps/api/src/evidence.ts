@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
 import { scanWorkerId } from "./phase3-db.js";
-import { Router, raw } from "express";
+import { Router, raw, type ErrorRequestHandler } from "express";
 import type pg from "pg";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
@@ -13,6 +13,7 @@ import {
 } from "./g01-policy.js";
 import { HttpError } from "./errors.js";
 import { recordCaseEvent } from "./outbox.js";
+import { CoreConnectorError } from "./remote-core.js";
 import {
   checksum,
   identifyFile,
@@ -20,9 +21,9 @@ import {
   type EvidenceStore,
 } from "./storage.js";
 import type { VirusScanner } from "./scanner.js";
-import { scanQuarantinedObject } from "./scan-object.js";
+import { scanQuarantinedObject, validateScanReceipt } from "./scan-object.js";
 
-async function permitted(
+export async function requireEvidenceCase(
   db: pg.Pool | pg.PoolClient,
   id: unknown,
   user: Principal,
@@ -69,6 +70,7 @@ function evidenceView(row: Record<string, any>) {
     packageVersion: row.package_version,
     scanStatus: row.scan_status,
     scanVersion: row.scan_version,
+    verificationId: row.scan_receipt?.id ?? null,
     scanMessage: row.scan_message,
     attempts: row.attempts,
     nextAttemptAt: row.next_attempt_at,
@@ -89,8 +91,8 @@ export async function requireCleanEvidence(
     );
   const clean = (
     await db.query(
-      `SELECT id,checksum,mime,scan_version AS "scanVersion",policy_version AS "policyVersion"
-    FROM evidence WHERE case_id=$1 AND scan_status='clean' AND step_key=$2
+      `SELECT id,checksum,mime,scan_version AS "scanVersion",policy_version AS "policyVersion",scan_receipt->>'id' AS "scanReceiptId",scan_receipt->>'objectVersion' AS "objectVersion"
+    FROM evidence WHERE case_id=$1 AND scan_status='clean' AND (NOT receipt_required OR scan_receipt IS NOT NULL) AND step_key=$2
     AND ($3::boolean=false OR task_id=$4) AND ($5::text[] IS NULL OR mime=ANY($5::text[])) ORDER BY created_at`,
       [
         row.id,
@@ -117,7 +119,7 @@ export function evidenceRouter(
   const router = Router();
   router.get("/cases/:id/evidence", async (req, res) => {
     const user = res.locals.principal as Principal;
-    const { row, teams } = await permitted(
+    const { row, teams } = await requireEvidenceCase(
       pool,
       req.params.id,
       user,
@@ -137,7 +139,7 @@ export function evidenceRouter(
     "/cases/:id/evidence",
     async (req, res, next) => {
       try {
-        await permitted(
+        await requireEvidenceCase(
           pool,
           req.params.id,
           res.locals.principal,
@@ -170,7 +172,11 @@ export function evidenceRouter(
           "INVALID_UPLOAD",
           "Gửi tệp nhị phân với tên tệp và Idempotency-Key UUID.",
         );
-      const task = z.string().min(1).max(200).safeParse(req.headers["x-task-id"]);
+      const task = z
+        .string()
+        .min(1)
+        .max(200)
+        .safeParse(req.headers["x-task-id"]);
       if (!task.success)
         throw new HttpError(
           400,
@@ -188,7 +194,7 @@ export function evidenceRouter(
       const db = await pool.connect();
       try {
         await db.query("BEGIN");
-        const { row, teams } = await permitted(
+        const { row, teams } = await requireEvidenceCase(
           db,
           req.params.id,
           user,
@@ -217,7 +223,11 @@ export function evidenceRouter(
           )
         ).rows[0];
         if (old) {
-          if (old.checksum !== hash || old.filename !== filename || old.task_id !== task.data)
+          if (
+            old.checksum !== hash ||
+            old.filename !== filename ||
+            old.task_id !== task.data
+          )
             throw new HttpError(
               409,
               "IDEMPOTENCY_CONFLICT",
@@ -244,8 +254,8 @@ export function evidenceRouter(
         await store.put(objectKey, req.body);
         const saved = (
           await db.query(
-            `INSERT INTO evidence(id,case_id,uploaded_by,idempotency_key,filename,mime,size,checksum,object_key,step_key,task_id,policy_version,package_version)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+            `INSERT INTO evidence(id,case_id,uploaded_by,idempotency_key,filename,mime,size,checksum,object_key,step_key,task_id,policy_version,package_version,receipt_required)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
             [
               id,
               row.id,
@@ -260,6 +270,7 @@ export function evidenceRouter(
               row.task_id,
               row.evidence_policy_version,
               row.package_version,
+              store.supportsScanReceipts === true,
             ],
           )
         ).rows[0];
@@ -275,6 +286,8 @@ export function evidenceRouter(
             checksum: hash,
             step: row.task_key,
             taskId: row.task_id,
+            processId: row.process_id,
+            requestId: res.locals.auditRequestId,
           },
         );
         await db.query("COMMIT");
@@ -288,7 +301,7 @@ export function evidenceRouter(
     },
   );
   router.get("/cases/:id/evidence/:evidenceId/download", async (req, res) => {
-    const { row } = await permitted(
+    const { row } = await requireEvidenceCase(
       pool,
       req.params.id,
       res.locals.principal,
@@ -304,25 +317,7 @@ export function evidenceRouter(
       ])
     ).rows[0];
     if (!file) throw new HttpError(404, "NOT_FOUND", "Không tìm thấy tệp.");
-    if (file.scan_status !== "clean")
-      throw new HttpError(
-        409,
-        "FILE_NOT_CLEAN",
-        "Tệp chưa được xác nhận sạch; chưa thể tải xuống.",
-      );
-    if (!store)
-      throw new HttpError(
-        503,
-        "STORAGE_UNAVAILABLE",
-        "Dịch vụ lưu tệp chưa sẵn sàng.",
-      );
-    const data = await store.get(file.object_key, true);
-    if (checksum(data) !== file.checksum || data.length !== file.size)
-      throw new HttpError(
-        409,
-        "FILE_INTEGRITY",
-        "Tệp không khớp checksum; không thể tải xuống.",
-      );
+    const data = await readCleanEvidenceBytes(file, store);
     // Recheck current authorization after the storage round trip, never return a public URL.
     const member = (
       await pool.query("SELECT * FROM memberships WHERE subject_id=$1", [
@@ -335,7 +330,7 @@ export function evidenceRouter(
         "MEMBERSHIP_DISABLED",
         "Quyền truy cập đã bị thu hồi.",
       );
-    await permitted(
+    await requireEvidenceCase(
       pool,
       req.params.id,
       {
@@ -353,7 +348,58 @@ export function evidenceRouter(
     });
     res.send(data);
   });
+  const handleStorageQuota: ErrorRequestHandler = (error, _req, res, next) => {
+    if (!(error instanceof CoreConnectorError) || error.status !== 429)
+      return next(error);
+    // The pinned connector SDK drops upstream headers. Allow one Core gateway window.
+    res.set("Retry-After", "60").status(429).json({
+      error: {
+        code: "CORE_RATE_LIMITED",
+        message: "Dịch vụ lưu tệp đang giới hạn yêu cầu. Hãy chờ rồi thử lại thao tác.",
+      },
+    });
+  };
+  router.use(handleStorageQuota);
   return router;
+}
+
+export async function readCleanEvidenceBytes(
+  file: {
+    object_key: string;
+    checksum: string;
+    size: number;
+    scan_status: string;
+    receipt_required?: boolean;
+    scan_receipt?: unknown;
+  },
+  store?: EvidenceStore,
+) {
+  if (file.scan_status !== "clean")
+    throw new HttpError(
+      409,
+      "FILE_NOT_CLEAN",
+      "Tệp chưa được xác nhận sạch; chưa thể tải xuống.",
+    );
+  if (!store)
+    throw new HttpError(
+      503,
+      "STORAGE_UNAVAILABLE",
+      "Dịch vụ lưu tệp chưa sẵn sàng.",
+    );
+  if (file.receipt_required)
+    validateScanReceipt(
+      file.scan_receipt,
+      file,
+      store.supportsScanReceipts ? store.clientId : undefined,
+    );
+  const data = await store.get(file.object_key, true);
+  if (checksum(data) !== file.checksum || data.length !== file.size)
+    throw new HttpError(
+      409,
+      "FILE_INTEGRITY",
+      "Tệp không khớp checksum; không thể tải xuống.",
+    );
+  return data;
 }
 
 export async function scanNextEvidence(
@@ -373,7 +419,7 @@ export async function scanNextEvidence(
       await db.query("COMMIT");
       return false;
     }
-    const { status, message, version } = await scanQuarantinedObject(
+    const { status, message, version, receipt } = await scanQuarantinedObject(
       {
         object_key: file.object_key,
         checksum: file.checksum,
@@ -383,8 +429,8 @@ export async function scanNextEvidence(
       scanner,
     );
     await db.query(
-      `UPDATE evidence SET scan_status=$2,scan_message=$3,scan_version=$4,attempts=attempts+1,scanned_at=now() WHERE id=$1`,
-      [file.id, status, message, version],
+      `UPDATE evidence SET scan_status=$2,scan_message=$3,scan_version=$4,scan_receipt=$5,attempts=attempts+1,scanned_at=now() WHERE id=$1`,
+      [file.id, status, message, version, receipt ?? null],
     );
     const row = (
       await db.query("SELECT * FROM cases WHERE id=$1", [file.case_id])
@@ -400,6 +446,8 @@ export async function scanNextEvidence(
         checksum: file.checksum,
         scanStatus: status,
         scanVersion: version,
+        scanReceiptId: receipt?.id ?? null,
+        objectVersion: receipt?.objectVersion ?? null,
         executor: "scan-worker",
         uploadedBy: file.uploaded_by,
       },

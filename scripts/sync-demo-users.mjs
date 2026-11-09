@@ -48,20 +48,19 @@ async function api(path, body, method = body ? "POST" : "GET") {
 }
 await api("", realmUi, "PUT");
 const webClients = await api("clients?clientId=schoolops-web");
-if (webClients.length !== 1) throw Error("Không tìm thấy đúng một client SchoolOps.");
-await api(`clients/${webClients[0].id}`, {
-  redirectUris: [`${local.webOrigin}/*`, "http://localhost:5173/*"],
-  webOrigins: [local.webOrigin, "http://localhost:5173"],
-}, "PUT");
+if (webClients.length !== 1)
+  throw Error("Không tìm thấy đúng một client SchoolOps.");
+await api(
+  `clients/${webClients[0].id}`,
+  {
+    redirectUris: [`${local.webOrigin}/*`, "http://localhost:5173/*"],
+    webOrigins: [local.webOrigin, "http://localhost:5173"],
+  },
+  "PUT",
+);
 console.log("SchoolOps login presentation ready (Vietnamese).");
 for (const user of realm.users.filter((u) =>
-  [
-    "environment",
-    "sensor",
-    "safety_reporter",
-    "safety",
-    "safety_reviewer",
-  ].includes(u.username),
+  ["safety_reporter", "safety", "safety_reviewer"].includes(u.username),
 )) {
   for (const name of user.realmRoles) {
     const roles = await api("roles");

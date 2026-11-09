@@ -77,6 +77,9 @@ await writeFile(
   [
     `CORE_CONNECTOR_TOKEN=${connector.CORE_CONNECTOR_TOKEN}`,
     `SIROCCO_CORE_NETWORK=${connector.SIROCCO_CORE_NETWORK}`,
+    `CORE_CONTRACT_VERSION=${connector.CORE_CONTRACT_VERSION ?? "1.0"}`,
+    `CORE_CONNECTOR_MODE=${connector.CORE_CONNECTOR_MODE ?? "legacy"}`,
+    `CORE_CONNECTOR_CLIENT_ID=${connector.CORE_CONNECTOR_CLIENT_ID ?? "schoolops"}`,
     "",
   ].join("\n"),
   { flag: "wx", mode: 0o600 },

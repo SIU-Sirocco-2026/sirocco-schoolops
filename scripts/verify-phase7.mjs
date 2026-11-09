@@ -5,7 +5,6 @@ import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { mkdir, writeFile, readFile, stat } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { client, recorder, base } from "./test-client.mjs";
-import { replay } from "./replay-g02.mjs";
 import { backup, restore } from "./backup.mjs";
 import {
   root,
@@ -33,13 +32,12 @@ let originalPaused = false,
   row,
   privateRow,
   file,
-  privateFile,
-  environment;
+  privateFile;
 const key = randomUUID(),
   payload = {
     title: `Khôi phục máy chiếu — giả lập ${id}`,
     roomId: "A101",
-    assetId: "A101-PROJECTOR",
+    assetId: null,
     description:
       "Dữ liệu giả lập để kiểm tra hồ sơ, quy trình, tệp và quyền sau khôi phục.",
   };
@@ -58,7 +56,7 @@ async function getFile(user, row, file, prefix, expected = 200) {
 }
 try {
   await check(
-    "prepare real in-flight workflows, clean public/restricted evidence and PM2.5 lineage before backup",
+    "prepare in-flight G01/G03 workflows and clean role-scoped evidence before backup",
     async () => {
       row = (
         await c.call("reporter", "/g01/cases", payload, [201, 202], {
@@ -81,12 +79,23 @@ try {
             ...payload,
             title: `Vật cản hành lang giả lập — restore ${id}`,
             assetId: null,
+            ...(await c.safetyIntake()),
           },
           [201, 202],
           { "Idempotency-Key": randomUUID() },
         )
       ).item;
       privateRow = await c.ready(privateRow.id, "safety_reporter", "g03");
+      if (["safety-v2", "safety-v3"].includes(privateRow.adapter))
+        privateRow = await c.act(
+          privateRow, "safety", "triage_safety",
+          { triage: {
+            severity: "routine",
+            containment: "Đánh dấu vật cản trong ca phục hồi giả lập",
+            referred: false,
+          } },
+          "g03",
+        );
       privateRow = await c.act(privateRow, "safety", "accept", {}, "g03");
       privateRow = await c.act(
         privateRow,
@@ -107,9 +116,6 @@ try {
         "restore-g03.txt",
         "g03",
       );
-      environment = await replay(c);
-      for (const episode of environment.episodes)
-        await c.ready(episode.caseId, "environment", "g02");
     },
   );
   await check(
@@ -205,7 +211,6 @@ try {
         "approver",
         "safety",
         "safety_reporter",
-        "environment",
         "admin",
       ])
         await c.login(user);
@@ -224,7 +229,7 @@ try {
         file.checksum,
       );
       row = await c.act(repeated.item, "technician", "submit", work);
-      row = await c.act(row, "approver", "approve");
+      row = await c.acceptRepair(row);
       assert.equal(row.status, "closed");
       const next = await c.create();
       assert.notEqual(next.code, row.code);
@@ -260,19 +265,18 @@ try {
     },
   );
   await check(
-    "restored G02 lineage and role-scoped reports reconcile with their source cases",
+    "restored G02 stays retired and G01/G03 reports reconcile with their source cases",
     async () => {
-      for (const episode of environment.episodes) {
-        const lineage = await c.call(
-          "environment",
-          `/g02/episodes/${episode.id}/lineage`,
-        );
-        assert.equal(lineage.episode.caseId, episode.caseId);
-        assert.ok(JSON.stringify(lineage).includes(episode.id));
-      }
+      assert.equal(
+        (await c.call("reporter", "/g02/sources", undefined, 410)).error.code,
+        "PACK_RETIRED",
+      );
+      assert.deepEqual(
+        (await c.call("reporter", "/schoolops/config")).enabledPacks,
+        ["g01", "g03"],
+      );
       for (const [user, prefix] of [
         ["reporter", "g01"],
-        ["environment", "g02"],
         ["safety", "g03"],
         ["admin", "g03"],
       ]) {
