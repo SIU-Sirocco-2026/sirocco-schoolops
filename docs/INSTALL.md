@@ -25,7 +25,11 @@ Nếu vừa cài Node mà shell chưa nhận lệnh, mở lại terminal. Nếu 
 
 Docker cần RAM cho Java/ClamAV và đĩa cho image, database, tệp, snapshot. Windows/WSL2 và GitHub Actions Ubuntu amd64 có bằng chứng kiểm thử. macOS, arm64 và production chưa được nghiệm thu. Xem [ClamAV](https://docs.clamav.net/manual/Installing/Docker.html) khi đánh giá tài nguyên; yêu cầu riêng của scanner chưa đại diện toàn stack.
 
-## Lấy source và dependency Core
+## Cài SIU SchoolOps
+
+Chạy các bước trong [README](../README.md#chạy-siu-schoolops) từ một bản clone sạch. Lệnh cài tạo cả hai project Docker, nạp dữ liệu mẫu SIU và mở cổng 3001. Các lệnh trong [CONNECTED-CORE.md](CONNECTED-CORE.md) mô tả cách cấu hình từng thành phần khi cần một cặp cổng hoặc project riêng.
+
+## Cài từng thành phần
 
 Đăng nhập GitHub CLI bằng tài khoản có quyền đọc repo SchoolOps, rồi chuẩn bị Core từ thư mục SchoolOps mới clone:
 
@@ -37,7 +41,7 @@ pnpm install --frozen-lockfile
 
 Script tải hai file Core từ GitHub Releases của repo SchoolOps theo `infra/core-dependency.json`. Nó kiểm SHA-256, checkout đúng commit vào `.local/core-checkout` và đặt SDK vào `vendor/`. Lockfile kiểm integrity khi cài. Với bộ Core đã có sẵn trên máy, có thể truyền `--assets-dir <thư-mục>`.
 
-SchoolOps `0.2.0-rc.6` dùng Core SDK `0.1.0-rc.8`. Nếu review theo SHA, hãy checkout đúng SHA trước khi cài. Script chỉ dùng lại checkout Core nếu đúng commit và sạch. `.local/`, `vendor/`, `.env` và cấu hình sinh ra không được commit.
+SchoolOps `0.2.0-rc.7` dùng Core SDK `0.1.0-rc.9`. Nếu review theo SHA, hãy checkout đúng SHA trước khi cài. Script chỉ dùng lại checkout Core nếu đúng commit và sạch. `.local/`, `vendor/`, `.env` và cấu hình sinh ra không được commit.
 
 ## Khởi động và đăng nhập
 
@@ -95,3 +99,7 @@ Nếu thấy **Đã nhận tệp** nhưng danh sách lỗi, dùng **Làm mới b
 Biểu mẫu chưa gửi ở trong bộ nhớ; bản nháp G03 không lưu browser storage. Khi có revision mới, chủ động làm mới và xác nhận bỏ nội dung trước khi nạp. Reload/rời trang có thể mất phần chưa gửi tùy cảnh báo trình duyệt. Quyền/task ở server quyết định thao tác được chấp nhận.
 
 `PACK_DISABLED` nghĩa là gói đã tắt ở deployment; xem [cấu hình nghiệp vụ](BUSINESS-MODULES.md). Membership ứng dụng thu hồi quyền ở request sau; vô hiệu tại Keycloak chưa có back-channel revocation, nên token đã cấp có thể còn hiệu lực tới hạn nếu membership vẫn bật.
+
+## Docker hết dải mạng mặc định
+
+Nếu Compose báo `all predefined address pools have been fully subnetted`, kiểm tra mạng đang dùng bằng `docker network ls` và `docker network inspect`. Chọn ba subnet chưa dùng. Tạo `.local/compose.override.json` trong từng repo với cấu trúc `{"networks":{"core":{"ipam":{"config":[{"subnet":"<subnet>"}]}}}}`. Repo Core cần thêm mục `core-link` với subnet thứ hai. Repo SchoolOps dùng subnet thứ ba cho `core`. Chạy lại `pnpm siu:setup` trong SchoolOps để tiếp tục.

@@ -6,7 +6,7 @@ Nếu source của stack tích hợp dùng tarball Core, snapshot mang theo tarb
 
 Phạm vi bản RC: một stack demo local, backup có thời gian bảo trì ngắn, restore vào **project và thư mục mới**. Bản sao chứa ba database `schoolops`, `keycloak`, `flowable`; toàn bộ volume SeaweedFS (quarantine/clean/metadata); `.env` và cấu hình realm/S3 cần để giữ danh tính/khóa/quyền. Chữ ký ClamAV là cache upstream, không phải dữ liệu nghiệp vụ; stack mới nạp lại từ image. Không tuyên bố đã có backup online, cluster, lịch sao lưu hay DR production.
 
-Chạy từ Git checkout sạch; công cụ ghi source SHA và version, restore lấy source đúng commit từ Git local. Giữ source/tag tương ứng với backup; fetch commit nếu máy restore chưa có. Không thay source/pack/config trong lúc snapshot. Cần Docker/tar/Git; Windows MSIX dùng helper theo README. Backup phải nằm ngoài repo công khai, mặc định `.local/backups/` đã được ignore.
+Chạy từ Git checkout sạch; công cụ ghi source SHA và version, restore lấy source đúng commit từ Git local. Giữ source/tag tương ứng với backup; fetch commit nếu máy restore chưa có. Không thay source/pack/config trong lúc snapshot. Cần Docker, tar và Git. Backup phải nằm ngoài repo công khai, mặc định `.local/backups/` đã được ignore.
 
 Đặt passphrase dài ít nhất 16 ký tự trong biến môi trường **chỉ cho phiên vận hành**, lấy từ trình quản lý mật khẩu và giữ ngoài backup. Không ghi secret thật trong script, shell history, log hoặc tài liệu. Ví dụ dưới đây đọc tương tác thay vì đặt giá trị trong lệnh:
 

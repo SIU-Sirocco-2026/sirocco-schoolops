@@ -11,7 +11,7 @@ pnpm demo:users
 pnpm demo:verify:phase6
 ```
 
-Windows MSIX dùng helper Docker như các hướng dẫn trước, không xóa volume/realm để thêm tài khoản. `demo:users` cấp ba tài khoản mới có liên kết subject/issuer minh thị; mật khẩu nằm trong `.env` local:
+`demo:users` cấp ba tài khoản mới có liên kết subject/issuer minh thị; mật khẩu nằm trong `.env` local:
 
 | Tài khoản       | Vai trò và việc thực hiện                                                                                            |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |

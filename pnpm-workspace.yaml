@@ -3,3 +3,5 @@ packages:
   - apps/*
 allowBuilds:
   esbuild: true
+# siu:setup prepares the pinned SDK before installing workspace dependencies.
+verifyDepsBeforeRun: false

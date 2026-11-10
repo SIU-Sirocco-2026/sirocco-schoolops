@@ -1,7 +1,7 @@
 {
   "name": "sirocco-schoolops",
   "private": true,
-  "version": "0.2.0-rc.6",
+  "version": "0.2.0-rc.7",
   "packageManager": "pnpm@11.25.0",
   "engines": {
     "node": ">=22.16.0"
@@ -50,7 +50,11 @@
     "release:verify:pair": "node scripts/verify-release-pair.mjs",
     "legal:audit": "node scripts/license-audit.mjs",
     "demo:verify:retirement": "node scripts/verify-g02-retirement.mjs",
-    "demo:verify:retirement:upgrade": "node scripts/verify-g02-retirement.mjs --legacy"
+    "demo:verify:retirement:upgrade": "node scripts/verify-g02-retirement.mjs --legacy",
+    "siu:setup": "node scripts/siu.mjs setup",
+    "siu:up": "node scripts/siu.mjs up",
+    "siu:stop": "node scripts/siu.mjs stop",
+    "siu:status": "node scripts/siu.mjs status"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",

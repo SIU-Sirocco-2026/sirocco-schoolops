@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Sirocco SchoolOps API
-  version: 0.2.0-rc.6
+  version: 0.2.0-rc.7
   description: "Application API for connected SchoolOps: Foundation, G01/G02/G03,
     evidence, versioned packs and scoped reports. Non-public endpoints verify
     JWT and current database membership. Core owns and documents its separate

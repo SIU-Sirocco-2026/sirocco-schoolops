@@ -4,24 +4,7 @@ Giai đoạn này bổ sung bằng chứng sạch, hàng đợi lệnh bền v�
 
 ## Cài và chạy
 
-Trên Windows của dự án này, chạy helper ngoài repo trước khi làm việc với Docker:
-
-```powershell
-$codexProfile = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
-& (Join-Path $codexProfile 'tools/windows-docker/ensure-docker.ps1')
-cd sirocco-schoolops
-pnpm install --frozen-lockfile
-pnpm demo:init
-pnpm demo:up
-```
-
-Helper tái sử dụng engine khỏe và xử lý ngữ cảnh khởi động Windows. Không khởi động Docker Desktop trực tiếp từ shell MSIX của agent, không reset/xóa volume. Máy khác khởi động Docker bằng cách phù hợp với hệ điều hành rồi dùng các lệnh pnpm ở trên.
-
-Mở <http://localhost:8088>. Mật khẩu tài khoản demo nằm trong `DEMO_PASSWORD` của `.env` local. `demo:init` bổ sung khóa S3 ngẫu nhiên, giữ các secret đã có và sinh `infra/generated/s3.json`; không commit hay công khai các file này. API và worker phải dùng cùng cấu hình. Khi nâng cấp realm/database đang có, không xóa volume để đổi mật khẩu.
-
-Compose thêm SeaweedFS 4.48, ClamAV 1.5.4, worker và tác vụ `workflow-guard`. Cả S3, scanner, database và engine đều ở mạng nội bộ, không mở port ra host. API dùng S3 có credential; trình duyệt chỉ đi qua API có kiểm tra quyền. Volume `seaweed-data` giữ dữ liệu và metadata filer tại `/data`, `clamav-data` giữ cơ sở chữ ký. Lần khởi động scanner đầu có thể mất thời gian tải/cập nhật chữ ký.
-
-`workflow-guard` kết thúc thành công rồi API mới chạy: đây là tác vụ thiết lập một lần mỗi lần Compose khởi động, không phải daemon lỗi. Migration 3 thêm bảng/cột mới và giữ dữ liệu cũ; migration 4 thêm danh tính hệ thống quét không có quyền đăng nhập và sửa cách ghi chủ thể sự kiện quét. Nó áp dụng chính sách bằng chứng ban đầu cho hồ sơ cũ; hồ sơ đã đóng không được mở lại hay chuyển bước.
+Các kiểm tra hiện tại dùng môi trường SIU. Khởi động theo [README](../README.md#chạy-siu-schoolops), rồi chạy các lệnh kiểm tra bên dưới.
 
 ## Demo qua bốn vai trò
 

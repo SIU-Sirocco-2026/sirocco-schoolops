@@ -2,32 +2,39 @@
 
 Ứng dụng vận hành trường học gồm G01 cơ sở vật chất, G03 an toàn hạn chế và danh mục cơ sở/tài sản SIU, sử dụng dịch vụ của [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core). Dự án của đội SIU Sirocco, Olympic Phần mềm nguồn mở 2026.
 
-## Bắt đầu phát triển
+## Chạy SIU SchoolOps
 
-Nhánh `work/university-workflows` là bản SchoolOps `0.2.0-rc.6` để phát triển tiếp. Cần quyền đọc repo SchoolOps, Git, GitHub CLI, Node.js 22.16.0, pnpm 11.25.0 và Docker Compose. Nếu chưa đăng nhập GitHub CLI, chạy `gh auth login --hostname github.com`.
+Mở Docker Desktop (Linux containers) hoặc Docker Engine và kiểm tra `docker compose version`. Cần Git, GitHub CLI, Node.js 22.16.0 và pnpm 11.25.0. Đăng nhập GitHub CLI bằng tài khoản có quyền đọc repo SchoolOps.
 
 ```bash
-git clone --branch work/university-workflows https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
+gh auth login --hostname github.com
+git clone --branch submission/siu https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
 cd sirocco-schoolops
-node scripts/prepare-core-dependency.mjs
-pnpm install --frozen-lockfile
+pnpm siu:setup
 ```
 
-Script tải source và SDK Core đã ghim từ GitHub Releases của SchoolOps, kiểm checksum và checkout Core vào `.local/core-checkout`. Dùng [hướng dẫn chạy Core rồi SchoolOps](docs/CONNECTED-CORE.md#khởi-động-từ-checkout-schoolops-mới) để mở ứng dụng ở `http://localhost:18096`. Xem [yêu cầu cài đặt](docs/INSTALL.md) và [ranh giới nghiệp vụ](docs/BUSINESS-MODULES.md).
+Lệnh cài tải đúng mã và SDK Core từ GitHub Releases, đặt Core cạnh SchoolOps, rồi khởi động hai dịch vụ và nạp dữ liệu mẫu SIU. Mở [SIU SchoolOps](http://localhost:3001), đăng nhập bằng `reporter` và dùng giá trị `DEMO_PASSWORD` trong file `.env` của SchoolOps. [Tài khoản và vai trò](docs/USER-GUIDE.md)
 
-Nhánh này dành cho phát triển và đánh giá nội bộ. Khi review, lấy đúng SHA được giao. Các nhánh `main`, `develop` và tag `v0.1.0-rc.2` có thể còn dùng cách dựng trước khi tách repo.
+| Lệnh trong thư mục SchoolOps | Khi dùng |
+| --- | --- |
+| `pnpm siu:setup` | Cài lần đầu hoặc tiếp tục lần cài bị gián đoạn |
+| `pnpm siu:up` | Mở Core rồi SchoolOps với dữ liệu hiện có |
+| `pnpm siu:stop` | Dừng SchoolOps rồi Core, giữ dữ liệu Docker |
+| `pnpm siu:status` | Xem địa chỉ và phiên bản đang trả lời |
 
-Muốn chỉ thử Core, dùng README của repo Core. [Hướng dẫn Core-only cũ](docs/CORE-ONLY.md) giữ lại để truy vết chế độ dựng cùng source trước đây.
+## Làm việc trong VS Code
 
-Để dựng SchoolOps với Workflow, object storage, scanner và Identity từ Core đã chạy, xem [cách kết nối hai project](docs/CONNECTED-CORE.md).
+Sau khi cài, mở [SIU.code-workspace](SIU.code-workspace). Explorer hiển thị hai repo Git cạnh nhau.
 
-Ghi lại `git rev-parse HEAD` trước khi thử. Nếu reviewer được giao một SHA cụ thể, dùng `git fetch origin SHA` rồi `git switch --detach SHA` với giá trị thật trong lời mời; không tự `git pull` giữa lượt thử. Nếu đã có stack trên máy, đặt tên Compose và cặp cổng riêng theo [hướng dẫn cách ly](docs/INSTALL.md#hai-bản-clone-trên-cùng-máy) trước init/startup; đổi riêng thư mục không tách database.
+| Phần cần sửa | Thư mục |
+| --- | --- |
+| Giao diện và thao tác trên trình duyệt | SchoolOps `apps/web` |
+| API và quy tắc hồ sơ | SchoolOps `apps/api` |
+| Gói quy trình và dữ liệu mẫu | SchoolOps `packs`, `data` |
+| Kết nối và lệnh chạy | SchoolOps `infra`, `scripts` |
+| API nền, connector và dịch vụ Core | Core `src`, `infra` |
 
-Đăng nhập thử bằng `reporter`, `coordinator`, `technician`, `approver` theo [hướng dẫn vai trò](docs/USER-GUIDE.md). Mỗi bản cài riêng có database riêng; để cùng bàn giao một hồ sơ giữa các thành viên, dùng [một môi trường chung](docs/SHARED-EVALUATION.md).
-
-[Bản thử v0.1.0-rc.2](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.1.0-rc.2) được giữ nguyên để tái lập lịch sử. Ứng viên mới có phiên bản/source riêng cho SchoolOps và Core, được ghi trong manifest của cặp. Đối chiếu `sourceRevision` cùng manifest. [Quy trình đóng gói hai repo](docs/RELEASE-PAIR.md) tạo source, SBOM/notices và kiểm cài từ archive trước bàn giao.
-
-Các thao tác mới và cách tạo dữ liệu giả lập nằm trong [hướng dẫn nghiệp vụ đại học](docs/UNIVERSITY-WORKFLOWS.md). G01 phiên bản 4 bổ sung dự toán theo phiên bản, chi phí thực tế, SLA đề xuất và ảnh hưởng sử dụng. Xem [nghiệp vụ G01 v4](docs/G01-V4.md), [gói hồ sơ](docs/CASE-EVIDENCE.md) và [đối chiếu khảo sát SIU](docs/SIU-SURVEY-MAPPING.md).
+Xem thêm [kiến trúc](docs/ARCHITECTURE.md), [hướng dẫn cài](docs/INSTALL.md) và [nghiệp vụ](docs/UNIVERSITY-WORKFLOWS.md). Khi bàn giao một hồ sơ qua nhiều vai trò, các thành viên dùng chung một [môi trường thử](docs/SHARED-EVALUATION.md).
 
 ## Bài toán và người sử dụng
 
@@ -87,7 +94,7 @@ vendor/      Tarball Core đã ghim bằng manifest và integrity
 docs/        Kiến trúc, API và hướng dẫn
 ```
 
-`demo:verify:phase3` chủ động dừng/khởi động engine/scanner/worker để thử lỗi: chỉ chạy trên stack demo kỹ thuật riêng, tuần tự với các phép kiểm tra khác. Không chạy bài gây lỗi hoặc restore trên môi trường chung khi người khác đang thử. Xem [cài đặt](docs/INSTALL.md) cho lưu ý Windows MSIX.
+`demo:verify:phase3` chủ động dừng/khởi động engine/scanner/worker để thử lỗi: chỉ chạy trên stack demo kỹ thuật riêng, tuần tự với các phép kiểm tra khác. Không chạy bài gây lỗi hoặc restore trên môi trường chung khi người khác đang thử.
 
 ## Lộ trình
 
