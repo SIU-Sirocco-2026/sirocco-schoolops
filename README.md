@@ -1,6 +1,12 @@
 # Sirocco SchoolOps
 
-Ứng dụng vận hành trường học gồm G01 cơ sở vật chất, G03 an toàn hạn chế và danh mục cơ sở/tài sản SIU, sử dụng dịch vụ của [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core). Dự án của đội SIU Sirocco, Olympic Phần mềm nguồn mở 2026.
+Ứng dụng vận hành trường học gồm G01 cơ sở vật chất, G03 an toàn hạn chế và danh mục cơ sở/tài sản SIU, sử dụng dịch vụ của [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core/tree/v0.1.0-rc.9). Dự án của đội SIU Sirocco, Olympic Phần mềm nguồn mở 2026.
+
+Tình huống mẫu là máy chiếu A101 hỏng: cần biết ai đang giữ việc, hạn nào phải xong, bằng chứng nào đã được quét sạch và ai đã nghiệm thu.
+
+![Trang chủ SIU SchoolOps với quy trình báo, giao việc, xử lý và nghiệm thu trên dữ liệu giả lập](docs/media/rc8-demo/01-trang-chu.png)
+
+Ảnh được ghi tự động từ ứng viên `0c3cc55` với dữ liệu tổng hợp. Xem [G01 desktop](docs/media/rc8-demo/02-g01-desktop.png), [G01 mobile](docs/media/rc8-demo/03-g01-mobile.png) và [SHA/checksum của ảnh](docs/media/rc8-demo/provenance.json).
 
 ## Chạy SIU SchoolOps
 
@@ -26,6 +32,14 @@ Mở [SIU SchoolOps](http://localhost:3001), đăng nhập bằng `reporter` và
 | `pnpm siu:stop` | Dừng SchoolOps rồi Core, giữ dữ liệu Docker |
 | `pnpm siu:status` | Xem địa chỉ và phiên bản đang trả lời |
 
+## Core và SchoolOps
+
+SchoolOps giữ quy tắc hồ sơ, quyền người dùng và giao diện G01/G03. Core chạy riêng và cung cấp Identity, workflow, kiểm dịch cùng kho tệp qua HTTP. [Manifest](infra/core-dependency.json) ghim source Core và checksum của SDK.
+
+![Sơ đồ deployment Core và SchoolOps, gồm hai gateway cùng connector HTTP](docs/media/connected-architecture.svg)
+
+Xem [hợp đồng connector Core](https://github.com/SIU-Sirocco-2026/sirocco-core/blob/v0.1.0-rc.9/docs/CONNECTOR-CONTRACT.md), [client độc lập](https://github.com/SIU-Sirocco-2026/sirocco-core/tree/v0.1.0-rc.9/examples/independent-client) và [cách đóng gói hai repo](docs/RELEASE-PAIR.md).
+
 ## Làm việc trong VS Code
 
 Sau khi cài, mở [SIU.code-workspace](SIU.code-workspace). Explorer hiển thị hai repo Git cạnh nhau.
@@ -42,7 +56,7 @@ Xem thêm [kiến trúc](docs/ARCHITECTURE.md), [hướng dẫn cài](docs/INSTA
 
 ## Bài toán và người sử dụng
 
-SchoolOps hướng tới việc phối hợp giữa người báo, người điều phối, người xử lý và người nghiệm thu trong một trường. Tình huống mẫu là máy chiếu A101 hỏng: cần biết ai đang giữ việc, hạn nào phải xong, bằng chứng nào đã được quét sạch và ai đã nghiệm thu. Hiện chưa có trường triển khai thử hoặc số liệu khảo sát đủ để khẳng định hiệu quả hay quy mô phục vụ thực tế.
+SchoolOps hướng tới việc phối hợp giữa người báo, người điều phối, người xử lý và người nghiệm thu trong một trường. Hiện chưa có trường triển khai thử hoặc số liệu khảo sát đủ để khẳng định hiệu quả hay quy mô phục vụ thực tế.
 
 G01 xử lý sự cố cơ sở vật chất; G03 giới hạn người đọc từng hồ sơ và tệp. Hai gói dùng chung nền tảng hồ sơ, task và bằng chứng. G02 đã được loại khỏi chức năng vận hành; xem [nâng cấp và bảo toàn dữ liệu cũ](docs/G02-RETIREMENT.md). Tích hợp EcoTrack OLP 2025 nằm ngoài đợt này. Đội đóng góp lớp tích hợp, gói nghiệp vụ, API/UI và cơ chế đối soát; Keycloak, Flowable, APISIX, PostgreSQL, SeaweedFS và ClamAV giữ vai trò của các thành phần nguồn mở được tích hợp.
 

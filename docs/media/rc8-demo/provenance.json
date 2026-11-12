@@ -1,0 +1,23 @@
+{
+  "source": "0c3cc5522a0297757d82656540be88bda293dfa5",
+  "version": "0.2.0-rc.8",
+  "createdAt": "2026-11-12T04:26:31.419Z",
+  "scope": "Screenshots of a local isolated synthetic SIU demo. Automated browser evidence.",
+  "assets": [
+    {
+      "name": "01-trang-chu.png",
+      "bytes": 519521,
+      "sha256": "76f3e6bd6314dab8c46efb0b880ad362d48aeeee5f6a40f7d2e1319f2da07677"
+    },
+    {
+      "name": "02-g01-desktop.png",
+      "bytes": 152197,
+      "sha256": "3e71be1f7b97b930231b2e196816a2d3bcd23bf3e90eab869b2b0c14428e472a"
+    },
+    {
+      "name": "03-g01-mobile.png",
+      "bytes": 95652,
+      "sha256": "154a00c46307cf25cc16bb3c01601a12a9a64963a53b88532d3a84d5f162f6da"
+    }
+  ]
+}

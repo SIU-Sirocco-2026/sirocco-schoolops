@@ -46,7 +46,11 @@ test("pointer routes animate for 240ms, interrupt cleanly, and keyboard/reduced-
   await page.emulateMedia({ reducedMotion: "no-preference" }); await clear(page);
   await page.getByRole("button", { name: "Cơ sở & thiết bị", exact: true }).click();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  expect(await page.locator(".page").evaluate(n => n.getAnimations().filter(a => a.playState === "running").length)).toBe(0);
+  await expect.poll(() =>
+    page.locator(".page").evaluate(
+      node => node.getAnimations().filter(animation => animation.playState === "running").length,
+    ),
+  ).toBe(0);
 });
 
 for (const [user, view, role] of [["coordinator", "g01", "coordinator"], ["safety", "safety", "safety_officer"]]) {
