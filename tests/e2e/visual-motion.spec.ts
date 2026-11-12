@@ -14,10 +14,13 @@ async function login(page: Page, user: string) {
 async function observe(page: Page) {
   await page.addInitScript(() => {
     (window as any).__motions = [];
+    (window as any).__sceneAnimations = new WeakMap<Element, Animation>();
     const original = Element.prototype.animate;
     Element.prototype.animate = function (...args: Parameters<typeof original>) {
       (window as any).__motions.push({ className: this.className, options: args[1], frames: args[0] });
-      return original.apply(this, args);
+      const animation = original.apply(this, args);
+      (window as any).__sceneAnimations.set(this, animation);
+      return animation;
     };
   });
 }
@@ -45,12 +48,17 @@ test("pointer routes animate for 240ms, interrupt cleanly, and keyboard/reduced-
   expect(await events(page, "page")).toHaveLength(0);
   await page.emulateMedia({ reducedMotion: "no-preference" }); await clear(page);
   await page.getByRole("button", { name: "Cơ sở & thiết bị", exact: true }).click();
+  const animation = await page.locator(".page").evaluateHandle(node => {
+    const sceneAnimation = (window as any).__sceneAnimations.get(node) as Animation | undefined;
+    if (!sceneAnimation) throw new Error("Expected the scene animation created by navigation");
+    // Hold the real scene animation while the media change is delivered.
+    sceneAnimation.pause();
+    sceneAnimation.currentTime = 0;
+    return sceneAnimation;
+  });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect.poll(() =>
-    page.locator(".page").evaluate(
-      node => node.getAnimations().filter(animation => animation.playState === "running").length,
-    ),
-  ).toBe(0);
+  await expect.poll(() => animation.evaluate(value => value.playState)).toBe("idle");
+  await animation.dispose();
 });
 
 for (const [user, view, role] of [["coordinator", "g01", "coordinator"], ["safety", "safety", "safety_officer"]]) {
