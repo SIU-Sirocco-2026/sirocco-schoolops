@@ -8,7 +8,7 @@
 
 SchoolOps gateway phục vụ web/API. Trình duyệt đăng nhập tại Identity Core; API kiểm token và quyền nghiệp vụ ở mỗi request. API/worker SchoolOps gọi Core connector cho workflow, tệp và scanner, dùng credential giữa server. Core gateway chuyển connector tới Foundation API qua alias riêng. Database nghiệp vụ ở SchoolOps, database nền tảng/Identity/engine cùng kho tệp ở Core. Sơ đồ mô tả môi trường Compose local, chưa phải HA hoặc production.
 
-Mã sơ đồ được giữ trong [connected-architecture.mmd](media/connected-architecture.mmd). SVG xuất bằng Mermaid CLI 12.0.0 với [cấu hình renderer](media/mermaid-config.json), dành cho trình xem không hỗ trợ Mermaid; các mối liên hệ cũng được mô tả bằng văn bản phía trên.
+Mã sơ đồ được giữ trong [connected-architecture.mmd](media/connected-architecture.mmd). SVG xuất bằng Mermaid 12.0.0 với [cấu hình renderer](media/mermaid-config.json), dành cho trình xem không hỗ trợ Mermaid; các mối liên hệ cũng được mô tả bằng văn bản phía trên.
 
 | Trách nhiệm | Core | SchoolOps |
 | --- | --- | --- |
