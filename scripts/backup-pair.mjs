@@ -711,6 +711,29 @@ export async function restorePair(
         split,
       );
       initialized = true;
+      // The image starts a socket-only server while initializing a fresh volume.
+      // Wait for the final server before restoring any database.
+      deployment(
+        role,
+        [
+          "exec",
+          "-T",
+          "postgres",
+          "sh",
+          "-eu",
+          "-c",
+          `for attempt in $(seq 1 60); do
+  if pg_isready -q -h 127.0.0.1 -U postgres; then
+    exit 0
+  fi
+  sleep 1
+done
+echo "PostgreSQL did not accept TCP connections before restore" >&2
+exit 1`,
+        ],
+        options(role),
+        split,
+      );
       for (const db of databases)
         compose(
           [
