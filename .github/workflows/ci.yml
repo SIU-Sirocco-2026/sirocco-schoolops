@@ -57,6 +57,8 @@ jobs:
       - run: pnpm demo:verify:headless
       - run: pnpm packs:install packs/g01/v4
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Load SIU reference data for browser tests
+        run: node scripts/configure-siu.mjs "$GITHUB_WORKSPACE" .local/ci-siu --isolated-demo
       - run: pnpm test:e2e
       - run: pnpm demo:verify:phase7
       - run: pnpm legal:audit
