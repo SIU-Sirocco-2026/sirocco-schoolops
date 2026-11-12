@@ -2,7 +2,7 @@
 name: Connected Core and SchoolOps
 on:
   push:
-    branches: [work/two-repo-ci]
+    branches: [work/two-repo-ci, submission/siu]
   pull_request:
   workflow_dispatch:
 permissions:

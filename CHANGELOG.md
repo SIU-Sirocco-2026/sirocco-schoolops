@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-rc.8
+
+- Hướng dẫn cài cặp từ đúng tag và gói Core đã tải, có kiểm SHA-256.
+- Chạy Connected CI khi cập nhật nhánh nộp `submission/siu`.
+- [Ghi chú bản phát hành](docs/releases/0.2.0-rc.8.md)
+
 ## Chưa phát hành — hướng dẫn bản thử
 
 - README/INSTALL ghim source đã có CI và browser đạt, nêu riêng giới hạn nghiệm thu, cách đổi SHA và cách tái lập RC2 cũ. Bổ sung hai suite boundaries/headless còn thiếu trong chuỗi lệnh README để gate phát hành có đủ bằng chứng.

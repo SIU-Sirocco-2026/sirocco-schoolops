@@ -4,16 +4,20 @@
 
 ## Chạy SIU SchoolOps
 
-Mở Docker Desktop (Linux containers) hoặc Docker Engine và kiểm tra `docker compose version`. Cần Git, GitHub CLI, Node.js 22.16.0 và pnpm 11.25.0. Đăng nhập GitHub CLI bằng tài khoản có quyền đọc repo SchoolOps.
+Cần Git, Node.js 22.16.0, pnpm 11.25.0 và Docker chạy Linux containers. Kiểm tra `docker compose version` trước khi cài.
+
+Với bản công khai, mở [GitHub Releases](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases) và chọn tag cần thử. Từ tag đó, xem [manifest Core](infra/core-dependency.json) và tải hai asset ghi ở `bundle.name` và `package.name` từ bản phát hành ghi ở trường `release`. Đặt chúng cùng một thư mục.
 
 ```bash
-gh auth login --hostname github.com
-git clone --branch submission/siu https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
+git clone https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
 cd sirocco-schoolops
-pnpm siu:setup
+git checkout --detach RELEASE_TAG
+pnpm siu:setup --assets-dir /path/to/core-assets
 ```
 
-Lệnh cài tải đúng mã và SDK Core từ GitHub Releases, đặt Core cạnh SchoolOps, rồi khởi động hai dịch vụ và nạp dữ liệu mẫu SIU. Mở [SIU SchoolOps](http://localhost:3001), đăng nhập bằng `reporter` và dùng giá trị `DEMO_PASSWORD` trong file `.env` của SchoolOps. [Tài khoản và vai trò](docs/USER-GUIDE.md)
+Thay `RELEASE_TAG` và đường dẫn asset bằng giá trị đã chọn. Setup kiểm SHA-256, đặt đúng Core cạnh SchoolOps, dựng hai dịch vụ từ source và nạp dữ liệu mẫu SIU. Với gói đã tải, GitHub CLI là tùy chọn. Thành viên có quyền đọc kho private có thể dùng `gh auth login --hostname github.com` rồi chạy `pnpm siu:setup` để tải tự động. [Hướng dẫn cài chi tiết](docs/INSTALL.md)
+
+Mở [SIU SchoolOps](http://localhost:3001), đăng nhập bằng `reporter` và dùng giá trị `DEMO_PASSWORD` trong file `.env` của SchoolOps. [Tài khoản và vai trò](docs/USER-GUIDE.md)
 
 | Lệnh trong thư mục SchoolOps | Khi dùng |
 | --- | --- |
