@@ -76,6 +76,7 @@ jobs:
           path: |
             test-results/*.json
             test-results/legal/
+            test-results/*.png
             test-results/browser/**/*.png
       - name: Service diagnostics on failure
         if: failure()

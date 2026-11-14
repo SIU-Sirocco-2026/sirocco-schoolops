@@ -84,6 +84,7 @@ jobs:
           path: |
             test-results/*.json
             test-results/legal/
+            test-results/*.png
             test-results/browser/**/*.png
             .local/core-checkout/test-results/*.json
             .local/core-checkout/test-results/legal/
