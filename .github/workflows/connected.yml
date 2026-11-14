@@ -80,9 +80,13 @@ jobs:
         if: always()
         with:
           name: connected-core-test-results
+          # Keep traces and HTML report attachments out of shared artifacts.
           path: |
-            test-results/
-            .local/core-checkout/test-results/
+            test-results/*.json
+            test-results/legal/
+            test-results/browser/**/*.png
+            .local/core-checkout/test-results/*.json
+            .local/core-checkout/test-results/legal/
           include-hidden-files: true
       - name: Service diagnostics
         if: failure()

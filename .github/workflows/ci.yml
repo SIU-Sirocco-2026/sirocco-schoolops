@@ -72,9 +72,11 @@ jobs:
         if: always()
         with:
           name: schoolops-test-results
+          # Browser traces include login requests and session data.
           path: |
-            test-results/
-            playwright-report/
+            test-results/*.json
+            test-results/legal/
+            test-results/browser/**/*.png
       - name: Service diagnostics on failure
         if: failure()
         run: docker compose ps && docker compose logs --tail 80 api gateway flowable keycloak worker clamav seaweedfs workflow-guard
