@@ -51,7 +51,7 @@ test("pointer routes animate for 240ms, interrupt cleanly, and keyboard/reduced-
   const animation = await page.locator(".page").evaluateHandle(node => {
     const sceneAnimation = (window as any).__sceneAnimations.get(node) as Animation | undefined;
     if (!sceneAnimation) throw new Error("Expected the scene animation created by navigation");
-    // Hold the real scene animation while the media change is delivered.
+    // Giữ animation hiện tại trong lúc trình duyệt phát sự kiện đổi media.
     sceneAnimation.pause();
     sceneAnimation.currentTime = 0;
     return sceneAnimation;

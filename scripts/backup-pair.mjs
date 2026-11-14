@@ -711,8 +711,8 @@ export async function restorePair(
         split,
       );
       initialized = true;
-      // The image starts a socket-only server while initializing a fresh volume.
-      // Wait for the final server before restoring any database.
+      // Image khởi động máy chủ chỉ dùng socket khi khởi tạo volume mới.
+      // Chờ máy chủ chính sẵn sàng trước khi khôi phục database.
       deployment(
         role,
         [
