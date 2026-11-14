@@ -191,8 +191,9 @@ try {
         "",
       );
       assert.equal(
-        JSON.parse(compose(["config", "--format", "json"], { cwd: target }))
-          .name,
+        JSON.parse(
+          compose(["config", "--format", "json"], { cwd: target, project }),
+        ).name,
         project,
       );
       await mkdir(join(root, "test-results"), { recursive: true });
@@ -318,7 +319,11 @@ try {
         ["scripts/backup.mjs", "create", "--output", nextArchive],
         {
           cwd: target,
-          env: { ...process.env, SIROCCO_BACKUP_PASSPHRASE: password },
+          env: {
+            ...process.env,
+            COMPOSE_PROJECT_NAME: project,
+            SIROCCO_BACKUP_PASSPHRASE: password,
+          },
           timeout: 1200000,
         },
       );
