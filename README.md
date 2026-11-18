@@ -46,6 +46,10 @@ Xem [giới thiệu và đối chiếu giải pháp](docs/PROJECT-OVERVIEW.md), 
 
 ## Trạng thái
 
+Sprint A đang bổ sung thông báo giao G01 đến inbox: delivery riêng, lease/retry, ACL khi đọc và redrive có audit. Xem [contract, runbook và phạm vi kiểm chứng](docs/SPRINT-A-NOTIFICATIONS.md); chưa đánh dấu nghiệm thu hoặc triển khai lên SIU.
+
+Danh sách phòng do người dùng cung cấp đã có [CSV/JSON nhập danh mục và hướng dẫn](data/institutions/siu-rooms.README.md). `siu:setup` vẫn là seed demo giả lập; dùng quy trình preview/commit trong hướng dẫn khi nhập danh mục vận hành.
+
 Ứng viên đang hoàn thiện các luồng G01/G03, gói phiên bản, bằng chứng gắn task, đối soát và backup/restore cả hai repo. Gate retirement kiểm cài mới, nâng cấp dữ liệu cũ và phục hồi sau khi gỡ G02. [CI liên repo](.github/workflows/connected.yml) và bộ đóng gói phải được kiểm trên đúng cặp source trước bàn giao. Kết quả phải đọc theo đúng SHA của từng lượt chạy. Phản hồi người dùng thật theo vai trò còn chờ; xem [ma trận giai đoạn 7](docs/verification/phase-7-acceptance.md).
 
 Bắt đầu: [cài từ source](docs/INSTALL.md), [người dùng](docs/USER-GUIDE.md), [demo xuyên suốt](docs/DEMO-SCRIPT.md), [backup/restore](docs/BACKUP-RESTORE.md), [giới hạn/bảo mật](SECURITY.md). Kỹ thuật: [giai đoạn 7](docs/PHASE-7.md), [gói v1/v2 và cách tạo gói](docs/PHASE-4.md), [gỡ G02](docs/G02-RETIREMENT.md), [G03](docs/PHASE-6.md), [bằng chứng/worker](docs/PHASE-3.md), [G01](docs/PHASE-2.md), [nền tảng](docs/PHASE-1.md), [OpenAPI](docs/openapi.yaml).

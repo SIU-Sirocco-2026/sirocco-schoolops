@@ -18,6 +18,7 @@ import {
   IconClock,
 } from "@tabler/icons-react";
 import { Safety } from "./Safety.js";
+import { NotificationInbox } from "./NotificationInbox.js";
 import { Packs } from "./Packs.js";
 import { CaseWorkspace } from "./CaseWorkspace.js";
 import { Home } from "./Home.js";
@@ -601,12 +602,15 @@ function App() {
               facilityEnabled={enabledPacks.includes("g01")}
             />
           ) : mode === "g01" ? (
-            <CaseWorkspace
-              request={request}
-              defaultMine={user.roles.some((r) =>
-                ["technician", "approver"].includes(r),
-              )}
-            />
+            <>
+              <NotificationInbox request={request} />
+              <CaseWorkspace
+                request={request}
+                defaultMine={user.roles.some((r) =>
+                  ["technician", "approver"].includes(r),
+                )}
+              />
+            </>
           ) : (
             <>
               {canCreate && (

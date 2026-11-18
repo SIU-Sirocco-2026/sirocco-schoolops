@@ -2,6 +2,7 @@
 // See LICENSE and NOTICE in the repository root.
 import { usesFacilityRouting } from "./facility-lifecycle.js";
 import type pg from "pg";
+import { enqueueAssignmentNotifications } from "./notifications.js";
 import type { Flowable, EngineTask } from "./workflow.js";
 import {
   connectorCommandOperationId,
@@ -99,6 +100,8 @@ export async function recordCaseEvent(
       commandId || null,
     ],
   );
+  if (row.pack_id === "g01" && action === "assign")
+    await enqueueAssignmentNotifications(db, row, audit.rows[0].id);
   if (row.pack_id === "g03")
     for (const recipient of [...new Set<string>(row.access_ids || [])])
       await db.query(

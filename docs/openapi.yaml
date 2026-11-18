@@ -13,6 +13,114 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /api/g01/notifications:
+    get:
+      summary: Read the current user's G01 inbox after checking live membership and case ACL
+      parameters:
+        - { in: query, name: before, schema: { type: string, pattern: '^[1-9][0-9]{0,18}$' } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: Numeric ID descending keyset page; no total or unread count bypasses ACL
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/G01Notification' }
+                  nextCursor: { type: [string, 'null'] }
+        "400": { description: Invalid pagination or unexpected recipient/role fields }
+  /api/g01/notifications/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, pattern: '^[1-9][0-9]{0,18}$' } }
+    get:
+      summary: Read an owned notification using current case ACL
+      responses:
+        "200":
+          description: Generic assignment message and authorized case reference
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/G01Notification' }
+        "404": { description: Missing notification, different recipient or revoked access }
+  /api/g01/notifications/{id}/read:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, pattern: '^[1-9][0-9]{0,18}$' } }
+    post:
+      summary: Idempotently acknowledge an owned and currently authorized notification
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        "200":
+          description: Delivery status is unchanged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  readAt: { type: string, format: date-time }
+        "404": { description: Missing notification, different recipient or revoked access }
+  /api/notification-operations/dead-letter:
+    get:
+      summary: List safe delivery metadata with an explicit can_view grant
+      parameters:
+        - { in: query, name: before, schema: { type: string, format: uuid } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: UUID descending keyset page; excludes payload, case ID, recipient and case content
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nextCursor: { type: [string, 'null'] }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        eventId: { type: string }
+                        attempts: { type: integer }
+                        errorCode: { type: [string, 'null'] }
+                        errorAt: { type: [string, 'null'], format: date-time }
+                        createdAt: { type: string, format: date-time }
+        "403": { description: Missing explicit view grant or disabled membership }
+  /api/notification-operations/stats:
+    get:
+      summary: Read aggregate delivery counts, retry counts and pending age with can_view
+      responses:
+        "200": { description: States with status, count, retries and oldestPendingSeconds; no identity labels }
+        "403": { description: Missing explicit view grant or disabled membership }
+  /api/notification-operations/{id}/redrive:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Redrive a dead-letter using an explicit can_redrive grant, reason and audit
+      parameters:
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "200": { description: Stable delivery ID and redriven flag; replay remains a no-op after a later failure }
+        "400": { description: Missing/invalid reason or idempotency key }
+        "403": { description: Missing redrive grant; admin and view grant alone are insufficient }
+        "404": { description: Delivery does not exist }
+        "409": { description: Idempotency key reused with a different reason }
   /api/schoolops/config:
     get:
       summary: Read the deployed SchoolOps business modules
@@ -200,8 +308,7 @@ paths:
         "201":
           description: File metadata with pending scan status
         "400":
-          description: Invalid task ID
-          input or file format: null
+          description: Invalid task ID, input or file format
         "401":
           description: Missing or invalid authentication
         "403":
@@ -320,16 +427,17 @@ paths:
   /api/g01/catalog/import:
     post:
       description: Technical admin validates up to 150 room/asset rows, then applies
-        the exact preview token. Existing asset location cannot be changed.
+        the exact preview token. Existing asset location cannot be changed. Declared
+        room display aliases resolve to existing internal IDs so case history is preserved.
       responses:
         "200":
-          description: Catalog preview or committed rows
+          description: Catalog preview or committed rows, with roomMappings of importId to internal roomId
         "400":
           description: Invalid catalog input
         "403":
           description: Technical admin required
         "409":
-          description: Stale preview or asset location conflict
+          description: Stale preview, asset location conflict or ambiguous room display alias
   /api/g01/response-reminders:
     get:
       description: Due intake reminders visible to current coordinators within the
@@ -450,9 +558,7 @@ paths:
         "403":
           description: Not reporter or membership disabled
         "409":
-          description: Same key with different content
-          retired G01 asset: null
-          or no enabled coordinator: null
+          description: Same key with different content, retired G01 asset or no enabled coordinator
         "503":
           description: Storage/engine not ready
   /api/g01/cases/{id}:
@@ -1211,10 +1317,7 @@ paths:
               type: object
       responses:
         "201":
-          description: Revision ID
-          pack ID: null
-          version: null
-          checksum and exact definition ID: null
+          description: Revision ID, pack ID, version, checksum and exact definition ID
         "400":
           description: Invalid bundle
         "403":
@@ -1491,10 +1594,7 @@ paths:
         zero items/counts. Pack-filtered; no cross-prefix G01/G02 access.
       responses:
         "200":
-          description: items
-          total: null
-          page: null
-          pageSize within current G03 scope: null
+          description: items, total, page and pageSize within current G03 scope
         "403":
           description: Membership disabled
     post:
@@ -1542,8 +1642,7 @@ paths:
         without body/query content.
       responses:
         "200":
-          description: Authorized case
-          timeline and synchronization: null
+          description: Authorized case, timeline and synchronization
         "404":
           description: Missing or outside current G03 scope
   /api/g03/cases/{id}/actions:
@@ -1583,16 +1682,14 @@ paths:
         "404":
           description: Outside case scope
         "409":
-          description: Stale revision
-          evidence missing or mapping conflict: null
+          description: Stale revision; evidence missing or mapping conflict
   /api/g03/reports:
     get:
       description: Shared open/overdue/completed counts filtered by G03 safety role,
         explicit ACL and participation; no implicit admin access.
       responses:
         "200":
-          description: Counts within current scope
-          zero for unauthorized users: null
+          description: Counts within current scope; zero for unauthorized users
   /api/g03/notifications:
     get:
       description: Recipient-linked case notifications re-filtered by CURRENT case
@@ -1766,8 +1863,7 @@ paths:
         Current role decides canCreate/canAudit.
       responses:
         "200":
-          description: Catalog with canCreate/canAudit
-          staff and active safety version: null
+          description: Catalog with canCreate/canAudit, staff and active safety version
         "403":
           description: Missing safety role
   /api/g01/analytics:
@@ -2330,6 +2426,16 @@ components:
               item:
                 $ref: "#/components/schemas/Case"
   schemas:
+    G01Notification:
+      type: object
+      required: [id, caseId, code, message, createdAt, readAt]
+      properties:
+        id: { type: string }
+        caseId: { type: string, format: uuid }
+        code: { type: string }
+        message: { type: string }
+        createdAt: { type: string, format: date-time }
+        readAt: { type: [string, 'null'], format: date-time }
     Revision:
       type: integer
       minimum: 1

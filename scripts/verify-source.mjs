@@ -122,6 +122,12 @@ await verifyRoutes("apps/api/src/safety.ts", ["/api/g03"]);
 await verifyRoutes("apps/api/src/campus.ts", ["/api/campus"]);
 await verifyRoutes("apps/api/src/foundation-files.ts", ["/api/foundation"]);
 await verifyRoutes("apps/api/src/schoolops.ts", ["/api"]);
+await verifyRoutes("apps/api/src/notification-http.ts", ["/api/g01/notifications"], {
+  skip: ["get /dead-letter", "get /stats", "post /:id/redrive"],
+});
+await verifyRoutes("apps/api/src/notification-http.ts", ["/api/notification-operations"], {
+  skip: ["get /", "get /:id", "post /:id/read"],
+});
 for (const [path, item] of Object.entries(spec.paths))
   for (const [method, operation] of Object.entries(item))
     if (["get", "post", "put", "patch", "delete"].includes(method)) {

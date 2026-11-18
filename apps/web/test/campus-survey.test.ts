@@ -27,6 +27,7 @@ test("all normalized floor entries retain their exact source cell text", () => {
   assert.equal(campusSurveys.flatMap(c => c.floors).length, 30);
 });
 test("missing counts and unlisted floors stay unknown rather than becoming invented rooms", () => {
+  assert.equal(surveyFor("SIU-FLE")!.floors.find(f => f.level === "3")!.rooms, 3);
   assert.equal(surveyFor("SIU-DOA")!.floors.find(f => f.level === "M")!.rooms, null);
   assert.equal(surveyFor("SIU-FLE")!.floors.find(f => f.level === "Thượng")!.rooms, null);
   assert.equal(surveyFor("SIU-GRAD")!.floors.length, 0);

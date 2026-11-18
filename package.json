@@ -23,6 +23,7 @@
     "demo:logs": "docker compose logs --tail 100",
     "demo:verify": "node scripts/verify.mjs",
     "demo:verify:g01": "node scripts/verify-g01.mjs",
+    "demo:verify:siu-seed": "node scripts/verify-siu-seed.mjs",
     "demo:verify:boundaries": "node scripts/verify-boundaries.mjs",
     "demo:verify:headless": "node scripts/verify-headless-client.mjs",
     "demo:verify:core": "node scripts/verify-headless-client.mjs --core-only",
@@ -52,6 +53,8 @@
     "demo:verify:retirement": "node scripts/verify-g02-retirement.mjs",
     "demo:verify:retirement:upgrade": "node scripts/verify-g02-retirement.mjs --legacy",
     "siu:setup": "node scripts/siu.mjs setup",
+    "siu:rooms:prepare": "node scripts/siu-room-catalog.mjs",
+    "siu:rooms:verify": "node scripts/verify-siu-public-rooms.mjs",
     "siu:up": "node scripts/siu.mjs up",
     "siu:stop": "node scripts/siu.mjs stop",
     "siu:status": "node scripts/siu.mjs status"

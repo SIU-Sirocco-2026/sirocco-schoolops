@@ -36,7 +36,7 @@ export const campusSurveys: CampusSurvey[] = [
     floor("Trệt", 1, "Phòng quản lý", "B2", "Tầng trệt: 1 phòng quản lý"),
     floor("1", 1, "Thư viện", "B3", "Tầng 1: 1 phòng thư viện"),
     floor("2", 3, "Chưa ghi công năng từng phòng", "B4", "Tầng 2: 3 phòng"),
-    floor("3", 2, "Có 1 phòng khách sạn", "B5", "Tầng 3: 2 phòng ( 1 phòng khách sạn)"),
+    floor("3", 3, "2 phòng và 1 phòng khách sạn", "B5", "Tầng 3: 2 phòng + 1 phòng khách sạn"),
     floor("4", 3, "Chưa ghi công năng từng phòng", "B6", "Tầng 4: 3 phòng"),
     floor("5", 2, "1 phòng media, 1 hội trường", "B7", "Tầng 5: 1 ph media + 1 ph hội trường"),
     floor("Thượng", null, "Bảng chỉ ghi tầng thượng, chưa ghi phòng", "B8", "Tầng thuợng"),

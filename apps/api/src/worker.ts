@@ -17,6 +17,7 @@ import {
 } from "./remote-core.js";
 
 import { configuredCoreConnection } from "./core-connection.js";
+import { notificationConfig, runNotificationBatch } from "./notifications.js";
 
 const connection = configuredCoreConnection();
 const workflow = connection
@@ -38,6 +39,7 @@ process.on("SIGINT", () => {
   stopping = true;
 });
 await migrate();
+const notifications = notificationConfig();
 console.log("Workflow and evidence worker started");
 // Separate lanes: scanner outage must not block workflow reconciliation or heartbeats.
 async function lane(job: () => Promise<unknown>, interval: number) {
@@ -51,6 +53,14 @@ async function lane(job: () => Promise<unknown>, interval: number) {
   }
 }
 await Promise.all([
+  lane(async () => {
+    if (!enabledPacks().includes("g01")) return;
+    try {
+      await runNotificationBatch(pool, notifications);
+    } catch {
+      console.warn("Notification batch unavailable");
+    }
+  }, notifications.pollMs),
   lane(() => executeCommand(pool, workflow), 1000),
   lane(
     () =>

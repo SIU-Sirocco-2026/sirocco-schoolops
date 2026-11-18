@@ -16,6 +16,7 @@ import type { Flowable } from "./workflow.js";
 import type pg from "pg";
 import { enabledPacks, type PackId } from "./enabled-packs.js";
 import { HttpError } from "./errors.js";
+import { notificationInboxRouter, notificationOperatorRouter } from "./notification-http.js";
 
 type SchoolOpsOptions = AppOptions & {
   g01DefinitionId?: () => string | undefined;
@@ -49,6 +50,8 @@ export function createSchoolOpsApp(options: SchoolOpsOptions) {
       );
   }
   business.use("/packs", packsRouter(pool, workflow));
+  business.use("/g01/notifications", notificationInboxRouter(pool));
+  business.use("/notification-operations", notificationOperatorRouter(pool));
   business.use("/g03", safetyRouter(pool));
 
   for (const packId of ["g03"] as const) {
