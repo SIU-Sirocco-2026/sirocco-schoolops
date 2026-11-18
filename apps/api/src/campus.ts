@@ -99,7 +99,7 @@ export function campusRouter(pool: pg.Pool) {
         'SELECT id,name,service_interval_months AS "serviceIntervalMonths" FROM asset_categories ORDER BY name',
       ),
       pool.query(
-        `SELECT r.id,r.name,d.building_id AS "buildingId",d.unit_id AS "unitId",d.floor,d.kind,d.capacity,d.accessible,d.code,d.provenance,count(a.id)::int AS "assetCount" FROM rooms r LEFT JOIN room_details d ON d.room_id=r.id LEFT JOIN assets a ON a.room_id=r.id GROUP BY r.id,d.room_id ORDER BY r.id`,
+        `SELECT r.id,r.name,d.building_id AS "buildingId",d.unit_id AS "unitId",d.floor,d.floor_label AS "floorLabel",d.kind,d.capacity,d.accessible,d.code,d.provenance,count(a.id)::int AS "assetCount" FROM rooms r LEFT JOIN room_details d ON d.room_id=r.id LEFT JOIN assets a ON a.room_id=r.id GROUP BY r.id,d.room_id ORDER BY r.id`,
       ),
     ]);
     res.json({

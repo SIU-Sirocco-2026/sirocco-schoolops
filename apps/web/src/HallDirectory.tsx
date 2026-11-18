@@ -20,7 +20,7 @@ export function HallDirectory({
 }: {
   institution: Institution;
   selected?: string;
-  choose?: (id: string, floor?: number) => void;
+  choose?: (id: string, floor?: string | number) => void;
 }) {
   const [exploring, setExploring] = useState<string | null>(null);
   const [view, setView] = useState<"halls" | "survey">("halls");
@@ -49,7 +49,7 @@ export function HallDirectory({
       </div>
       <div className="campus-reference-tabs" role="group" aria-label="Khám phá cơ sở SIU">
         <button type="button" aria-pressed={view === "halls"} onClick={() => setView("halls")}>Ảnh các tòa nhà</button>
-        <button type="button" aria-pressed={view === "survey"} onClick={() => setView("survey")}>Bản đồ & khảo sát</button>
+        <button type="button" aria-pressed={view === "survey"} onClick={() => setView("survey")}>Bản đồ & phòng</button>
       </div>
       {view === "survey" && <CampusMap openHall={(id, button) => { opener.current = button; setExploring(id); }} />}
       <div hidden={view !== "halls"}>
@@ -117,7 +117,7 @@ export function HallDirectory({
                   </span>
                 </div>
                 <h3>{hall.name}</h3>
-                {surveyFor(hall.id) && <span className="hall-survey-label">Có khảo sát tầng và công năng</span>}
+                {surveyFor(hall.id) && <span className="hall-survey-label">Có danh sách phòng và tầng</span>}
                 <p className="hall-address">
                   <IconMapPin size={16} aria-hidden="true" />
                   {hall.address}
@@ -130,7 +130,7 @@ export function HallDirectory({
                     </dd>
                   </div>
                   <div>
-                    <dt>Phòng giả lập</dt>
+                    <dt>Phòng trong danh mục</dt>
                     <dd>{hall.roomCount}</dd>
                   </div>
                 </dl>
@@ -171,12 +171,8 @@ export function HallDirectory({
       <details className="institution-data-note">
         <summary>Thông tin công bố và dữ liệu giả lập</summary>
         <p>{institution.branding.dataNotice}</p>
-        <p>Bản đồ và bảng khảo sát do người dùng cung cấp được trình bày riêng với danh mục phòng, thiết bị giả lập. Số tầng được ghi trong khảo sát không tự thay thế quy mô công trình từ tài liệu công bố.</p>
-        <p>
-          Lewis và Fleming dùng số tầng theo báo cáo công bố năm 2026. Eliot,
-          McCarthy và Đông A dùng 5 lầu giả định. Việc chia phòng theo tầng của
-          cả năm tòa đều là giả lập.
-        </p>
+        <p>Danh sách tầng và phòng lấy từ room.txt do người dùng cung cấp. Phòng thiếu tên vẫn được giữ theo mã; các khu vực chưa có mã được liệt kê theo tầng.</p>
+        <p>Phòng và thiết bị demo có lịch sử vẫn được giữ trong danh mục. Có thể xem thêm bằng lựa chọn “Gồm phòng demo/lịch sử”.</p>
         <ul>
           {institution.branding.sources?.map((s) => (
             <li key={s.url}>

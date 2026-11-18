@@ -55,6 +55,8 @@
     "siu:setup": "node scripts/siu.mjs setup",
     "siu:rooms:prepare": "node scripts/siu-room-catalog.mjs",
     "siu:rooms:verify": "node scripts/verify-siu-public-rooms.mjs",
+    "test:rooms:concurrency": "node scripts/test-room-concurrency.mjs",
+    "test:rooms:browser": "node apps/web/test/room-fields.browser.mjs",
     "siu:up": "node scripts/siu.mjs up",
     "siu:stop": "node scripts/siu.mjs stop",
     "siu:status": "node scripts/siu.mjs status"

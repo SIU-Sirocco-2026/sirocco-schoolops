@@ -1,29 +1,50 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-# Nhập danh sách phòng SIU do người dùng cung cấp
+# Danh mục phòng SIU từ room.txt
 
-Nguồn là [room.txt](../surveys/room.txt). Danh sách này do người dùng cung cấp; chưa có xác minh độc lập rằng từng mã/tên/phòng phản ánh hiện trạng. Không gộp thành số liệu khảo sát ở `siu-campus-2026-11-06.csv`: hai nguồn có thời điểm/phạm vi khác nhau.
+Nguồn: [room.txt](../surveys/room.txt), gồm 71 phòng có mã và 7 khu vực chưa có mã. Phòng thiếu tên vẫn được nhập với tên hiển thị bằng mã phòng. Khu vực thiếu mã được giữ nguyên tên và tầng trong dữ liệu nguồn và thông tin tòa nhà; không tự đặt mã phòng.
 
-Chạy `pnpm siu:rooms:prepare` để tạo lại dữ liệu và `pnpm siu:rooms:verify` để đối chiếu file với nguồn. Hai lệnh chỉ làm việc với file, không kết nối database.
+## Tích hợp và cập nhật
 
-- [siu-rooms.import.csv](siu-rooms.import.csv): 71 phòng có mã rõ ràng, dùng cho giao diện nhập CSV G01.
-- [siu-rooms.import.json](siu-rooms.import.json): cùng dữ liệu cho API preview/commit.
-- [siu-rooms.source.json](siu-rooms.source.json): checksum nguồn, dòng nguồn/tầng và 7 khu vực chưa có mã; các khu vực này chưa được đưa vào import.
+1. Chỉnh `data/surveys/room.txt` để bổ sung tên, giữ nguyên mã phòng.
+2. Chạy `pnpm siu:rooms:prepare`, rồi `pnpm siu:rooms:verify`.
+3. Build và triển khai API/web cùng phiên bản. API chạy migration 27 và tự đồng bộ khi khởi động cho institution có `branding.code='siu'`. `configure-siu.mjs` cũng đồng bộ sau khi cấu hình SIU.
 
-Không đặt mã cho địa điểm thiếu mã, không suy đoán sức chứa, tầng số, lịch bảo trì, thiết bị hoặc nhân sự. Mỗi hàng import để `assetId`/`assetName` là null; G01 hỗ trợ báo sự cố chỉ theo phòng. `MCCG01`, `FLEB02`, `ELIM01` giữ nguyên mã được cung cấp, không đổi sang mã phòng demo.
+Prepare tạo CSV/JSON nhập, bằng chứng tầng/dòng nguồn, module dữ liệu cho API/web và bản nguồn tải về từ giao diện. Module được đóng gói cùng ứng dụng, không phụ thuộc đường dẫn room.txt trên máy chủ. Verify phát hiện dữ liệu sinh chưa cập nhật.
 
-## Nhập vào ứng dụng
+Checksum nguồn chuẩn hóa xuống dòng về LF để kết quả giống nhau khi clone trên Windows và Linux; không chuẩn hóa hoặc tự bổ sung tên phòng.
 
-1. Dùng bản SchoolOps đã build với migration 26, kiểm tra Identity/Core và tài khoản quản trị còn enabled.
-2. Đăng nhập admin → G01 → cài đặt → Danh mục phòng và thiết bị; chọn CSV UTF-8 nêu trên.
-3. Xem trước để đối chiếu phòng trùng ID. Xác nhận chỉ khi danh mục đúng với dữ liệu cần nhập. API tương ứng là `POST /api/g01/catalog/import` với `{rows}`, rồi gửi lại chính rows cùng `previewToken` nhận được để commit.
-4. Tạo thử G01 ở một mã vừa nhập, chọn không có thiết bị; xác nhận điều phối/tổ tiếp nhận, kỹ thuật viên và người nghiệm thu được cấp quyền.
+Đồng bộ chạy trong transaction, dùng cùng advisory lock với nhập danh mục. Checksum ngăn việc ghi lại mỗi lần khởi động; nhiều API khởi động đồng thời không tạo trùng phòng. Nguồn thay đổi được đồng bộ ở lần khởi động tiếp theo. Không xóa phòng, tài sản, hồ sơ, tệp, command, notification hoặc lịch sử cũ. Bỏ dòng khỏi nguồn không tự xóa phòng.
 
-Một lô tối đa 150 dòng, CSV dưới 64 KB. Lô lớn cần chia nhỏ và preview/commit từng lô. Nhập lại không tạo phòng/thiết bị trùng ID và không sửa case/event/command/delivery/inbox. Mỗi lần commit được ghi audit danh mục; cùng ID với tên/tòa khác sẽ cập nhật danh mục theo bản đã preview, không tạo một ID mới. Asset ID đã ở phòng khác bị chặn 409. Lỗi định dạng trả 400, stale preview trả 409.
+Mã trong `campus_room_aliases` được ánh xạ về ID nội bộ cũ để giữ lịch sử. Nếu mã đồng thời là ID của phòng khác, báo `ROOM_ALIAS_CONFLICT` và rollback toàn bộ. Tầng lấy từ nguồn: hầm, trệt, M, tầng số và thượng; không suy tầng từ mã (`DOA501` thuộc tầng thượng). Metadata chưa biết như sức chứa, đơn vị, công năng và kiểm kê không được tự tạo. Metadata demo có sẵn vẫn được giữ.
 
-Nếu mã nhập đã là `display_code` trong `campus_room_aliases`, API cập nhật phòng theo ID nội bộ được ánh xạ, không tạo một phòng thứ hai; response `roomMappings` cho biết `importId → roomId`. Case cũ giữ nguyên ID tham chiếu. Nếu đồng thời tồn tại một phòng có ID bằng mã nhập và alias lại trỏ tới phòng khác, API trả `ROOM_ALIAS_CONFLICT` (409), không đoán phòng nào đúng. Đối chiếu ánh xạ trước khi nhập tiếp. Khi gọi API tạo G01, dùng ID từ catalog/roomMappings; mã hiển thị không luôn là ID nội bộ.
+## Bổ sung tên qua danh mục
 
-Import này nạp danh mục tối thiểu `rooms`/`assets`; không tự tạo `room_details`, campus/building hierarchy, capacity hoặc asset inventory mở rộng. Các trường chưa nhập vẫn chưa biết trong màn quản lý tài sản; muốn lọc theo campus/building mở rộng, cần nạp đúng các bảng master tương ứng. Không tạo giá trị giả để lấp metadata thiếu.
+Admin → G01 → Cài đặt → Danh mục phòng và thiết bị → nhập CSV:
 
-`pnpm siu:setup` và `configure-siu.mjs` phục vụ demo, dùng bố trí 107 phòng giả lập từ `siu.json`; chúng không nhập file 71 phòng này. Không dùng chúng làm lệnh nhập dữ liệu vận hành thật. `seedCampusReference` và cấu hình SIU từ chối ghi đè institution có `data_mode='live'`. Khi chuyển môi trường vận hành, cấu hình institution/live, memberships, identity bindings, team membership và tuyến tiếp nhận theo dữ liệu được quản trị duyệt. Giữ UUID ổn định giữa memberships và các tham chiếu case/team/Identity; không xóa membership/room đang có lịch sử tham chiếu. Notification dùng UUID và quyền hiện tại trong database, không yêu cầu UUID demo.
+```csv
+building,roomId,roomName,assetId,assetName
+McCarthy Campus,MCC101,Tên phòng bổ sung,,
+```
 
-Đã kiểm ngày 15/11/2026: import 71 phòng, pack 1.0.0 và 4.0.0 giao cá nhân/tổ qua SSO → Core connector v2 → Flowable thật → worker → inbox; đọc chéo bị chặn; import lặp và migration lặp giữ nguyên fingerprint dữ liệu vận hành. SchoolOps dùng database test riêng; nhân sự/nội dung case là giả lập, không nạp hoặc đổi deployment SIU đang chạy. Report cục bộ: `test-results/notifications/seed-connected.json`.
+API: `POST /api/g01/catalog/import` với `{rows}`, sau đó gửi cùng rows và `previewToken`. Tối đa 150 dòng; CSV dưới 64 KB. `roomName` được để trống, null hoặc bỏ qua trong JSON. Nhập hàng chỉ có mã giữ tên đã bổ sung. Cùng mã cập nhật phòng hiện có; `roomMappings` cung cấp ID nội bộ để tạo hồ sơ. Thiết bị phải có cả mã và tên hoặc để trống cả hai. Preview cũ bị chặn 409 khi dữ liệu đích đã đổi.
+
+Sau khi bổ sung tên qua giao diện, nên cập nhật room.txt để thông tin tòa/tầng công khai cũng hiện tên mới sau lần build tiếp theo. Nguồn không thay đổi sẽ giữ nguyên tên quản trị cập nhật. Khi nguồn thay đổi, dòng vẫn chỉ có mã tiếp tục giữ tên đã bổ sung trong database; dòng có tên rõ ràng cập nhật theo nguồn.
+
+## Báo sự cố
+
+Tìm theo mã, tên, tòa hoặc tầng, hỗ trợ tiếng Việt không dấu. Nhóm thiết bị: **Điều hòa**, **Máy chiếu**, **Máy tính & loa**. Có thể chọn thêm tài sản kiểm kê đã biết. Nhóm thiết bị lưu riêng trên hồ sơ, audit và export; không tạo tài sản kiểm kê giả. Đổi phòng đặt lại thiết bị. Danh mục mặc định hiển thị phòng từ room.txt; bật “Gồm phòng demo/lịch sử” để xem thêm các phòng cũ vẫn được giữ trong database. Hồ sơ cũ giữ asset ID; gửi bổ sung cập nhật nhóm thiết bị qua durable command.
+
+## Kiểm thử
+
+```powershell
+pnpm siu:rooms:verify
+pnpm -r typecheck
+pnpm -r --if-present test
+node --test scripts/test/*.test.mjs
+pnpm test:rooms:browser
+pnpm test:rooms:concurrency
+```
+
+Browser cần Chromium của Playwright. Concurrency cần Docker; runner tự tạo PostgreSQL riêng với cổng loopback ngẫu nhiên và schema riêng, rồi dừng container. Không dùng database triển khai. Xem [báo cáo](../../docs/ROOM-CATALOG-TESTS.md).
+
+Bảng `siu-campus-2026-11-06.csv` giữ làm nguồn lịch sử. Các màn hình tầng/phòng hiện tại dùng room.txt; không trộn số lượng hai nguồn.

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
+import { syncSiuRooms } from "./room-source.js";
 import { remoteKey } from "./auth.js";
 import { migrate, pool, technicianId } from "./db.js";
 import { Flowable } from "./workflow.js";
@@ -35,6 +36,7 @@ async function initialize() {
   initializing = true;
   try {
     await migrate();
+    await syncSiuRooms(pool);
     await store.ready();
     await workflow.ready();
     definition = await workflow.deploy(required("BPMN_PATH"));

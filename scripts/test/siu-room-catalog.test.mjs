@@ -5,7 +5,14 @@ import {
   parseSiuRoomList,
   suppliedRoomCatalog,
   catalogCsv,
+  roomSourceChecksum,
 } from "../siu-room-catalog.mjs";
+
+test("room source checksum ignores checkout line endings but detects name changes", () => {
+  const source = "Lewis Campus\nTầng 1: LEW101 - Center\n";
+  assert.equal(roomSourceChecksum(source), roomSourceChecksum(source.replaceAll("\n", "\r\n")));
+  assert.notEqual(roomSourceChecksum(source), roomSourceChecksum(source.replace("Center", "Library")));
+});
 
 test("supplied room list retains actual codes, names and unmapped venues without inventing assets", async () => {
   const catalog = await suppliedRoomCatalog();
@@ -26,7 +33,7 @@ test("supplied room list retains actual codes, names and unmapped venues without
   );
   assert.equal(
     catalog.rows.find((row) => row.roomId === "LEW101").roomName,
-    "LEW101",
+    "The Armstrong Center",
   );
 });
 test("room parsing rejects duplicates, bad codes, wrong campuses and missing context", () => {
@@ -52,4 +59,13 @@ test("CSV quotes accented names and embedded quotes without changing the import 
     ]),
     /"Phòng ""A"", lab"/,
   );
+});
+
+test("code-only rooms remain importable and gain names without changing identity", () => {
+  const blank = parseSiuRoomList("McCarthy Campus\nTầng 1: MCC101");
+  const named = parseSiuRoomList("McCarthy Campus\nTầng 1: MCC101 - New name");
+  assert.equal(blank.rows.length, 1);
+  assert.equal(blank.rows[0].roomId, named.rows[0].roomId);
+  assert.equal(blank.rows[0].roomName, "MCC101");
+  assert.equal(named.rows[0].roomName, "New name");
 });

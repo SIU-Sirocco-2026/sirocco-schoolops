@@ -69,7 +69,7 @@ export function HallExplorer({
   dismiss,
 }: {
   hall: Hall;
-  choose?: (id: string, floor?: number) => void;
+  choose?: (id: string, floor?: string | number) => void;
   dismiss: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -90,7 +90,7 @@ export function HallExplorer({
     };
   }, []);
   if (!current) return null;
-  const openRooms = (floor?: number) => {
+  const openRooms = (floor?: string | number) => {
     // Close first so native dialog focus restoration cannot steal register focus.
     dialog.current?.close();
     choose?.(hall.id, floor);
@@ -198,42 +198,12 @@ export function HallExplorer({
             </div>
           </div>
           {survey && <SurveyFloors survey={survey} />}
-          <details className="survey-demo-disclosure">
-            <summary>Danh mục phòng giả lập</summary>
-          <section
-            className="hall-floor-preview"
-            aria-label={`Phân tầng giả lập của ${hall.name}`}
-          >
-            <h3>Phòng trong danh mục demo</h3>
-            <p>
-              Phân bố phòng phục vụ demo, không phải mặt bằng thực tế của SIU.
-            </p>
-            <div className="hall-floor-stack">
-              {Array.from(
-                { length: hall.floors },
-                (_, index) => hall.floors - index,
-              ).map((floor) =>
-                choose ? (
-                  <button
-                    type="button"
-                    key={floor}
-                    onClick={() => openRooms(floor)}
-                    aria-label={`Xem phòng tầng ${floor} tại ${hall.name}`}
-                  >
-                    <strong>Tầng {floor}</strong>
-                    <span>{floor % 2 === 0 ? 4 : 3} phòng giả lập</span>
-                    <IconArrowUpRight size={16} aria-hidden="true" />
-                  </button>
-                ) : (
-                  <div key={floor}>
-                    <strong>Tầng {floor}</strong>
-                    <span>{floor % 2 === 0 ? 4 : 3} phòng giả lập</span>
-                  </div>
-                ),
-              )}
-            </div>
-          </section>
-          </details>
+          {survey && <div className="hall-floor-stack">
+            {survey.floors.map(floor => <button type="button" key={floor.level} onClick={() => openRooms(floor.level)}>
+              <strong>Tầng {floor.level}</strong><span>{floor.rooms === null ? "Khu vực chưa có mã phòng" : `${floor.rooms} phòng có mã`}</span>
+            </button>)}
+          </div>}
+
           {choose ? (
             <button
               type="button"

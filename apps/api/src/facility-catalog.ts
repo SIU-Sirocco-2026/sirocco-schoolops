@@ -16,7 +16,7 @@ const entry = z
   .object({
     building: z.string().trim().min(1).max(120),
     roomId: code.max(40),
-    roomName: z.string().trim().min(1).max(120),
+    roomName: z.string().trim().max(120).nullable().optional(),
     assetId: code.max(60).nullable(),
     assetName: z.string().trim().min(1).max(160).nullable(),
   })
@@ -61,7 +61,7 @@ export function facilityCatalogRouter(pool: pg.Pool) {
       const room = rooms.get(row.roomId);
       if (
         room &&
-        (room.name !== row.roomName || room.building !== row.building)
+        (room.name !== (row.roomName || row.roomId) || room.building !== row.building)
       )
         throw new HttpError(
           400,
@@ -70,7 +70,7 @@ export function facilityCatalogRouter(pool: pg.Pool) {
         );
       rooms.set(row.roomId, {
         id: row.roomId,
-        name: row.roomName,
+        name: row.roomName || row.roomId,
         building: row.building,
       });
       if (row.assetId && row.assetName) {
@@ -158,6 +158,11 @@ export function facilityCatalogRouter(pool: pg.Pool) {
             "ASSET_LOCATION_CONFLICT",
             "Thiết bị đã thuộc phòng khác: " + old.id,
           );
+      for (const old of oldRooms) {
+        const room = rooms.get(old.id)!;
+        const imported = roomMappings.find(m => m.roomId === old.id)?.importId;
+        if (room.name === imported) room.name = old.name;
+      }
       const next = { rooms: [...rooms.values()], assets: [...assets.values()] };
       const token = createHash("sha256")
         .update(canonical({ next, oldRooms, oldAssets }))

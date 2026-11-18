@@ -436,7 +436,7 @@ export async function executeCommand(
         `UPDATE cases SET title=$2,room_id=$3,asset_id=$4,description=$5,
       technician_id=$6,team_id=$7,approver_id=$8,due_at=$9,status=$10,task_id=$11,task_key=$12,
       measures=$13,result=$14,decision_by=$15,closed_at=CASE WHEN $10='closed' THEN now() ELSE closed_at END,
-      process_id=$16,access_ids=$17,coordinator_id=$18,intake_team_id=$19,outcome=$20,related_case_id=$21,facility_work=$22,first_response_at=$23,safety_details=$24,facility_sla=$25,sync_status='ready',updated_at=now() WHERE id=$1 RETURNING *`,
+      process_id=$16,access_ids=$17,coordinator_id=$18,intake_team_id=$19,outcome=$20,related_case_id=$21,facility_work=$22,first_response_at=$23,safety_details=$24,facility_sla=$25,equipment_type=$26,sync_status='ready',updated_at=now() WHERE id=$1 RETURNING *`,
         [
           row.id,
           next.title,
@@ -468,6 +468,7 @@ export async function executeCommand(
           next.first_response_at ?? null,
           next.safety_details ? JSON.stringify(next.safety_details) : null,
           next.facility_sla ?? null,
+          next.equipment_type ?? null,
         ],
       )
     ).rows[0];

@@ -3,7 +3,7 @@
     {
       "building": "Lewis Campus",
       "roomId": "LEW101",
-      "roomName": "LEW101",
+      "roomName": "The Armstrong Center",
       "assetId": null,
       "assetName": null
     },
@@ -38,7 +38,7 @@
     {
       "building": "Lewis Campus",
       "roomId": "LEW301",
-      "roomName": "LEW301",
+      "roomName": "Chancellor",
       "assetId": null,
       "assetName": null
     },
@@ -52,21 +52,21 @@
     {
       "building": "Lewis Campus",
       "roomId": "LEW303",
-      "roomName": "LEW303",
+      "roomName": "STEM Center",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW304",
-      "roomName": "LEW304",
+      "roomName": "Federal Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW401",
-      "roomName": "LEW401",
+      "roomName": "Counselling office",
       "assetId": null,
       "assetName": null
     },
@@ -101,7 +101,7 @@
     {
       "building": "Lewis Campus",
       "roomId": "LEW501",
-      "roomName": "LEW501",
+      "roomName": "Office of Research & Intl Relations",
       "assetId": null,
       "assetName": null
     },

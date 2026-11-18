@@ -11,10 +11,10 @@ export function CampusMap({ openHall }: { openHall: (id: string, opener: HTMLBut
   const [expanded, setExpanded] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const survey = campusSurveys.find(item => item.id === selected)!;
-  return <section className="campus-survey" aria-label="Bản đồ và khảo sát cơ sở SIU">
+  return <section className="campus-survey" aria-label="Bản đồ và danh sách phòng SIU">
     <div className="campus-survey-intro">
-      <div><h3>Bản đồ và khảo sát cơ sở</h3><p>{campusSurveys.length} cơ sở trong bảng khảo sát. Chọn cơ sở để xem tầng, phòng và công năng đã ghi nhận.</p></div>
-      <a href={surveySource.url} target="_blank" rel="noreferrer">Nguồn khảo sát</a>
+      <div><h3>Bản đồ và danh sách phòng</h3><p>Chọn cơ sở để xem tầng và phòng trong room.txt. Cơ sở chưa có danh sách được ghi rõ.</p></div>
+      <a href={surveySource.url} target="_blank" rel="noreferrer">Nguồn room.txt</a>
     </div>
     <div className="campus-survey-layout">
       <figure className="campus-map-preview">
@@ -28,11 +28,11 @@ export function CampusMap({ openHall }: { openHall: (id: string, opener: HTMLBut
         <figcaption>Ảnh bản đồ do người dùng cung cấp · địa chỉ bên dưới chép từ ảnh.</figcaption>
         <details className="campus-map-note"><summary>Đọc chú thích trên bản đồ</summary>
           <p>Ảnh gốc ghi “opening soon” tại Eliot và “project” tại McCarthy, chưa có ngày phát hành. Các chú thích này được giữ nguyên trên ảnh.</p>
-          <p>Ảnh cũng đánh dấu 49 và 51 Quốc Hương là bãi đỗ ngoài cơ sở; bảng khảo sát chưa ghi hiện trạng các bãi này.</p>
+          <p>Ảnh cũng đánh dấu 49 và 51 Quốc Hương là bãi đỗ ngoài cơ sở; room.txt chưa ghi hiện trạng các bãi này.</p>
         </details>
       </figure>
       <div className="campus-survey-detail">
-        <div className="survey-campus-tabs" role="group" aria-label="Chọn cơ sở khảo sát">
+        <div className="survey-campus-tabs" role="group" aria-label="Chọn cơ sở">
           {campusSurveys.map(item => <button key={item.id} type="button" aria-pressed={selected === item.id} aria-controls="survey-campus-detail" onClick={() => setSelected(item.id)}>{item.name.replace(" Campus", "")}</button>)}
         </div>
         <div id="survey-campus-detail">
@@ -40,7 +40,7 @@ export function CampusMap({ openHall }: { openHall: (id: string, opener: HTMLBut
           <p className="survey-address"><IconMapPin size={17} aria-hidden="true" />{survey.address} · theo bản đồ cung cấp</p>
           <SurveyFloors survey={survey} />
           {survey.id !== "SIU-GRAD" ? <button type="button" className="button secondary" onClick={event => openHall(survey.id, event.currentTarget)}>Xem ảnh và danh mục {survey.name.replace(" Campus", "")}</button>
-            : <p className="survey-source-note">Cơ sở này được bổ sung vào thông tin khảo sát; danh mục demo hiện chưa có phòng hoặc tài sản tương ứng.</p>}
+            : <p className="survey-source-note">room.txt chưa cung cấp tầng và phòng cho cơ sở này.</p>}
         </div>
       </div>
     </div>

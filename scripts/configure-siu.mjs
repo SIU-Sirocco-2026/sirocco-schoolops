@@ -127,7 +127,9 @@ try {
     await db.query("UPDATE asset_details SET inventory_code=regexp_replace(inventory_code,'^APU-','SIU-REF-'),updated_at=now(),revision=revision+1 WHERE inventory_code LIKE 'APU-%'");
     await db.query('COMMIT');console.log(JSON.stringify({batch:profile.batchId,halls:profile.halls.length,rooms:index,newAssets,mappings}));
   }
-} catch(e){await db.query('ROLLBACK');throw e;}finally{db.release();await pool.end();}
+} catch(e){await db.query('ROLLBACK');throw e;}finally{db.release();}
+const {syncSiuRooms}=await import('./apps/api/dist/room-source.js');
+try{await syncSiuRooms(pool);}finally{await pool.end();}
 `;
 const result = spawnSync(
   "docker",

@@ -1,7 +1,7 @@
 {
   "source": "data/surveys/room.txt",
   "basis": "user-supplied; not independently verified",
-  "sourceSha256": "34cf6c50b4307a1062c034d008c403ee632a77c3691824f4ae674fa8f11a016c",
+  "sourceSha256": "4e800dcd6d3f0660fee18ebf3d2f1091e2e6d588259825b0a0066d5906f5a53d",
   "rooms": [
     {
       "roomId": "LEW101",

@@ -71,7 +71,7 @@ import {
 
 type Person = { id: string; name: string; roles: string[] };
 type Catalog = {
-  rooms: { id: string; name: string }[];
+  rooms: { id: string; name: string; code?: string; building?: string; floorLabel?: string; source?: string }[];
   assets: { id: string; room_id: string; name: string; state?: string | null }[];
   people: Person[];
   teams: { id: string; name: string }[];
@@ -91,6 +91,7 @@ type Case = {
   description: string;
   roomId: string;
   assetId: string | null;
+  equipmentType?: string | null;
   status: string;
   syncStatus: string;
   revision: number;
@@ -233,8 +234,9 @@ const date = (v: string) =>
   }).format(new Date(v));
 const initial = {
   title: "",
-  roomId: "A101",
+  roomId: "",
   assetId: "",
+  equipmentType: "",
   description: "",
 };
 
@@ -1767,7 +1769,7 @@ export function CaseWorkspace({
                     )?.name || detail.item.roomId}{" "}
                     /{" "}
                     {catalog?.assets.find((a) => a.id === detail.item.assetId)
-                      ?.name || "Chưa xác định thiết bị"}
+                      ?.name || ({AC:"Điều hòa",PROJECTOR:"Máy chiếu",PC_AUDIO:"Máy tính & loa"} as Record<string,string>)[detail.item.equipmentType || ""] || "Chưa xác định thiết bị"}
                   </dd>
                 </div>
                 <div className="secondary-fact">
@@ -2037,6 +2039,7 @@ export function CaseWorkspace({
                         ...initial,
                         roomId: detail.item.roomId,
                         assetId: detail.item.assetId || "",
+                        equipmentType: detail.item.equipmentType || "",
                       });
                       setKey(crypto.randomUUID());
                       setWorkspaceTab("cases");
@@ -2248,7 +2251,7 @@ export function CaseWorkspace({
     </div>
   );
 }
-function ReportFields({
+export function ReportFields({
   value,
   catalog,
   prefix,
@@ -2265,6 +2268,11 @@ function ReportFields({
   activeAssetsOnly: boolean;
   noun?: string;
 }) {
+  const [roomQuery, setRoomQuery] = useState("");
+  const [includeLegacyRooms, setIncludeLegacyRooms] = useState(false);
+  const hasSourceRooms = catalog.rooms.some(r => r.source === "room.txt");
+  const normalized = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/đ/g, "d").trim();
+  const filteredRooms = catalog.rooms.filter(r => (!hasSourceRooms || includeLegacyRooms || r.source === "room.txt") && normalized([r.id, r.code, r.name, r.building, r.floorLabel].join(" ")).includes(normalized(roomQuery)));
   const roomAssets = catalog.assets.filter((asset) => asset.room_id === value.roomId);
   const selectedRetired =
     activeAssetsOnly &&
@@ -2273,26 +2281,38 @@ function ReportFields({
   return (
     <fieldset disabled={disabled} className="report-fields">
       <div className="field-pair">
-        <label>
-          Phòng
-          <select
+        <div>
+          <label htmlFor={`${prefix}-room-query`}>Tìm phòng</label>
+          <input id={`${prefix}-room-query`} type="search" placeholder="Nhập mã hoặc tên phòng…" value={roomQuery} onChange={e => setRoomQuery(e.target.value)} />
+          {hasSourceRooms && <label><input type="checkbox" checked={includeLegacyRooms} onChange={e => setIncludeLegacyRooms(e.target.checked)} /> Gồm phòng demo/lịch sử</label>}
+          <label htmlFor={`${prefix}-room`}>Phòng</label>
+          <select id={`${prefix}-room`}
             aria-label="Phòng"
             required
             value={value.roomId}
             onChange={(e) =>
-              change({ ...value, roomId: e.target.value, assetId: "" })
+              change({ ...value, roomId: e.target.value, assetId: "", equipmentType: "" })
             }
           >
-            {catalog.rooms.map((r) => (
+            <option value="">Chọn phòng</option>
+            {catalog.rooms.filter(r => r.id === value.roomId || filteredRooms.includes(r)).map((r) => (
               <option key={r.id} value={r.id}>
-                {r.name}
+                {r.code || r.id}{r.name !== (r.code || r.id) ? ` · ${r.name}` : ""}{r.floorLabel ? ` · Tầng ${r.floorLabel}` : ""}
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          Thiết bị
-          <select
+          {filteredRooms.length === 0 && <p role="status">Không tìm thấy phòng phù hợp.</p>}
+        </div>
+        <div>
+          {activeAssetsOnly && <><label htmlFor={`${prefix}-equipment`}>Thiết bị</label>
+          <select id={`${prefix}-equipment`} aria-label="Loại thiết bị" value={value.equipmentType} onChange={e => change({...value, equipmentType:e.target.value, assetId:""})}>
+            <option value="">Chưa xác định / sự cố tại phòng</option>
+            <option value="AC">Điều hòa</option>
+            <option value="PROJECTOR">Máy chiếu</option>
+            <option value="PC_AUDIO">Máy tính &amp; loa</option>
+          </select></>}
+          <label htmlFor={`${prefix}-asset`}>Thiết bị kiểm kê (nếu đã xác định)</label>
+          <select id={`${prefix}-asset`}
             aria-label="Thiết bị"
             aria-describedby={selectedRetired ? retiredHint : undefined}
             value={value.assetId}
@@ -2308,7 +2328,7 @@ function ReportFields({
               );
             })}
           </select>
-        </label>
+        </div>
       </div>
       {selectedRetired && (
         <p className="hint" id={retiredHint}>
@@ -2375,6 +2395,7 @@ function Actions({
     title: item.title,
     roomId: item.roomId,
     assetId: item.assetId || "",
+    equipmentType: item.equipmentType || "",
     description: item.description,
   });
   useUnsavedChanges(
@@ -2389,6 +2410,7 @@ function Actions({
       form.title !== item.title ||
       form.roomId !== item.roomId ||
       form.assetId !== (item.assetId || "") ||
+      form.equipmentType !== (item.equipmentType || "") ||
       form.description !== item.description,
     { view: caseViews[prefix]!, caseId: item.id },
   );

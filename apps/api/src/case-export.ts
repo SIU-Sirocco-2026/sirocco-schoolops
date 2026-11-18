@@ -147,6 +147,7 @@ export function caseExportRouter(
         revision: row.revision,
         roomId: row.room_id,
         assetId: row.asset_id,
+          equipmentType: row.equipment_type ?? null,
         reporterId: row.reporter_id,
         coordinatorId: row.coordinator_id,
         technicianId: row.technician_id,

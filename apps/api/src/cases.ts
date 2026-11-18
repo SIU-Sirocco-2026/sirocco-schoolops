@@ -65,6 +65,7 @@ const report = z
     title: z.string().trim().min(5).max(160),
     roomId: z.string().min(1).max(40),
     assetId: z.string().min(1).max(60).nullable().optional(),
+    equipmentType: z.enum(["", "AC", "PROJECTOR", "PC_AUDIO"]).nullable().optional(),
     description: z.string().trim().min(10).max(4000),
   })
   .strict();
@@ -157,6 +158,7 @@ type CaseRow = CaseAccess & {
   title: string;
   room_id: string;
   asset_id: string | null;
+  equipment_type: string | null;
   description: string;
   revision: number;
   process_id: string | null;
@@ -290,6 +292,7 @@ function view(row: CaseRow, user: Principal, teams: string[]) {
     title: row.title,
     roomId: row.room_id,
     assetId: row.asset_id,
+    equipmentType: row.equipment_type,
     description: row.description,
     reporterId: row.reporter_id,
     coordinatorId: row.coordinator_id,
@@ -411,7 +414,7 @@ export function casesRouter({
   router.get("/catalog", async (_req, res) => {
     const user = res.locals.principal as Principal;
     const [rooms, assets, people, teams, intakeTeams] = await Promise.all([
-      pool.query("SELECT * FROM rooms ORDER BY id"),
+      pool.query(`SELECT r.*,d.code,d.floor_label AS "floorLabel",d.provenance->>'source' AS source FROM rooms r LEFT JOIN room_details d ON d.room_id=r.id ORDER BY r.id`),
       pool.query(
         "SELECT assets.*, details.state FROM assets LEFT JOIN asset_details details ON details.asset_id=assets.id ORDER BY assets.id",
       ),
@@ -658,12 +661,13 @@ export function casesRouter({
         "INVALID_REQUEST",
         "Nhập tiêu đề 5–160 ký tự, phòng, mô tả 10–4000 ký tự và Idempotency-Key UUID.",
       );
-    const { relatedCaseId, priority, safety, ...payload } = input.data;
+    const { relatedCaseId, priority, safety, equipmentType, ...payload } = input.data;
     const data = { ...payload, assetId: payload.assetId || null };
     const hash = createHash("sha256")
       .update(
         JSON.stringify({
           ...data,
+          ...(equipmentType ? { equipmentType } : {}),
           ...(relatedCaseId ? { relatedCaseId } : {}),
           ...(priority ? { priority } : {}),
           ...(safety ? { safety } : {}),
@@ -747,6 +751,7 @@ export function casesRouter({
       }
       const inserted = await createCaseRecord(client, {
         payload: data,
+        equipmentType: equipmentType || null,
         pack: active,
         reporterId: user.id,
         coordinatorId: coordinator?.subject_id ?? null,
@@ -1272,6 +1277,7 @@ export function casesRouter({
         next.room_id = input.roomId;
         next.asset_id = input.assetId || null;
         next.description = input.description;
+        next.equipment_type = input.equipmentType === undefined ? row.equipment_type : input.equipmentType || null;
         if (usesSafetyTriage(row.adapter) && row.safety_details)
           next.safety_details = { intake: row.safety_details.intake };
         const intakeRouting = usesFacilityRouting(row.adapter)
@@ -1290,6 +1296,7 @@ export function casesRouter({
           assetId: input.assetId || null,
           description: input.description,
           intakeRouting,
+          equipmentType: next.equipment_type,
         };
       }
       if (input.action === "assign") {
