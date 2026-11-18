@@ -185,38 +185,61 @@ export function notificationOperatorRouter(pool: pg.Pool) {
       const id = z.uuid().parse(req.params.id);
       const requestId = z.uuid().parse(req.get("Idempotency-Key"));
       const input = z
-        .object({ reason: z.string().trim().min(1).max(500) })
+        .object({
+          reason: z.string().trim().min(1).max(500),
+          acceptDuplicateRisk: z.boolean().optional(),
+        })
         .strict()
         .parse(req.body);
       const row = (
         await db.query(
-          "SELECT status FROM notification_deliveries WHERE id=$1 FOR UPDATE",
+          "SELECT status,last_error_code FROM notification_deliveries WHERE id=$1 FOR UPDATE",
           [id],
         )
       ).rows[0];
       if (!row) throw absent();
       const previous = (
         await db.query(
-          "SELECT reason FROM notification_redrive_events WHERE delivery_id=$1 AND request_id=$2",
+          "SELECT reason,accept_duplicate_risk FROM notification_redrive_events WHERE delivery_id=$1 AND request_id=$2",
           [id, requestId],
         )
       ).rows[0];
-      if (previous && previous.reason !== input.reason)
+      if (
+        previous &&
+        (previous.reason !== input.reason ||
+          previous.accept_duplicate_risk !== Boolean(input.acceptDuplicateRisk))
+      )
         throw new HttpError(
           409,
           "IDEMPOTENCY_CONFLICT",
           "Mã yêu cầu đã được dùng với lý do khác.",
         );
+      if (
+        row.last_error_code === "SMTP_DELIVERY_UNCERTAIN" &&
+        !input.acceptDuplicateRisk &&
+        !previous
+      )
+        throw new HttpError(
+          409,
+          "SMTP_DUPLICATE_RISK",
+          "Lần gửi trước chưa rõ kết quả. Kiểm tra hộp thư và xác nhận acceptDuplicateRisk trước khi gửi lại.",
+        );
       const redriven = row.status === "dead_letter" && !previous;
       if (redriven) {
         await db.query(
           `UPDATE notification_deliveries SET status='pending',attempts=0,next_attempt_at=clock_timestamp(),
-           lease_owner=NULL,lease_until=NULL,updated_at=clock_timestamp() WHERE id=$1`,
+           lease_owner=NULL,lease_until=NULL,dispatch_started_at=NULL,updated_at=clock_timestamp() WHERE id=$1`,
           [id],
         );
         await db.query(
-          "INSERT INTO notification_redrive_events(delivery_id,actor_id,reason,request_id) VALUES($1,$2,$3,$4)",
-          [id, actor, input.reason, requestId],
+          "INSERT INTO notification_redrive_events(delivery_id,actor_id,reason,request_id,accept_duplicate_risk) VALUES($1,$2,$3,$4,$5)",
+          [
+            id,
+            actor,
+            input.reason,
+            requestId,
+            Boolean(input.acceptDuplicateRisk),
+          ],
         );
       }
       await db.query("COMMIT");

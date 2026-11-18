@@ -13,6 +13,87 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /api/operations/status:
+    get:
+      summary: Admin-only aggregate G01 operational status, without restricted case contents
+      responses:
+        "200": { description: Worker heartbeat, database size and pool counters, workflow, scanning and delivery queues with warning thresholds }
+        "403": { description: Requires current enabled admin membership }
+  /api/operations/metrics:
+    get:
+      summary: Authenticated admin-only Prometheus exposition without case or recipient identity labels
+      responses:
+        "200":
+          description: Same G01 scope as operations status; never a public metrics endpoint
+          content:
+            text/plain:
+              schema: { type: string }
+        "403": { description: Requires current enabled admin membership }
+  /api/operations/email-contacts:
+    get:
+      summary: Admin lists active technicians and their current email opt-in configuration
+      responses:
+        "200": { description: Recipient ID, display name, email, optedIn and optimistic revision }
+        "403": { description: Admin required }
+  /api/operations/email-contacts/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    put:
+      summary: Admin records a confirmed email address and consent with revision and audit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, optedIn, revision]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                optedIn: { type: boolean }
+                revision: { type: integer, minimum: 0 }
+      responses:
+        "200": { description: Updated optimistic revision }
+        "400": { description: Invalid email, consent or revision }
+        "403": { description: Admin required }
+        "404": { description: Enabled technician not found }
+        "409": { description: Stale contact revision }
+  /api/campus/assets/{id}/maintenance:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, maxLength: 60 } }
+    get:
+      summary: Read maintenance history with stable chronological keyset pagination; costs are admin-only
+      parameters:
+        - { in: query, name: before, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Up to 50 maintenance records and nextCursor; unknown costs stay null }
+        "400": { description: Invalid cursor }
+        "403": { description: Campus operating membership required }
+    post:
+      summary: Admin appends a maintenance record, updates the asset schedule and writes audit atomically
+      parameters:
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revision, performedOn, nextServiceOn, summary, cost]
+              properties:
+                revision: { type: integer, minimum: 1 }
+                performedOn: { type: string, format: date }
+                nextServiceOn: { type: [string, 'null'], format: date }
+                summary: { type: string, minLength: 10, maxLength: 2000 }
+                cost: { type: [integer, 'null'], minimum: 0, maximum: 100000000000 }
+      responses:
+        "201": { description: Record ID and new asset revision }
+        "200": { description: Same request replayed without another record }
+        "400": { description: Invalid record or service date }
+        "403": { description: Admin required }
+        "404": { description: Asset inventory details not found }
+        "409": { description: Stale revision or idempotency key reused with different content }
   /api/g01/notifications:
     get:
       summary: Read the current user's G01 inbox after checking live membership and case ACL
@@ -115,6 +196,7 @@ paths:
               required: [reason]
               properties:
                 reason: { type: string, minLength: 1, maxLength: 500 }
+                acceptDuplicateRisk: { type: boolean, description: Required true for explicit redrive of an uncertain SMTP attempt after inbox reconciliation }
       responses:
         "200": { description: Stable delivery ID and redriven flag; replay remains a no-op after a later failure }
         "400": { description: Missing/invalid reason or idempotency key }

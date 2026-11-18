@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
 import express from "express";
+import { operationsRouter } from "./operations.js";
 import { campusRouter, institutionProfile } from "./campus.js";
 import { readFileSync } from "node:fs";
 import { createApp, type AppOptions } from "./app.js";
@@ -30,6 +31,7 @@ export function createSchoolOpsApp(options: SchoolOpsOptions) {
   const { pool, workflow, store } = options;
   const business = express.Router();
   business.use("/campus", campusRouter(pool));
+  business.use("/operations", operationsRouter(pool));
   const enabled = (options.enabledPacks || enabledPacks()).filter((id) => id !== "g02");
   business.get("/schoolops/config", (_req, res) =>
     res.json({ enabledPacks: enabled }),

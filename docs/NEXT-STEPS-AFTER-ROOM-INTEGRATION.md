@@ -3,7 +3,9 @@
 
 Đối chiếu `HUONG-PHAT-TRIEN-KHA-THI.md` ngày 14/11 với source hiện tại. Đây là thứ tự đề xuất, chưa phải cam kết thời gian. Không cần thay stack đang dùng.
 
-Môi trường SIU sau triển khai đang kích hoạt G01 **1.0.0** và G03 **3.0.0**. Source có G01 v4 nhưng chưa tự kích hoạt cho môi trường này. Nên nghiệm thu v4 trên tập mẫu trước khi chuyển các hồ sơ mới sang phiên bản đó: tuyến tiếp nhận theo tổ, SLA, xử lý chờ và chi phí; hồ sơ cũ tiếp tục ghim phiên bản ban đầu. Đây là bước kích hoạt tính năng đã có, không cần viết lại workflow.
+Cập nhật sau đợt vận hành cùng ngày: SIU local đã kích hoạt **G01 4.0.0** sau kiểm thử nghiệp vụ; hồ sơ cũ tiếp tục ghim phiên bản ban đầu. Đã bổ sung giám sát, QR phòng, SMTP thử qua Mailpit và biên bản bảo trì. Chi tiết khả năng hiện có và các giới hạn ở [OPERATIONS-V4-QR-SMTP.md](OPERATIONS-V4-QR-SMTP.md). Việc bổ sung 13 tên phòng được hoãn theo yêu cầu người dùng.
+
+Các mục dưới đây giữ lại đề xuất tại thời điểm vừa tích hợp phòng, trước đợt vận hành. Các việc tiếp theo nên ưu tiên: kiểm thử điện thoại tại trường với URL truy cập được; chốt SLO và xử lý quota IP chung theo số liệu tải; cấu hình SMTP thật khi có máy chủ; nối giám sát/cảnh báo bên ngoài; rồi chạy pilot và bổ sung tên phòng đã được xác nhận.
 
 ## 1. Hoàn thiện danh mục vận hành
 

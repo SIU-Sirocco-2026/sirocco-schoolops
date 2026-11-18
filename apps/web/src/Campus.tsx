@@ -14,6 +14,8 @@ import {
   IconArchive,
   IconArrowsMaximize,
 } from "@tabler/icons-react";
+import { AssetMaintenance } from "./AssetMaintenance.js";
+import { RoomQr } from "./RoomQr.js";
 import { CampusUsage } from "./FacilityUsage.js";
 import { HallDirectory } from "./HallDirectory.js";
 import { useSceneMotion } from "./scene-motion.js";
@@ -714,6 +716,7 @@ export function Campus({
             <>
               <p className="campus-result-count">
                 <span>{rooms.length} phòng phù hợp</span>
+                <RoomQr rooms={rooms} label="In QR các phòng đang lọc" />
                 {institution?.branding?.code === "siu" &&
                   rooms.some((room) => room.kind === "classroom") && (
                     <a
@@ -768,6 +771,7 @@ export function Campus({
                           </dd>
                         </div>
                       </dl>
+                      <RoomQr rooms={[r]} label="Mã QR báo sự cố" />
                       <button
                         type="button"
                         className="text-button campus-room-assets"
@@ -1093,6 +1097,7 @@ function AssetDetail({
           )}
         </div>
       </div>
+      <AssetMaintenance request={request} assetId={a.id} revision={a.revision ?? null} canEdit={canEdit} saved={saved} />
     </section>
   );
 }

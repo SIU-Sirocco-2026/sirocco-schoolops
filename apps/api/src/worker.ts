@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
+import { smtpConfig, createSmtpSender } from "./smtp.js";
+import { runEmailBatch } from "./email-notifications.js";
 import { remindFacilitySla } from "./facility-sla.js";
 import { remindOverdueIntake } from "./facility-response.js";
 import { pool, migrate } from "./db.js";
@@ -40,6 +42,8 @@ process.on("SIGINT", () => {
 });
 await migrate();
 const notifications = notificationConfig();
+const smtp = smtpConfig();
+const mail = smtp.enabled ? createSmtpSender(smtp) : null;
 console.log("Workflow and evidence worker started");
 // Separate lanes: scanner outage must not block workflow reconciliation or heartbeats.
 async function lane(job: () => Promise<unknown>, interval: number) {
@@ -53,6 +57,7 @@ async function lane(job: () => Promise<unknown>, interval: number) {
   }
 }
 await Promise.all([
+  lane(() => mail && enabledPacks().includes("g01") ? runEmailBatch(pool, notifications, smtp, mail.send) : Promise.resolve(), notifications.pollMs),
   lane(async () => {
     if (!enabledPacks().includes("g01")) return;
     try {
@@ -88,4 +93,5 @@ await Promise.all([
     3000,
   ),
 ]);
+mail?.close();
 await pool.end();

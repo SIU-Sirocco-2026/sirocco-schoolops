@@ -12,6 +12,7 @@ const root =
 const allowed = new Set([
   "Apache-2.0",
   "MIT",
+  "MIT-0", // Nodemailer: MIT permission grant without the attribution condition.
   "BSD-3-Clause",
   "BSD-2-Clause",
   "ISC",

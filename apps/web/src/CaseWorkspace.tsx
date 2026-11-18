@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
+import { roomReportFromSearch } from "./room-links.js";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActionButton,
@@ -454,6 +455,19 @@ export function CaseWorkspace({
       throw e;
     }
   }
+  const requestedRoom = prefix === "g01" ? roomReportFromSearch(window.location.search) : null;
+  const handledRoomLink = useRef<string | null>(null);
+  useEffect(() => {
+    if (!catalog || !requestedRoom || handledRoomLink.current === requestedRoom) return;
+    handledRoomLink.current = requestedRoom;
+    if (!catalog.canCreate) {setError("Tài khoản chưa có quyền báo sự cố tại phòng từ mã QR.");return;}
+    const room = catalog.rooms.find(r => r.id === requestedRoom);
+    if (!room) {setError("Phòng trong mã QR không còn thuộc danh mục. Hãy tìm lại phòng hoặc liên hệ quản trị.");return;}
+    setForm({...initial, roomId:room.id});setShowCreate(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("room");url.searchParams.delete("report");
+    window.history.replaceState(window.history.state,"",url);
+  }, [catalog, requestedRoom]);
   const latestListLoader = useRef(loadList);
   latestListLoader.current = loadList;
   useEffect(() => {

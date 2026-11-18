@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+# Optional local inbox. No relay to external recipients is configured.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    restart: unless-stopped
+    ports: ["127.0.0.1:${MAILPIT_UI_PORT:-18025}:8025"]
+    environment:
+      MP_MAX_MESSAGES: "1000"
+      MP_DATABASE: /data/mailpit.db
+    volumes: ["mailpit-data:/data"]
+    networks: [core]
+  api:
+    environment:
+      SMTP_ENABLED: "true"
+  worker:
+    environment:
+      SMTP_ENABLED: "true"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_ALLOW_INSECURE_LOCAL: "true"
+      SMTP_FROM: schoolops@local.invalid
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      APP_PUBLIC_ORIGIN: http://localhost:${SIROCCO_WEB_PORT:-8088}
+volumes:
+  mailpit-data:

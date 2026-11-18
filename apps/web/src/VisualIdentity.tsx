@@ -20,6 +20,7 @@ const modules = {
   campus: IconBuildingCommunity,
   packs: IconPackage,
   foundation: IconRoute,
+  operations: IconSettings,
 };
 
 export function ModuleEmblem({

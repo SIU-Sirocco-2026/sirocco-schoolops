@@ -22,3 +22,9 @@ Giao diện dùng `@tabler/core@1.7.1` và `@tabler/icons-react@3.49.0` (MIT). C
 Chạy `pnpm legal:audit` sau `pnpm install --frozen-lockfile`. Công cụ kiểm tra giấy phép của **mọi package được cài trên nền tảng đó**, kể cả công cụ/native binding, tạo inventory, CycloneDX SBOM và bản đầy đủ các thông báo vào `test-results/legal/`. Tên/version/license, nguồn notice và SHA-256 văn bản được lưu; thiếu thông báo hoặc gặp giấy phép chưa rà soát sẽ dừng lệnh. Một số package chỉ đặt license trong README; native binding dùng notice cùng version của upstream; ba package AWS thiếu tệp riêng dùng Apache-2.0 của cùng monorepo và ghi rõ xuất xứ.
 
 Release source không chứa `node_modules`, Docker image hoặc binary bên thứ ba. Các image được người cài tải từ upstream theo digest trong `infra/images.lock.json`. Nếu phân phối thêm image/binary/offline bundle, cần giữ license/notice và cung cấp source theo điều khoản của từng thành phần; inventory npm không phải SBOM của toàn bộ hệ điều hành trong image. Không sửa nguồn MPL/GPL trong bản này. Xem [rà soát nguồn gốc](docs/PROVENANCE.md).
+
+## QR và hộp thư kiểm thử
+
+- `qrcode@1.5.4` (MIT): sinh mã QR trong trình duyệt, không gọi dịch vụ tạo QR bên ngoài. Văn bản giấy phép nằm trong package đã khóa; nguồn https://github.com/soldair/node-qrcode.
+- `nodemailer@10.6.0` (MIT-0): SMTP client. Đã đối chiếu LICENSE trong archive npm: quyền sử dụng/phân phối theo MIT không kèm điều kiện attribution. Nguồn https://github.com/nodemailer/nodemailer; giữ nguyên LICENSE trong inventory legal.
+- Mailpit `v1.34.0` (MIT): hộp thư local tùy chọn; image chính thức axllent/mailpit được ghim digest trong `infra/images.lock.json`. Nguồn https://github.com/axllent/mailpit/tree/v1.34.0; hướng dẫn image https://mailpit.axllent.org/docs/install/docker/. Không cấu hình SMTP relay ra ngoài.

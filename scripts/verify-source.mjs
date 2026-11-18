@@ -6,9 +6,22 @@ import { resolve, dirname, join } from "node:path";
 import YAML from "yaml";
 import { root, run, sourceRevision } from "./ops-lib.mjs";
 const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
-const candidates = [...new Set(run("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).split("\0").filter(Boolean))];
+const candidates = [
+  ...new Set(
+    run("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"])
+      .split("\0")
+      .filter(Boolean),
+  ),
+];
 const files = [];
-for (const name of candidates) { try { await stat(join(root, name)); files.push(name); } catch (error) { if (error.code !== "ENOENT") throw error; } }
+for (const name of candidates) {
+  try {
+    await stat(join(root, name));
+    files.push(name);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
 
 let checkedSourceLicenses = 0;
 for (const name of files.filter((f) => /\.(ts|tsx|mjs|ps1)$/.test(f))) {
@@ -79,12 +92,19 @@ function checkRefs(v) {
 }
 checkRefs(spec);
 // A pinned pack must never advertise a response action absent from its public schema.
-const documentedActions = new Set(spec.components.schemas.Case.properties.actions.items.enum);
-for (const name of files.filter((name) => /^packs\/.*\/manifest\.json$/.test(name))) {
+const documentedActions = new Set(
+  spec.components.schemas.Case.properties.actions.items.enum,
+);
+for (const name of files.filter((name) =>
+  /^packs\/.*\/manifest\.json$/.test(name),
+)) {
   const manifest = JSON.parse(await readFile(join(root, name), "utf8"));
   for (const task of Object.values(manifest.tasks))
     for (const action of task.actions)
-      assert.ok(documentedActions.has(action), "Missing OpenAPI case action " + action + " from " + name);
+      assert.ok(
+        documentedActions.has(action),
+        "Missing OpenAPI case action " + action + " from " + name,
+      );
 }
 let checkedOperations = 0;
 async function verifyRoutes(file, prefixes, { skip = [] } = {}) {
@@ -114,20 +134,32 @@ await verifyRoutes("apps/api/src/cases.ts", ["/api/g03"], {
 await verifyRoutes("apps/api/src/facility-impact.ts", ["/api/g01"]);
 await verifyRoutes("apps/api/src/facility-analytics.ts", ["/api/g01"]);
 await verifyRoutes("apps/api/src/case-export.ts", ["/api/g01"]);
-await verifyRoutes("apps/api/src/facility-catalog.ts", ["/api/g01/catalog/import"]);
+await verifyRoutes("apps/api/src/facility-catalog.ts", [
+  "/api/g01/catalog/import",
+]);
 await verifyRoutes("apps/api/src/facility-routing.ts", ["/api/g01/routing"]);
 await verifyRoutes("apps/api/src/evidence.ts", ["/api/g01", "/api/g03"]);
 await verifyRoutes("apps/api/src/packs.ts", ["/api/packs"]);
 await verifyRoutes("apps/api/src/safety.ts", ["/api/g03"]);
 await verifyRoutes("apps/api/src/campus.ts", ["/api/campus"]);
+await verifyRoutes("apps/api/src/operations.ts", ["/api/operations"]);
+await verifyRoutes("apps/api/src/asset-maintenance.ts", ["/api/campus/assets"]);
 await verifyRoutes("apps/api/src/foundation-files.ts", ["/api/foundation"]);
 await verifyRoutes("apps/api/src/schoolops.ts", ["/api"]);
-await verifyRoutes("apps/api/src/notification-http.ts", ["/api/g01/notifications"], {
-  skip: ["get /dead-letter", "get /stats", "post /:id/redrive"],
-});
-await verifyRoutes("apps/api/src/notification-http.ts", ["/api/notification-operations"], {
-  skip: ["get /", "get /:id", "post /:id/read"],
-});
+await verifyRoutes(
+  "apps/api/src/notification-http.ts",
+  ["/api/g01/notifications"],
+  {
+    skip: ["get /dead-letter", "get /stats", "post /:id/redrive"],
+  },
+);
+await verifyRoutes(
+  "apps/api/src/notification-http.ts",
+  ["/api/notification-operations"],
+  {
+    skip: ["get /", "get /:id", "post /:id/read"],
+  },
+);
 for (const [path, item] of Object.entries(spec.paths))
   for (const [method, operation] of Object.entries(item))
     if (["get", "post", "put", "patch", "delete"].includes(method)) {
@@ -147,13 +179,15 @@ for (const [path, item] of Object.entries(spec.paths))
 const lock = JSON.parse(
   await readFile(join(root, "infra/images.lock.json"), "utf8"),
 );
-const compose = YAML.parse(await readFile(join(root, "compose.yaml"), "utf8"));
-for (const service of Object.values(compose.services))
-  if (service.image)
-    assert.ok(
-      Object.values(lock.images).includes(service.image),
-      `Unpinned service image: ${service.image}`,
-    );
+for (const file of ["compose.yaml", "compose.smtp-local.yaml"]) {
+  const compose = YAML.parse(await readFile(join(root, file), "utf8"));
+  for (const service of Object.values(compose.services))
+    if (service.image)
+      assert.ok(
+        Object.values(lock.images).includes(service.image),
+        `Unpinned service image: ${service.image}`,
+      );
+}
 for (const file of ["apps/api/Dockerfile", "apps/web/Dockerfile"])
   for (const [, image] of (await readFile(join(root, file), "utf8")).matchAll(
     /^FROM (\S+)/gm,

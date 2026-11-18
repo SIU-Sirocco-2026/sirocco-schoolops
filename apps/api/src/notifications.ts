@@ -79,6 +79,13 @@ export async function enqueueAssignmentNotifications(
        ON CONFLICT(event_id,recipient_id,channel) DO NOTHING`,
       [randomUUID(), eventId, member.id, row.id],
     );
+    await db.query(
+      `INSERT INTO notification_deliveries(id,event_id,recipient_id,channel,event_type,aggregate_type,aggregate_id)
+      SELECT $1,$2,$3,'email','g01.assignment.created','g01_case',$4
+      FROM notification_email_contacts WHERE subject_id=$3 AND opted_in
+      ON CONFLICT(event_id,recipient_id,channel) DO NOTHING`,
+      [randomUUID(), eventId, member.id, row.id],
+    );
   }
 }
 
@@ -95,9 +102,9 @@ export async function claimNotifications(
   // One statement is the entire claim transaction. Dispatch starts after it commits.
   const result = await pool.query<NotificationClaim>(
     `WITH candidates AS (
-       SELECT id FROM notification_deliveries WHERE
+       SELECT id FROM notification_deliveries WHERE channel='in_app' AND (
          (status IN ('pending','retry_wait') AND next_attempt_at<=clock_timestamp()) OR
-         (status='processing' AND lease_until<=clock_timestamp())
+         (status='processing' AND lease_until<=clock_timestamp()))
        ORDER BY created_at,id FOR UPDATE SKIP LOCKED LIMIT $1
      ) UPDATE notification_deliveries d SET
        status=CASE WHEN attempts >= $4 THEN 'dead_letter' ELSE 'processing' END,
@@ -114,7 +121,7 @@ export async function claimNotifications(
 }
 
 class PermanentNotificationError extends Error {}
-async function liveRecipient(db: pg.PoolClient, recipientId: string) {
+export async function liveRecipient(db: pg.PoolClient, recipientId: string) {
   const member = (
     await db.query(
       "SELECT subject_id AS id,username,display_name AS name,roles,enabled FROM memberships WHERE subject_id=$1 FOR SHARE",

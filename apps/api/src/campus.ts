@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Router, type Response } from "express";
+import { assetMaintenanceRouter } from "./asset-maintenance.js";
 import type pg from "pg";
 import { z } from "zod";
 import type { Principal } from "./auth.js";
@@ -68,6 +69,7 @@ const update = z
   );
 export function campusRouter(pool: pg.Pool) {
   const router = Router();
+  router.use("/assets", assetMaintenanceRouter(pool));
   router.get("/usage", async (req, res) => {
     member(res);
     const input = z

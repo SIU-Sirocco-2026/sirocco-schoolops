@@ -216,6 +216,8 @@ test(
           );
         },
       );
+      // Current enqueue/redrive supports email, while this fixture tests in-app delivery.
+      await pool.query("CREATE TABLE notification_email_contacts(subject_id uuid PRIMARY KEY REFERENCES memberships(subject_id),email text,opted_in boolean DEFAULT false); ALTER TABLE notification_deliveries ADD COLUMN dispatch_started_at timestamptz; ALTER TABLE notification_redrive_events ADD COLUMN accept_duplicate_risk boolean NOT NULL DEFAULT false");
       await pool.query(
         "INSERT INTO notification_operator_grants(subject_id,can_view,can_redrive) VALUES($1,true,true)",
         [ids.operator],
