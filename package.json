@@ -57,6 +57,7 @@
     "siu:rooms:verify": "node scripts/verify-siu-public-rooms.mjs",
     "test:rooms:concurrency": "node scripts/test-room-concurrency.mjs",
     "test:rooms:browser": "node apps/web/test/room-fields.browser.mjs",
+    "test:notifications:browser": "node apps/web/test/notification-inbox.browser.mjs",
     "test:notifications:integration": "node scripts/test-notifications.mjs",
     "test:operations": "node scripts/test-operations.mjs",
     "test:integration:features": "pnpm test:notifications:integration && pnpm test:rooms:concurrency && pnpm test:operations",

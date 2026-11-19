@@ -725,6 +725,36 @@
   display: none;
 }
 
+.workspace-modern .notification-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+
+.workspace-modern .notification-filters .button[aria-pressed="true"] {
+  border-color: var(--tblr-primary);
+  box-shadow: 0 0 0 1px var(--tblr-primary);
+}
+
+.workspace-modern .notification-list {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+
+.workspace-modern .notification-list > li {
+  border: 1px solid var(--tblr-border-color);
+  border-radius: 0.75rem;
+  padding: 0.85rem;
+}
+
+.workspace-modern .notification-list > li[data-read="false"] {
+  border-inline-start: 0.25rem solid var(--tblr-primary);
+}
+
 .workspace-modern[data-institution="siu"] .module-strip > .section-heading {
   padding-bottom: 4px;
   margin-bottom: 0;
