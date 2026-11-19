@@ -19,6 +19,7 @@
     "demo:connect:init": "node scripts/connect-external-core.mjs",
     "core:prepare": "node scripts/prepare-core-dependency.mjs",
     "demo:core:link:init": "node scripts/init-core-link.mjs",
+    "demo:core:approval-schema": "pnpm --filter @sirocco/api build && node scripts/install-approval-record-schema.mjs",
     "demo:down": "docker compose down",
     "demo:logs": "docker compose logs --tail 100",
     "demo:verify": "node scripts/verify.mjs",

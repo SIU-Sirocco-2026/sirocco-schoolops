@@ -8,6 +8,7 @@ import { createSchoolOpsApp, initializeSchoolOps } from "./schoolops.js";
 import { RemoteObjectStore, RemoteWorkflow } from "./remote-core.js";
 
 import { configuredCoreConnection } from "./core-connection.js";
+import { configuredApprovalRecords } from "./approval-record.js";
 
 function required(name: string) {
   const value = process.env[name];
@@ -51,6 +52,7 @@ async function initialize() {
   }
 }
 const app = createSchoolOpsApp({
+  approvalRecords: configuredApprovalRecords(),
   store,
   pool,
   workflow,

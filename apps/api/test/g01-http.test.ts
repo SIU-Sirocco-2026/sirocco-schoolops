@@ -10,6 +10,8 @@ import { createSchoolOpsApp as createApp } from "../src/schoolops.js";
 import type { Flowable } from "../src/workflow.js";
 import type { Role } from "../src/auth.js";
 import { enabledPacks, type PackId } from "../src/enabled-packs.js";
+import type { ApprovalRecordService } from "../src/approval-record.js";
+import { CoreConnectorError } from "../src/remote-core.js";
 const issuer = "https://test.invalid/realm",
   audience = "schoolops-api";
 const { privateKey, publicKey } = await generateKeyPair("RS256");
@@ -32,8 +34,11 @@ async function fixture(
     pack_id: string;
     adapter: string;
     coordinator_id: string | null;
+    outcome: string;
+    decision_by: string;
   }> = {},
   packs?: readonly PackId[],
+  approval?: { service: ApprovalRecordService; events: Record<string, unknown>[] },
 ) {
   let actor = { id: ids.coordinator, role: "coordinator" as Role },
     writes = 0,
@@ -68,6 +73,7 @@ async function fixture(
         rowCount: 1,
       };
     if (sql.includes("FROM team_members")) return { rows: [], rowCount: 0 };
+    if (sql.includes("FROM case_events e JOIN workflow_commands")) return { rows: approval?.events ?? [] };
     if (sql.includes("FROM cases")) return { rows: [row], rowCount: 1 };
     if (/^(INSERT|UPDATE|DELETE)/.test(sql)) writes++;
     return { rows: [], rowCount: 0 };
@@ -90,6 +96,7 @@ async function fixture(
   } as unknown as Flowable;
   const app = createApp({
     enabledPacks: packs,
+    approvalRecords: approval?.service,
     pool,
     workflow,
     issuer,
@@ -159,6 +166,74 @@ test("disabled module blocks case reads, actions and files before business queri
     assert.equal(response.status, 200);
   } finally {
     await enabled.close();
+  }
+});
+
+test("lưu đúng sự kiện nghiệm thu khi mất phản hồi và chỉ đọc bản ghi sau khi kiểm quyền hồ sơ", async () => {
+  const event = { command_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", revision: 8,
+    created_at: new Date("2026-11-19T10:00:00Z"),
+    function_passed: true, handover_confirmed: true };
+  const operations: { body: unknown; headers: Record<string, string> | undefined }[] = [];
+  let stored: Record<string, unknown> | undefined;
+  let failRead = false;
+  let reads = 0;
+  const key = "/records/g01-repair-approvals/" + caseId;
+  const service: ApprovalRecordService = {
+    clientId: "schoolops",
+    connection: {
+      clientId: "schoolops", async negotiate() {},
+      async request(path, body, headers) {
+        if (body !== undefined) {
+          assert.equal(path, key);
+          operations.push({ body, headers });
+          const input = body as { data: Record<string, unknown> };
+          stored = { recordKey: caseId, schemaVersion: 1, version: 1,
+            recordedAt: "2026-11-19T11:00:00.000Z", data: input.data, evidence: null };
+          if (operations.length === 1) throw new CoreConnectorError("CONNECTOR_TIMEOUT", "timeout");
+          return stored;
+        }
+        assert.equal(path, key + "/versions/1");
+        reads++;
+        if (failRead) throw new CoreConnectorError("CONNECTOR_SCOPE_REQUIRED", "denied", 403);
+        if (!stored) throw new CoreConnectorError("RECORD_NOT_FOUND", "missing", 404);
+        return stored;
+      },
+    },
+  };
+  const events = [event];
+  const f = await fixture({ status: "closed", adapter: "facility-v3", pack_id: "g01",
+    outcome: "resolved", decision_by: ids.approver }, ["g01"], { events, service });
+  const route = "/cases/" + caseId + "/approval-record";
+  try {
+    assert.equal((await f.call(ids.outsider, "approver", route)).status, 404);
+    assert.equal((await f.call(ids.reporter, "reporter", route, {})).status, 403);
+    assert.equal((await f.call(ids.approver, "approver", route, { functionPassed: true })).status, 400);
+    assert.equal(reads, 0);
+    assert.equal(operations.length, 0);
+    const missing = await f.call(ids.reporter, "reporter", route);
+    assert.equal((await missing.json()).error.code, "APPROVAL_RECORD_NOT_FOUND");
+    assert.equal((await f.call(ids.approver, "approver", route, {})).status, 503);
+    const replay = await f.call(ids.approver, "approver", route, {});
+    assert.equal(replay.status, 200);
+    assert.deepEqual(operations[0], operations[1]);
+    assert.deepEqual(operations[1], { headers: { "X-Core-Operation-Id": "g01-approval-" + event.command_id }, body: {
+      schemaVersion: 1, expectedVersion: 0,
+      data: { caseId, approvalCommandId: event.command_id, approvalRevision: 8,
+        approvedAt: event.created_at.toISOString(), functionPassed: true, handoverConfirmed: true },
+    } });
+    const read = await f.call(ids.reporter, "reporter", route);
+    assert.deepEqual(await read.json(), await replay.json());
+    failRead = true;
+    assert.equal((await f.call(ids.reporter, "reporter", route)).status, 503);
+    failRead = false;
+    stored = { ...stored, recordKey: ids.outsider };
+    assert.equal((await (await f.call(ids.reporter, "reporter", route)).json()).error.code, "APPROVAL_RECORD_MISMATCH");
+    events.length = 0;
+    assert.equal((await (await f.call(ids.approver, "approver", route, {})).json()).error.code, "APPROVAL_RECORD_INELIGIBLE");
+    assert.equal(operations.length, 2);
+    assert.equal(f.writes(), 0);
+  } finally {
+    await f.close();
   }
 });
 

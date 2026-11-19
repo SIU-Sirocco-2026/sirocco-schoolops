@@ -16,6 +16,8 @@ services:
       CORE_API_URL: http://sirocco-core-gateway:9080/api/core/connector
       CORE_CONNECTOR_TOKEN: ${CORE_CONNECTOR_TOKEN:?Configure the Core connector first}
       CORE_CONTRACT_VERSION: ${CORE_CONTRACT_VERSION:-1.0}
+      CORE_CONNECTOR_CLIENT_ID: ${CORE_CONNECTOR_CLIENT_ID:-schoolops}
+      SIROCCO_G01_RECORDS: ${SIROCCO_G01_RECORDS:-false}
       FLOWABLE_URL: ""
       FLOWABLE_USER: ""
       FLOWABLE_PASSWORD: ""

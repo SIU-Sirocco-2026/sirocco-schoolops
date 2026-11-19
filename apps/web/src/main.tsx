@@ -113,6 +113,7 @@ function App() {
   const [initialBrand] = useState(readStartupBrand);
   const brand = institution ? startupBrand(institution) : initialBrand;
   const [user, setUser] = useState<User | null>(null);
+  const [approvalRecordsEnabled, setApprovalRecordsEnabled] = useState(false);
   const [enabledPacks, setEnabledPacks] = useState<readonly string[]>([
     "g01",
     "g03",
@@ -168,11 +169,12 @@ function App() {
       const [me, list, configuration] = await Promise.all([
         request<{ user: User }>("/api/me"),
         request<{ items: Task[] }>("/api/foundation/tasks"),
-        request<{ enabledPacks: string[] }>("/api/schoolops/config"),
+        request<{ enabledPacks: string[]; approvalRecordsEnabled?: boolean }>("/api/schoolops/config"),
       ]);
       setUser(me.user);
       setTasks(list.items);
       setEnabledPacks(configuration.enabledPacks);
+      setApprovalRecordsEnabled(configuration.approvalRecordsEnabled === true);
     } finally {
       setRefreshing(false);
     }
@@ -603,6 +605,8 @@ function App() {
           ) : mode === "g01" ? (
             <CaseWorkspace
               request={request}
+              approvalRecordsEnabled={approvalRecordsEnabled}
+              currentApproverId={user.roles.includes("approver") ? user.id : undefined}
               defaultMine={user.roles.some((r) =>
                 ["technician", "approver"].includes(r),
               )}

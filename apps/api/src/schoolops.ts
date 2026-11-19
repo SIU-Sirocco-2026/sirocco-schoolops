@@ -16,9 +16,11 @@ import type { Flowable } from "./workflow.js";
 import type pg from "pg";
 import { enabledPacks, type PackId } from "./enabled-packs.js";
 import { HttpError } from "./errors.js";
+import { approvalRecordRouter, type ApprovalRecordService } from "./approval-record.js";
 
 type SchoolOpsOptions = AppOptions & {
   g01DefinitionId?: () => string | undefined;
+  approvalRecords?: ApprovalRecordService;
   enabledPacks?: readonly PackId[];
 };
 const schoolOpsVersion = JSON.parse(
@@ -31,7 +33,7 @@ export function createSchoolOpsApp(options: SchoolOpsOptions) {
   business.use("/campus", campusRouter(pool));
   const enabled = (options.enabledPacks || enabledPacks()).filter((id) => id !== "g02");
   business.get("/schoolops/config", (_req, res) =>
-    res.json({ enabledPacks: enabled }),
+    res.json({ enabledPacks: enabled, approvalRecordsEnabled: enabled.includes("g01") && Boolean(options.approvalRecords) }),
   );
   business.use("/g02", (_req, _res, next) => {
     try { assertPackOperational("g02"); } catch (error) { next(error); }
@@ -49,6 +51,7 @@ export function createSchoolOpsApp(options: SchoolOpsOptions) {
       );
   }
   business.use("/packs", packsRouter(pool, workflow));
+  business.use("/g01", approvalRecordRouter(pool, options.approvalRecords));
   business.use("/g03", safetyRouter(pool));
 
   for (const packId of ["g03"] as const) {

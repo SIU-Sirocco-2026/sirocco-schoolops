@@ -45,6 +45,7 @@ import {
   repairModes,
 } from "./FacilityActions.js";
 import { CaseEvidenceDownload, CostFacts, SlaFacts, isFacilityRouting, type Sla } from "./FacilityFacts.js";
+import { ApprovalRecord } from "./ApprovalRecord.js";
 import { FacilityReminders, FacilityReport } from "./FacilityReport.js";
 import { CaseUsagePanel } from "./FacilityUsage.js";
 import { CaseDistribution, type CaseSummary } from "./CaseDistribution.js";
@@ -244,12 +245,16 @@ export function CaseWorkspace({
   initialCase = null,
   defaultMine = false,
   caseContext,
+  approvalRecordsEnabled = false,
+  currentApproverId,
 }: {
   request: Request;
   prefix?: string;
   initialCase?: string | null;
   defaultMine?: boolean;
   caseContext?: ReactNode;
+  approvalRecordsEnabled?: boolean;
+  currentApproverId?: string;
 }) {
   const basePath = `/api/${prefix}`;
   const usesCaseLayout = ["g01", "g03"].includes(prefix);
@@ -1968,6 +1973,14 @@ export function CaseWorkspace({
                       disabled={busy || refreshing || evidenceUploading || !!detailError || revisionChanged}
                       onDenied={clearDeniedSnapshot} />
                   )}
+                  {prefix === "g01" && approvalRecordsEnabled &&
+                    detail.item.status === "closed" && detail.item.syncStatus === "ready" &&
+                    detail.item.outcome === "resolved" && detail.item.facilityWork?.acceptance && (
+                      <ApprovalRecord key={detail.item.id} request={request} caseId={detail.item.id}
+                        canArchive={!!currentApproverId && !detail.item.archivedAt && detail.item.decisionBy === currentApproverId}
+                        disabled={busy || refreshing || !!detailError || revisionChanged}
+                        onDenied={clearDeniedSnapshot} />
+                    )}
                   <Evidence
                     key={`evidence-${detail.item.id}:${detail.item.taskId}:${discardGeneration}`}
                     request={request}
