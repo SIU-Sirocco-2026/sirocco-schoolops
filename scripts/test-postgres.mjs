@@ -10,9 +10,15 @@ export async function runPostgresTest({
   database,
   envName,
   testFile,
+  testFiles,
   reportName,
   mailpit = false,
 }) {
+  const selectedTests = testFiles ?? [testFile];
+  assert.ok(
+    selectedTests.length > 0 && selectedTests.every(Boolean),
+    "At least one PostgreSQL integration test file is required",
+  );
   const name = "schoolops-room-test-" + randomBytes(5).toString("hex");
   const password = randomBytes(20).toString("hex");
   const image =
@@ -109,7 +115,7 @@ export async function runPostgresTest({
     }
     const result = await run(
       process.execPath,
-      ["--import", "tsx", "--test", testFile],
+      ["--import", "tsx", "--test", ...selectedTests],
       {
         cwd: fileURLToPath(new URL("../apps/api/", import.meta.url)),
         env: { ...process.env, DATABASE_URL: url, [envName]: url, ...mailEnv },
