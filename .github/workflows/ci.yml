@@ -25,6 +25,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/prepare-core-dependency.mjs
       - run: pnpm install --frozen-lockfile
+      - name: Audit SIU room data quality and unresolved verification debt
+        run: pnpm siu:rooms:audit
       - name: Run notification, room and operations integrations without skips
         run: pnpm test:integration:features
       - uses: actions/upload-artifact@v4

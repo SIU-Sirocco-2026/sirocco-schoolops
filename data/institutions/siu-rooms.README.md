@@ -38,12 +38,19 @@ Tìm theo mã, tên, tòa hoặc tầng, hỗ trợ tiếng Việt không dấu.
 
 ```powershell
 pnpm siu:rooms:verify
+pnpm siu:rooms:audit
 pnpm -r typecheck
 pnpm -r --if-present test
 node --test scripts/test/*.test.mjs
 pnpm test:rooms:browser
 pnpm test:rooms:concurrency
 ```
+
+`siu:rooms:audit` ghi `test-results/rooms/data-quality.json` và
+`data-quality.md`, liệt kê chính xác phòng thiếu tên và khu vực thiếu mã. Gate
+thất bại nếu số khoản nợ dữ liệu tăng, provenance đổi trạng thái ngoài quy
+trình hoặc nguồn tự sinh tài sản kiểm kê. Báo cáo đạt chỉ xác nhận cấu trúc và
+không thay thế việc người có thẩm quyền SIU xác minh hiện trạng.
 
 Browser cần Chromium của Playwright. Concurrency cần Docker; runner tự tạo PostgreSQL riêng với cổng loopback ngẫu nhiên và schema riêng, rồi dừng container. Không dùng database triển khai. Xem [báo cáo](../../docs/ROOM-CATALOG-TESTS.md).
 

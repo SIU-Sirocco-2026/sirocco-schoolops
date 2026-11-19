@@ -55,6 +55,7 @@
     "siu:setup": "node scripts/siu.mjs setup",
     "siu:rooms:prepare": "node scripts/siu-room-catalog.mjs",
     "siu:rooms:verify": "node scripts/verify-siu-public-rooms.mjs",
+    "siu:rooms:audit": "node scripts/room-quality.mjs",
     "test:rooms:concurrency": "node scripts/test-room-concurrency.mjs",
     "test:rooms:browser": "node apps/web/test/room-fields.browser.mjs",
     "test:notifications:browser": "node apps/web/test/notification-inbox.browser.mjs",
