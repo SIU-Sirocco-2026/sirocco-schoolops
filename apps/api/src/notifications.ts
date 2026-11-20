@@ -89,6 +89,37 @@ export async function enqueueAssignmentNotifications(
   }
 }
 
+const reporterLifecycleEvents = {
+  workflow_started: "g01.case.created",
+  return_info: "g01.supplement.requested",
+} as const;
+
+/**
+ * Enqueue only server-derived G01 lifecycle mail for the owning reporter.
+ * Closing actions are selected by the resulting state so every supported pack
+ * version uses the same event without trusting a client-provided recipient.
+ */
+export async function enqueueReporterLifecycleEmail(
+  db: pg.PoolClient,
+  row: Record<string, any>,
+  eventId: string,
+  action: string,
+) {
+  if (row.pack_id !== "g01" || !row.reporter_id) return;
+  const eventType =
+    reporterLifecycleEvents[action as keyof typeof reporterLifecycleEvents] ??
+    (row.status === "closed" ? "g01.case.closed" : undefined);
+  if (!eventType) return;
+  await db.query(
+    `INSERT INTO notification_deliveries(id,event_id,recipient_id,channel,event_type,aggregate_type,aggregate_id)
+     SELECT $1,$2,m.subject_id,'email',$3,'g01_case',$4
+     FROM memberships m JOIN notification_email_contacts c ON c.subject_id=m.subject_id
+     WHERE m.subject_id=$5 AND m.enabled AND 'reporter'=ANY(m.roles) AND c.opted_in
+     ON CONFLICT(event_id,recipient_id,channel) DO NOTHING`,
+    [randomUUID(), eventId, eventType, row.id, row.reporter_id],
+  );
+}
+
 export type NotificationClaim = {
   id: string;
   lease_owner: string;

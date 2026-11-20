@@ -72,7 +72,12 @@ export function smtpConfig(env: NodeJS.ProcessEnv = process.env): SmtpConfig {
     password: env.SMTP_PASSWORD,
   };
 }
-export type Mail = { to: string; messageId: string; url: string };
+export type Mail = {
+  to: string;
+  messageId: string;
+  subject: string;
+  text: string;
+};
 export type SmtpSender = (mail: Mail) => Promise<void>;
 export function createSmtpSender(config: SmtpConfig, deadlineMs = 15000) {
   if (!Number.isInteger(deadlineMs) || deadlineMs < 50 || deadlineMs > 15000)
@@ -96,11 +101,8 @@ export function createSmtpSender(config: SmtpConfig, deadlineMs = 15000) {
       from: config.from,
       to: mail.to,
       messageId: mail.messageId,
-      subject: "SchoolOps: có công việc cần xử lý",
-      text:
-        "Bạn có thông báo giao việc trong SchoolOps. Đăng nhập để kiểm tra quyền và xem nội dung:\n" +
-        mail.url +
-        "\n",
+      subject: mail.subject,
+      text: mail.text,
     });
     if (result.rejected?.length)
       throw Object.assign(Error("SMTP recipient rejected"), {

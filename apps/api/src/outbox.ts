@@ -2,7 +2,10 @@
 // See LICENSE and NOTICE in the repository root.
 import { usesFacilityRouting } from "./facility-lifecycle.js";
 import type pg from "pg";
-import { enqueueAssignmentNotifications } from "./notifications.js";
+import {
+  enqueueAssignmentNotifications,
+  enqueueReporterLifecycleEmail,
+} from "./notifications.js";
 import type { Flowable, EngineTask } from "./workflow.js";
 import {
   connectorCommandOperationId,
@@ -102,6 +105,8 @@ export async function recordCaseEvent(
   );
   if (row.pack_id === "g01" && action === "assign")
     await enqueueAssignmentNotifications(db, row, audit.rows[0].id);
+  if (row.pack_id === "g01")
+    await enqueueReporterLifecycleEmail(db, row, audit.rows[0].id, action);
   if (row.pack_id === "g03")
     for (const recipient of [...new Set<string>(row.access_ids || [])])
       await db.query(
@@ -125,8 +130,7 @@ async function canDispatch(
   ).rows[0] as (Principal & { enabled: boolean }) | undefined;
   if (!actor?.enabled) return false;
   if (command.action === "created") {
-    const role =
-      row.pack_id === "g03" ? "safety_reporter" : "reporter";
+    const role = row.pack_id === "g03" ? "safety_reporter" : "reporter";
     return (
       actor.id === row.reporter_id &&
       actor.roles.some((current) => current === role)
@@ -305,8 +309,10 @@ export async function executeCommand(
           !processId ||
           !command.old_task_id ||
           !row.task_key ||
-          !(usesFacilityRouting(row.adapter) ||
-            (row.pack_id === "g03" && row.adapter === "safety-v3"))
+          !(
+            usesFacilityRouting(row.adapter) ||
+            (row.pack_id === "g03" && row.adapter === "safety-v3")
+          )
         )
           throw new Error("Missing assignment engine reference");
         const binding =
@@ -387,8 +393,19 @@ export async function executeCommand(
         error.code !== "CONNECTOR_EFFECT_NOT_DISPATCHED"
       )
         throw error;
-      if (retirementReadback && (command.action === "created" ? Boolean(processId) : Boolean(processId && command.old_task_id && await workflow.taskEnded(command.old_task_id, processId))))
-        throw new Error("Retirement found engine history without a matching operation receipt; preserve the command for independent reconciliation");
+      if (
+        retirementReadback &&
+        (command.action === "created"
+          ? Boolean(processId)
+          : Boolean(
+              processId &&
+                command.old_task_id &&
+                (await workflow.taskEnded(command.old_task_id, processId)),
+            ))
+      )
+        throw new Error(
+          "Retirement found engine history without a matching operation receipt; preserve the command for independent reconciliation",
+        );
       const status =
         command.action === "created" ? "needs_reconciliation" : "ready";
       const reason = retirementReadback
@@ -475,7 +492,9 @@ export async function executeCommand(
     const tracing = {
       commandId: command.id,
       processId,
-      ...(Object.keys(connectorOperations).length ? { connectorOperations } : {}),
+      ...(Object.keys(connectorOperations).length
+        ? { connectorOperations }
+        : {}),
     };
     if (command.action !== "created")
       await recordCaseEvent(

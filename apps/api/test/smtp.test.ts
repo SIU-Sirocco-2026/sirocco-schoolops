@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { smtpConfig, smtpFailure, createSmtpSender } from "../src/smtp.js";
+import { notificationEmailContent } from "../src/email-notifications.js";
 import { createServer, type AddressInfo } from "node:net";
 import { once } from "node:events";
 test("SMTP stays off by default and rejects invalid or unsafe configuration", () => {
@@ -44,6 +45,26 @@ test("known SMTP rejections are classified separately from uncertain DATA delive
   });
 });
 
+test("reporter lifecycle templates contain only safe case metadata", () => {
+  for (const eventType of [
+    "g01.case.created",
+    "g01.supplement.requested",
+    "g01.case.closed",
+  ] as const) {
+    const content = notificationEmailContent({
+      eventType,
+      code: "G01-000123",
+      occurredAt: "2026-11-20T02:30:00.000Z",
+      url: "https://schoolops.example/?view=g01&case=safe-id",
+    });
+    assert.match(content.subject, /G01-000123/);
+    assert.match(content.text, /G01-000123/);
+    assert.match(content.text, /schoolops\.example/);
+    assert.match(content.text, /20\/11\/2026/);
+    assert.doesNotMatch(content.text, /title|description|evidence|token/i);
+  }
+});
+
 test("SMTP cancels a stalled peer by the absolute delivery deadline", async (t) => {
   const sockets = new Set<import("node:net").Socket>();
   const server = createServer((socket) => {
@@ -73,7 +94,8 @@ test("SMTP cancels a stalled peer by the absolute delivery deadline", async (t) 
     mail.send({
       to: "technician@local.invalid",
       messageId: "<deadline@local.invalid>",
-      url: "http://localhost:3001/",
+      subject: "Local deadline test",
+      text: "Safe local test body",
     }),
   );
   assert.ok(

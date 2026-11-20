@@ -124,8 +124,9 @@ export function operationsRouter(pool: pg.Pool) {
   router.get("/email-contacts", async (_req, res) =>
     res.json({
       items: (
-        await pool.query(`SELECT m.subject_id AS id,m.display_name AS name,coalesce(c.email,'') AS email,coalesce(c.opted_in,false) AS "optedIn",coalesce(c.revision,0) AS revision
-    FROM memberships m LEFT JOIN notification_email_contacts c ON c.subject_id=m.subject_id WHERE m.enabled AND 'technician'=ANY(m.roles) ORDER BY m.display_name,m.subject_id`)
+        await pool.query(`SELECT m.subject_id AS id,m.display_name AS name,m.roles,coalesce(c.email,'') AS email,coalesce(c.opted_in,false) AS "optedIn",coalesce(c.revision,0) AS revision
+    FROM memberships m LEFT JOIN notification_email_contacts c ON c.subject_id=m.subject_id
+    WHERE m.enabled AND m.roles && ARRAY['reporter','technician']::text[] ORDER BY m.display_name,m.subject_id`)
       ).rows,
     }),
   );
@@ -154,14 +155,14 @@ export function operationsRouter(pool: pg.Pool) {
     try {
       await db.query("BEGIN");
       const member = await db.query(
-        "SELECT 1 FROM memberships WHERE subject_id=$1 AND enabled AND 'technician'=ANY(roles) FOR UPDATE",
+        "SELECT 1 FROM memberships WHERE subject_id=$1 AND enabled AND roles && ARRAY['reporter','technician']::text[] FOR UPDATE",
         [id],
       );
       if (!member.rowCount)
         throw new HttpError(
           404,
           "RECIPIENT_NOT_FOUND",
-          "Người nhận không còn là kỹ thuật viên đang hoạt động.",
+          "Người nhận không còn là người báo hoặc kỹ thuật viên đang hoạt động.",
         );
       const old = (
         await db.query(

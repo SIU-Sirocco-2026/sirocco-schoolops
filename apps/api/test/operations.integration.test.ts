@@ -126,6 +126,21 @@ test(
       (await call(admin, "/ops/email-contacts/" + tech, contact, "PUT")).status,
       409,
     );
+    assert.equal(
+      (
+        await call(
+          admin,
+          "/ops/email-contacts/" + reporter,
+          {
+            email: "reporter@local.invalid",
+            optedIn: true,
+            revision: 0,
+          },
+          "PUT",
+        )
+      ).status,
+      200,
+    );
     const workflow: any = {
       deployXml: async () => randomUUID(),
       request: async () => ({}),
@@ -332,6 +347,49 @@ test(
     );
     await runEmailBatch(pool, config, smtp, mail.send);
     assert.equal((await inbox()).total, 3);
+
+    for (const lifecycle of [
+      { action: "workflow_started", status: "assigned" },
+      { action: "return_info", status: "supplement" },
+      { action: "approve", status: "closed" },
+    ]) {
+      const lifecycleDb = await pool.connect();
+      try {
+        await lifecycleDb.query("BEGIN");
+        await recordCaseEvent(
+          lifecycleDb,
+          { ...assigned, status: lifecycle.status },
+          coordinator,
+          lifecycle.action,
+          assigned.status,
+          {},
+        );
+        await lifecycleDb.query("COMMIT");
+      } catch (error) {
+        await lifecycleDb.query("ROLLBACK");
+        throw error;
+      } finally {
+        lifecycleDb.release();
+      }
+      await runEmailBatch(pool, config, smtp, mail.send);
+    }
+    const reporterInbox = await inbox();
+    assert.equal(reporterInbox.total, 6);
+    const reporterMessages = await Promise.all(
+      reporterInbox.messages
+        .slice(0, 3)
+        .map((item: { ID: string }) =>
+          fetch(
+            process.env.OPS_MAILPIT_URL! + "/api/v1/message/" + item.ID,
+          ).then((response) => response.json()),
+        ),
+    );
+    const reporterMail = JSON.stringify(reporterMessages);
+    assert.match(reporterMail, /Đã tiếp nhận hồ sơ/);
+    assert.match(reporterMail, /cần bổ sung/);
+    assert.match(reporterMail, /đã đóng/);
+    assert.ok(!reporterMail.includes(assigned.title));
+    assert.ok(!reporterMail.includes(assigned.description));
 
     const asset = (
       await pool.query(

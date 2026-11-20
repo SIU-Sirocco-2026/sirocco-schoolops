@@ -10,6 +10,63 @@ import {
 import { canReadCase } from "./g01-policy.js";
 import { smtpFailure, type SmtpConfig, type SmtpSender } from "./smtp.js";
 
+const lifecycleCopy = {
+  "g01.assignment.created": {
+    subject: (code: string) => `[SIU SchoolOps] Công việc mới · ${code}`,
+    status: "Bạn có công việc mới cần xử lý.",
+    action: "Đăng nhập để kiểm tra quyền và xem nội dung công việc.",
+  },
+  "g01.case.created": {
+    subject: (code: string) => `[SIU SchoolOps] Đã tiếp nhận hồ sơ ${code}`,
+    status: "SchoolOps đã tiếp nhận báo cáo của bạn.",
+    action: "Đăng nhập để theo dõi tiến độ xử lý.",
+  },
+  "g01.supplement.requested": {
+    subject: (code: string) => `[SIU SchoolOps] Hồ sơ ${code} cần bổ sung`,
+    status: "Hồ sơ của bạn đang cần bổ sung thông tin.",
+    action: "Đăng nhập để xem yêu cầu và cập nhật hồ sơ.",
+  },
+  "g01.case.closed": {
+    subject: (code: string) => `[SIU SchoolOps] Hồ sơ ${code} đã đóng`,
+    status: "Hồ sơ của bạn đã được đóng.",
+    action: "Đăng nhập để xem kết quả và lịch sử xử lý.",
+  },
+} as const;
+
+export type SupportedEmailEvent = keyof typeof lifecycleCopy;
+
+export function notificationEmailContent(input: {
+  eventType: SupportedEmailEvent;
+  code: string;
+  occurredAt: string | Date;
+  url: string;
+}) {
+  const copy = lifecycleCopy[input.eventType];
+  const occurredAt = new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(input.occurredAt));
+  return {
+    subject: copy.subject(input.code),
+    text: [
+      "Xin chào,",
+      "",
+      copy.status,
+      `Mã hồ sơ: ${input.code}`,
+      `Thời gian: ${occurredAt}`,
+      "",
+      copy.action,
+      input.url,
+      "",
+      "Email được gửi tự động từ SIU SchoolOps. Vui lòng không trả lời trực tiếp.",
+    ].join("\n"),
+  };
+}
+
 export async function claimEmailNotifications(
   pool: pg.Pool,
   config: NotificationConfig,
@@ -56,7 +113,9 @@ export async function dispatchEmailNotification(
     await db.query("BEGIN");
     const delivery = (
       await db.query(
-        `SELECT * FROM notification_deliveries WHERE id=$1 AND channel='email' AND status='processing' AND lease_owner=$2 AND lease_until>clock_timestamp() FOR UPDATE`,
+        `SELECT d.*,e.created_at AS event_created_at FROM notification_deliveries d
+         JOIN case_events e ON e.id=d.event_id
+         WHERE d.id=$1 AND d.channel='email' AND d.status='processing' AND d.lease_owner=$2 AND d.lease_until>clock_timestamp() FOR UPDATE OF d`,
         [claim.id, claim.lease_owner],
       )
     ).rows[0];
@@ -65,7 +124,7 @@ export async function dispatchEmailNotification(
       return false;
     }
     if (
-      delivery.event_type !== "g01.assignment.created" ||
+      !(delivery.event_type in lifecycleCopy) ||
       delivery.schema_version !== 1
     )
       throw new PermanentEmailError("UNSUPPORTED_EVENT");
@@ -82,20 +141,33 @@ export async function dispatchEmailNotification(
         [delivery.recipient_id],
       )
     ).rows[0];
-    if (!member?.enabled || !row || !canReadCase(member, row, teams))
-      throw new PermanentEmailError("RECIPIENT_ACCESS_REVOKED");
+    const assignment = delivery.event_type === "g01.assignment.created";
+    const authorized =
+      member?.enabled &&
+      row &&
+      canReadCase(member, row, teams) &&
+      (assignment
+        ? member.roles.includes("technician")
+        : member.roles.includes("reporter") && row.reporter_id === member.id);
+    if (!authorized) throw new PermanentEmailError("RECIPIENT_ACCESS_REVOKED");
     if (!contact?.opted_in)
       throw new PermanentEmailError("RECIPIENT_OPTED_OUT");
     if (!smtp.enabled) throw new PermanentEmailError("SMTP_DISABLED");
     const url = new URL("/", smtp.origin);
     url.search = new URLSearchParams({ view: "g01", case: row.id }).toString();
+    const content = notificationEmailContent({
+      eventType: delivery.event_type as SupportedEmailEvent,
+      code: row.code,
+      occurredAt: delivery.event_created_at,
+      url: url.href,
+    });
     sending = true;
     // Keep the current recipient and case authorization locked through the bounded
     // SMTP attempt. Addresses and case content are never stored in delivery logs.
     await send({
       to: contact.email,
       messageId: `<${delivery.id}@${new URL(smtp.origin).hostname}>`,
-      url: url.href,
+      ...content,
     });
     const settled = await db.query(
       `UPDATE notification_deliveries SET status='delivered',delivered_at=clock_timestamp(),lease_owner=NULL,lease_until=NULL,last_error_code=NULL,last_error_at=NULL,updated_at=clock_timestamp()
