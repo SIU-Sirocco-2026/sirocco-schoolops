@@ -45,7 +45,13 @@ import {
   priorities,
   repairModes,
 } from "./FacilityActions.js";
-import { CaseEvidenceDownload, CostFacts, SlaFacts, isFacilityRouting, type Sla } from "./FacilityFacts.js";
+import {
+  CaseEvidenceDownload,
+  CostFacts,
+  SlaFacts,
+  isFacilityRouting,
+  type Sla,
+} from "./FacilityFacts.js";
 import { FacilityReminders, FacilityReport } from "./FacilityReport.js";
 import { CaseUsagePanel } from "./FacilityUsage.js";
 import { CaseDistribution, type CaseSummary } from "./CaseDistribution.js";
@@ -72,8 +78,20 @@ import {
 
 type Person = { id: string; name: string; roles: string[] };
 type Catalog = {
-  rooms: { id: string; name: string; code?: string; building?: string; floorLabel?: string; source?: string }[];
-  assets: { id: string; room_id: string; name: string; state?: string | null }[];
+  rooms: {
+    id: string;
+    name: string;
+    code?: string;
+    building?: string;
+    floorLabel?: string;
+    source?: string;
+  }[];
+  assets: {
+    id: string;
+    room_id: string;
+    name: string;
+    state?: string | null;
+  }[];
   people: Person[];
   teams: { id: string; name: string }[];
   intakeTeams?: { id: string; name: string }[];
@@ -275,7 +293,8 @@ export function CaseWorkspace({
     [total, setTotal] = useState(0);
   const [loadedDetail, setDetail] = useState<Detail | null>(null);
   const detail = loadedDetail?.item.id === selected ? loadedDetail : null;
-  const cancelledSync = detail?.item.syncStatus !== "ready" &&
+  const cancelledSync =
+    detail?.item.syncStatus !== "ready" &&
     !!detail?.synchronization?.length &&
     detail.synchronization.every(({ state }) => state === "cancelled");
   const detailSurface = useRef<HTMLDivElement>(null);
@@ -455,18 +474,30 @@ export function CaseWorkspace({
       throw e;
     }
   }
-  const requestedRoom = prefix === "g01" ? roomReportFromSearch(window.location.search) : null;
+  const requestedRoom =
+    prefix === "g01" ? roomReportFromSearch(window.location.search) : null;
   const handledRoomLink = useRef<string | null>(null);
   useEffect(() => {
-    if (!catalog || !requestedRoom || handledRoomLink.current === requestedRoom) return;
+    if (!catalog || !requestedRoom || handledRoomLink.current === requestedRoom)
+      return;
     handledRoomLink.current = requestedRoom;
-    if (!catalog.canCreate) {setError("Tài khoản chưa có quyền báo sự cố tại phòng từ mã QR.");return;}
-    const room = catalog.rooms.find(r => r.id === requestedRoom);
-    if (!room) {setError("Phòng trong mã QR không còn thuộc danh mục. Hãy tìm lại phòng hoặc liên hệ quản trị.");return;}
-    setForm({...initial, roomId:room.id});setShowCreate(true);
+    if (!catalog.canCreate) {
+      setError("Tài khoản chưa có quyền báo sự cố tại phòng từ mã QR.");
+      return;
+    }
+    const room = catalog.rooms.find((r) => r.id === requestedRoom);
+    if (!room) {
+      setError(
+        "Phòng trong mã QR không còn thuộc danh mục. Hãy tìm lại phòng hoặc liên hệ quản trị.",
+      );
+      return;
+    }
+    setForm({ ...initial, roomId: room.id });
+    setShowCreate(true);
     const url = new URL(window.location.href);
-    url.searchParams.delete("room");url.searchParams.delete("report");
-    window.history.replaceState(window.history.state,"",url);
+    url.searchParams.delete("room");
+    url.searchParams.delete("report");
+    window.history.replaceState(window.history.state, "", url);
   }, [catalog, requestedRoom]);
   const latestListLoader = useRef(loadList);
   latestListLoader.current = loadList;
@@ -672,7 +703,8 @@ export function CaseWorkspace({
     setError("");
     setNotice("");
     try {
-      const usageAction = action === "usage_restricted" || action === "usage_restored";
+      const usageAction =
+        action === "usage_restricted" || action === "usage_restored";
       const data = await request<{ item: Case; message?: string }>(
         `${basePath}/cases/${detail.item.id}/${usageAction ? "impact" : "actions"}`,
         {
@@ -686,20 +718,27 @@ export function CaseWorkspace({
         },
       );
       setNotice(
-        data.message || (usageAction
-          ? `${actionNames[action]}. Hồ sơ ${detail.item.code}.`
-          : `${actionNames[action]}. Hồ sơ ${data.item.code}: ${statusNames[data.item.status]}.`),
+        data.message ||
+          (usageAction
+            ? `${actionNames[action]}. Hồ sơ ${detail.item.code}.`
+            : `${actionNames[action]}. Hồ sơ ${data.item.code}: ${statusNames[data.item.status]}.`),
       );
       const updated = await loadDetail(caseId, true);
       await loadList();
-      if (updated?.item.syncStatus === "ready" && currentSelection.current === caseId)
+      if (
+        updated?.item.syncStatus === "ready" &&
+        currentSelection.current === caseId
+      )
         setCompletedAction(action);
     } catch (e) {
       if (currentSelection.current === caseId) {
         await refresh();
         if (currentSelection.current === caseId)
           setError(
-            e instanceof ApiError && ["STALE_REVISION", "STALE_IMPACT", "STALE_IMPACT_CASE"].includes(e.code ?? "")
+            e instanceof ApiError &&
+              ["STALE_REVISION", "STALE_IMPACT", "STALE_IMPACT_CASE"].includes(
+                e.code ?? "",
+              )
               ? "Hồ sơ vừa thay đổi. Thao tác của bạn chưa được áp dụng. Kiểm tra bước hiện tại trước khi tiếp tục."
               : (e as Error).message,
           );
@@ -750,8 +789,9 @@ export function CaseWorkspace({
   );
   const current = detail?.item;
   const hasCurrentTask = !!current?.requiresAction;
-  const taskState =
-    cancelledSync ? "cancelled" : !current || current.syncStatus !== "ready"
+  const taskState = cancelledSync
+    ? "cancelled"
+    : !current || current.syncStatus !== "ready"
       ? "syncing"
       : current.archivedAt || current.status === "closed"
         ? "finished"
@@ -762,7 +802,9 @@ export function CaseWorkspace({
     taskState === "action" && !detailError && !revisionChanged;
   const responseDue =
     current && !current.firstResponseAt && current.responseDueAt;
-  const resolutionDue = current?.sla ? current.sla.resolutionDueAt : current?.dueAt;
+  const resolutionDue = current?.sla
+    ? current.sla.resolutionDueAt
+    : current?.dueAt;
   const nextDeadline =
     current?.facilityWork?.wait?.reviewAt || responseDue || resolutionDue;
   const nextDeadlineLabel = current?.facilityWork?.wait
@@ -789,8 +831,9 @@ export function CaseWorkspace({
     budget_review: "Duyệt chi phí",
     acceptance: "Kiểm tra và nghiệm thu",
   };
-  const visualNextStep =
-    cancelledSync ? "Yêu cầu quy trình đã huỷ" : !current || taskState === "syncing"
+  const visualNextStep = cancelledSync
+    ? "Yêu cầu quy trình đã huỷ"
+    : !current || taskState === "syncing"
       ? "Hệ thống đang xác nhận bước tiếp theo."
       : current.archivedAt
         ? "Hồ sơ đã lưu trữ"
@@ -809,8 +852,9 @@ export function CaseWorkspace({
                     ? "Chờ điều phối xác minh"
                     : "Chờ tổ tiếp nhận và xác minh"
                   : statusNames[current.status];
-  const NextStepIcon =
-    cancelledSync ? IconAlertTriangle : taskState === "syncing"
+  const NextStepIcon = cancelledSync
+    ? IconAlertTriangle
+    : taskState === "syncing"
       ? IconLoader2
       : taskState === "finished"
         ? IconCircleCheck
@@ -827,13 +871,15 @@ export function CaseWorkspace({
         ? name(detail.item.reporterId)
         : detail.item.requiresBudgetApprover
           ? name(detail.item.coordinatorId)
-          : ["budget_review", "acceptance", "closed"].includes(detail.item.status)
+          : ["budget_review", "acceptance", "closed"].includes(
+                detail.item.status,
+              )
             ? name(detail.item.approverId)
             : ["assigned", "in_progress"].includes(detail.item.status)
               ? detail.item.technicianId
                 ? name(detail.item.technicianId)
-                : catalog?.teams.find((t) => t.id === detail.item.teamId)?.name ||
-                  "Chưa giao"
+                : catalog?.teams.find((t) => t.id === detail.item.teamId)
+                    ?.name || "Chưa giao"
               : detail.item.coordinatorId
                 ? name(detail.item.coordinatorId)
                 : catalog?.intakeTeams?.find(
@@ -965,9 +1011,17 @@ export function CaseWorkspace({
             </span>
           </button>
         )}
-      {catalog?.versions?.adapter === "facility-v3" && prefix === "g01" && !selected && !showCreate && workspaceTab === "cases" && (
-        <FacilityReminders request={request} openCase={chooseCase} onDenied={clearDeniedSnapshot} />
-      )}
+      {catalog?.versions?.adapter === "facility-v3" &&
+        prefix === "g01" &&
+        !selected &&
+        !showCreate &&
+        workspaceTab === "cases" && (
+          <FacilityReminders
+            request={request}
+            openCase={chooseCase}
+            onDenied={clearDeniedSnapshot}
+          />
+        )}
       {usesCaseLayout &&
         summary &&
         !selected &&
@@ -1116,13 +1170,20 @@ export function CaseWorkspace({
           {usesCaseLayout && (
             <CaseDistribution summary={summary} select={selectBucket} />
           )}
-          {prefix === "g01" && !selected && !showCreate && workspaceTab === "overview" && (
-            <FacilityReport request={request} openCase={chooseCase} statusNames={statusNames}
-              onDenied={(error) => {
-                clearDeniedSnapshot(error);
-                setError(error.message);
-              }} />
-          )}
+          {prefix === "g01" &&
+            !selected &&
+            !showCreate &&
+            workspaceTab === "overview" && (
+              <FacilityReport
+                request={request}
+                openCase={chooseCase}
+                statusNames={statusNames}
+                onDenied={(error) => {
+                  clearDeniedSnapshot(error);
+                  setError(error.message);
+                }}
+              />
+            )}
         </section>
       )}
       <div className="g01-toolbar" hidden={usesCaseLayout}>
@@ -1281,7 +1342,9 @@ export function CaseWorkspace({
                 aria-pressed={bucket === "budget_assignment"}
                 onClick={() =>
                   selectBucket(
-                    bucket === "budget_assignment" ? "all" : "budget_assignment",
+                    bucket === "budget_assignment"
+                      ? "all"
+                      : "budget_assignment",
                   )
                 }
               >
@@ -1526,7 +1589,9 @@ export function CaseWorkspace({
                               : c.status === "supplement"
                                 ? name(c.reporterId)
                                 : !c.requiresBudgetApprover &&
-                                    ["acceptance", "budget_review"].includes(c.status)
+                                    ["acceptance", "budget_review"].includes(
+                                      c.status,
+                                    )
                                   ? name(c.approverId)
                                   : ["assigned", "in_progress"].includes(
                                         c.status,
@@ -1783,7 +1848,15 @@ export function CaseWorkspace({
                     )?.name || detail.item.roomId}{" "}
                     /{" "}
                     {catalog?.assets.find((a) => a.id === detail.item.assetId)
-                      ?.name || ({AC:"Điều hòa",PROJECTOR:"Máy chiếu",PC_AUDIO:"Máy tính & loa"} as Record<string,string>)[detail.item.equipmentType || ""] || "Chưa xác định thiết bị"}
+                      ?.name ||
+                      (
+                        {
+                          AC: "Điều hòa",
+                          PROJECTOR: "Máy chiếu",
+                          PC_AUDIO: "Máy tính & loa",
+                        } as Record<string, string>
+                      )[detail.item.equipmentType || ""] ||
+                      "Chưa xác định thiết bị"}
                   </dd>
                 </div>
                 <div className="secondary-fact">
@@ -1826,7 +1899,11 @@ export function CaseWorkspace({
                         : ""
                     }
                   >
-                    {resolutionDue ? date(resolutionDue) : detail.item.sla?.paused ? "Đang tạm dừng SLA" : "Chưa đặt hạn"}
+                    {resolutionDue
+                      ? date(resolutionDue)
+                      : detail.item.sla?.paused
+                        ? "Đang tạm dừng SLA"
+                        : "Chưa đặt hạn"}
                   </dd>
                 </div>
                 <div>
@@ -1896,16 +1973,35 @@ export function CaseWorkspace({
                   aria-label="Nội dung và bằng chứng"
                 >
                   {detail.item.sla && <SlaFacts sla={detail.item.sla} />}
-                  {prefix === "g01" && detail.item.adapter === "facility-v3" && (
-                    <CaseUsagePanel key={`impact-${detail.item.id}:${detail.item.revision}:${discardGeneration}`}
-                      request={request} caseId={detail.item.id} assetId={detail.item.assetId}
-                      owners={(catalog?.people ?? []).filter((person) =>
-                        (person.id === detail.item.coordinatorId && person.roles.includes("coordinator")) ||
-                        (person.id === detail.item.technicianId && person.roles.includes("technician")))}
-                      disabled={busy || refreshing || evidenceUploading || !!detailError || revisionChanged}
-                      act={act} onDenied={clearDeniedSnapshot} name={name} />
+                  {prefix === "g01" &&
+                    detail.item.adapter === "facility-v3" && (
+                      <CaseUsagePanel
+                        key={`impact-${detail.item.id}:${detail.item.revision}:${discardGeneration}`}
+                        request={request}
+                        caseId={detail.item.id}
+                        assetId={detail.item.assetId}
+                        owners={(catalog?.people ?? []).filter(
+                          (person) =>
+                            (person.id === detail.item.coordinatorId &&
+                              person.roles.includes("coordinator")) ||
+                            (person.id === detail.item.technicianId &&
+                              person.roles.includes("technician")),
+                        )}
+                        disabled={
+                          busy ||
+                          refreshing ||
+                          evidenceUploading ||
+                          !!detailError ||
+                          revisionChanged
+                        }
+                        act={act}
+                        onDenied={clearDeniedSnapshot}
+                        name={name}
+                      />
+                    )}
+                  {detail.item.facilityWork?.costs && (
+                    <CostFacts costs={detail.item.facilityWork.costs} />
                   )}
-                  {detail.item.facilityWork?.costs && <CostFacts costs={detail.item.facilityWork.costs} />}
                   {detail.item.facilityWork && (
                     <section
                       className="case-facts"
@@ -1979,10 +2075,20 @@ export function CaseWorkspace({
                     </div>
                   )}
                   {prefix === "g01" && detail.item.syncStatus === "ready" && (
-                    <CaseEvidenceDownload key={detail.item.id} request={request}
-                      caseId={detail.item.id} code={detail.item.code}
-                      disabled={busy || refreshing || evidenceUploading || !!detailError || revisionChanged}
-                      onDenied={clearDeniedSnapshot} />
+                    <CaseEvidenceDownload
+                      key={detail.item.id}
+                      request={request}
+                      caseId={detail.item.id}
+                      code={detail.item.code}
+                      disabled={
+                        busy ||
+                        refreshing ||
+                        evidenceUploading ||
+                        !!detailError ||
+                        revisionChanged
+                      }
+                      onDenied={clearDeniedSnapshot}
+                    />
                   )}
                   <Evidence
                     key={`evidence-${detail.item.id}:${detail.item.taskId}:${discardGeneration}`}
@@ -2284,65 +2390,243 @@ export function ReportFields({
 }) {
   const [roomQuery, setRoomQuery] = useState("");
   const [includeLegacyRooms, setIncludeLegacyRooms] = useState(false);
-  const hasSourceRooms = catalog.rooms.some(r => r.source === "room.txt");
-  const normalized = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/đ/g, "d").trim();
-  const filteredRooms = catalog.rooms.filter(r => (!hasSourceRooms || includeLegacyRooms || r.source === "room.txt") && normalized([r.id, r.code, r.name, r.building, r.floorLabel].join(" ")).includes(normalized(roomQuery)));
-  const roomAssets = catalog.assets.filter((asset) => asset.room_id === value.roomId);
+  const selectedRoom = catalog.rooms.find((room) => room.id === value.roomId);
+  const [campus, setCampus] = useState(selectedRoom?.building || "");
+  const [floor, setFloor] = useState(selectedRoom?.floorLabel || "");
+  const hasSourceRooms = catalog.rooms.some((r) => r.source === "room.txt");
+  const reporterRooms = catalog.rooms.filter(
+    (room) =>
+      !hasSourceRooms || room.source === "room.txt" || room.id === value.roomId,
+  );
+  const campuses = [
+    ...new Set(reporterRooms.map((room) => room.building).filter(Boolean)),
+  ].sort((a, b) => a!.localeCompare(b!, "vi"));
+  const floors = [
+    ...new Set(
+      reporterRooms
+        .filter((room) => room.building === campus)
+        .map((room) => room.floorLabel)
+        .filter(Boolean),
+    ),
+  ].sort((a, b) => a!.localeCompare(b!, "vi", { numeric: true }));
+  const reporterFloorRooms = reporterRooms.filter(
+    (room) => room.building === campus && room.floorLabel === floor,
+  );
+  useEffect(() => {
+    const room = catalog.rooms.find(
+      (candidate) => candidate.id === value.roomId,
+    );
+    if (room) {
+      setCampus(room.building || "");
+      setFloor(room.floorLabel || "");
+    } else if (!value.roomId) {
+      setCampus("");
+      setFloor("");
+    }
+  }, [value.roomId]);
+  const normalized = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/đ/g, "d")
+      .trim();
+  const filteredRooms = catalog.rooms.filter(
+    (r) =>
+      (!hasSourceRooms || includeLegacyRooms || r.source === "room.txt") &&
+      normalized(
+        [r.id, r.code, r.name, r.building, r.floorLabel].join(" "),
+      ).includes(normalized(roomQuery)),
+  );
+  const roomAssets = catalog.assets.filter(
+    (asset) => asset.room_id === value.roomId,
+  );
   const selectedRetired =
     activeAssetsOnly &&
-    roomAssets.some((asset) => asset.id === value.assetId && asset.state === "retired");
+    roomAssets.some(
+      (asset) => asset.id === value.assetId && asset.state === "retired",
+    );
   const retiredHint = prefix + "-retired-asset";
   return (
     <fieldset disabled={disabled} className="report-fields">
       <div className="field-pair">
         <div>
-          <label htmlFor={`${prefix}-room-query`}>Tìm phòng</label>
-          <input id={`${prefix}-room-query`} type="search" placeholder="Nhập mã hoặc tên phòng…" value={roomQuery} onChange={e => setRoomQuery(e.target.value)} />
-          {hasSourceRooms && <label><input type="checkbox" checked={includeLegacyRooms} onChange={e => setIncludeLegacyRooms(e.target.checked)} /> Gồm phòng demo/lịch sử</label>}
-          <label htmlFor={`${prefix}-room`}>Phòng</label>
-          <select id={`${prefix}-room`}
-            aria-label="Phòng"
-            required
-            value={value.roomId}
-            onChange={(e) =>
-              change({ ...value, roomId: e.target.value, assetId: "", equipmentType: "" })
-            }
-          >
-            <option value="">Chọn phòng</option>
-            {catalog.rooms.filter(r => r.id === value.roomId || filteredRooms.includes(r)).map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.code || r.id}{r.name !== (r.code || r.id) ? ` · ${r.name}` : ""}{r.floorLabel ? ` · Tầng ${r.floorLabel}` : ""}
-              </option>
-            ))}
-          </select>
-          {filteredRooms.length === 0 && <p role="status">Không tìm thấy phòng phù hợp.</p>}
+          {activeAssetsOnly ? (
+            <>
+              <label htmlFor={`${prefix}-campus`}>Campus</label>
+              <select
+                id={`${prefix}-campus`}
+                aria-label="Campus"
+                required
+                value={campus}
+                onChange={(e) => {
+                  setCampus(e.target.value);
+                  setFloor("");
+                  change({
+                    ...value,
+                    roomId: "",
+                    assetId: "",
+                    equipmentType: "",
+                  });
+                }}
+              >
+                <option value="">Chọn campus</option>
+                {campuses.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor={`${prefix}-floor`}>Tầng</label>
+              <select
+                id={`${prefix}-floor`}
+                aria-label="Tầng"
+                required
+                disabled={!campus}
+                value={floor}
+                onChange={(e) => {
+                  setFloor(e.target.value);
+                  change({
+                    ...value,
+                    roomId: "",
+                    assetId: "",
+                    equipmentType: "",
+                  });
+                }}
+              >
+                <option value="">Chọn tầng</option>
+                {floors.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor={`${prefix}-room`}>Phòng</label>
+              <select
+                id={`${prefix}-room`}
+                aria-label="Phòng"
+                required
+                disabled={!floor}
+                value={value.roomId}
+                onChange={(e) =>
+                  change({
+                    ...value,
+                    roomId: e.target.value,
+                    assetId: "",
+                    equipmentType: "",
+                  })
+                }
+              >
+                <option value="">Chọn phòng</option>
+                {reporterFloorRooms.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.code || r.id}
+                    {r.name !== (r.code || r.id) ? ` · ${r.name}` : ""}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : (
+            <>
+              <label htmlFor={`${prefix}-room-query`}>Tìm phòng</label>
+              <input
+                id={`${prefix}-room-query`}
+                type="search"
+                placeholder="Nhập mã hoặc tên phòng…"
+                value={roomQuery}
+                onChange={(e) => setRoomQuery(e.target.value)}
+              />
+              {hasSourceRooms && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={includeLegacyRooms}
+                    onChange={(e) => setIncludeLegacyRooms(e.target.checked)}
+                  />{" "}
+                  Gồm phòng demo/lịch sử
+                </label>
+              )}
+              <label htmlFor={`${prefix}-room`}>Phòng</label>
+              <select
+                id={`${prefix}-room`}
+                aria-label="Phòng"
+                required
+                value={value.roomId}
+                onChange={(e) =>
+                  change({
+                    ...value,
+                    roomId: e.target.value,
+                    assetId: "",
+                    equipmentType: "",
+                  })
+                }
+              >
+                <option value="">Chọn phòng</option>
+                {catalog.rooms
+                  .filter(
+                    (r) => r.id === value.roomId || filteredRooms.includes(r),
+                  )
+                  .map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.code || r.id}
+                      {r.name !== (r.code || r.id) ? ` · ${r.name}` : ""}
+                      {r.floorLabel ? ` · Tầng ${r.floorLabel}` : ""}
+                    </option>
+                  ))}
+              </select>
+              {filteredRooms.length === 0 && (
+                <p role="status">Không tìm thấy phòng phù hợp.</p>
+              )}
+            </>
+          )}
         </div>
-        <div>
-          {activeAssetsOnly && <><label htmlFor={`${prefix}-equipment`}>Thiết bị</label>
-          <select id={`${prefix}-equipment`} aria-label="Loại thiết bị" value={value.equipmentType} onChange={e => change({...value, equipmentType:e.target.value, assetId:""})}>
-            <option value="">Chưa xác định / sự cố tại phòng</option>
-            <option value="AC">Điều hòa</option>
-            <option value="PROJECTOR">Máy chiếu</option>
-            <option value="PC_AUDIO">Máy tính &amp; loa</option>
-          </select></>}
-          <label htmlFor={`${prefix}-asset`}>Thiết bị kiểm kê (nếu đã xác định)</label>
-          <select id={`${prefix}-asset`}
-            aria-label="Thiết bị"
-            aria-describedby={selectedRetired ? retiredHint : undefined}
-            value={value.assetId}
-            onChange={(e) => change({ ...value, assetId: e.target.value })}
-          >
-            <option value="">Chưa xác định / sự cố tại phòng</option>
-            {roomAssets.map((asset) => {
-              const retired = activeAssetsOnly && asset.state === "retired";
-              return (
-                <option key={asset.id} value={asset.id} disabled={retired}>
-                  {asset.name}{retired ? " · Đã ngừng sử dụng" : ""}
-                </option>
-              );
-            })}
-          </select>
-        </div>
+        {!activeAssetsOnly && (
+          <div>
+            {activeAssetsOnly && (
+              <>
+                <label htmlFor={`${prefix}-equipment`}>Thiết bị</label>
+                <select
+                  id={`${prefix}-equipment`}
+                  aria-label="Loại thiết bị"
+                  value={value.equipmentType}
+                  onChange={(e) =>
+                    change({
+                      ...value,
+                      equipmentType: e.target.value,
+                      assetId: "",
+                    })
+                  }
+                >
+                  <option value="">Chưa xác định / sự cố tại phòng</option>
+                  <option value="AC">Điều hòa</option>
+                  <option value="PROJECTOR">Máy chiếu</option>
+                  <option value="PC_AUDIO">Máy tính &amp; loa</option>
+                </select>
+              </>
+            )}
+            <label htmlFor={`${prefix}-asset`}>
+              Thiết bị kiểm kê (nếu đã xác định)
+            </label>
+            <select
+              id={`${prefix}-asset`}
+              aria-label="Thiết bị"
+              aria-describedby={selectedRetired ? retiredHint : undefined}
+              value={value.assetId}
+              onChange={(e) => change({ ...value, assetId: e.target.value })}
+            >
+              <option value="">Chưa xác định / sự cố tại phòng</option>
+              {roomAssets.map((asset) => {
+                const retired = activeAssetsOnly && asset.state === "retired";
+                return (
+                  <option key={asset.id} value={asset.id} disabled={retired}>
+                    {asset.name}
+                    {retired ? " · Đã ngừng sử dụng" : ""}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        )}
       </div>
       {selectedRetired && (
         <p className="hint" id={retiredHint}>
@@ -2503,14 +2787,16 @@ function Actions({
             <p>{item.facilityWork.budget.reason}</p>
           </div>
         )}
-      {university && estimate && (has("approve_budget") || has("reject_budget")) && (
-        <div className="decision-summary" aria-label="Dự toán cần duyệt">
-          <span>Dự toán bản {estimate.revision} cần duyệt</span>
-          <strong>{amountVnd(estimate.amount)}</strong>
-          <p>Phạm vi. {estimate.scope}</p>
-          <p>{estimate.reason}</p>
-        </div>
-      )}
+      {university &&
+        estimate &&
+        (has("approve_budget") || has("reject_budget")) && (
+          <div className="decision-summary" aria-label="Dự toán cần duyệt">
+            <span>Dự toán bản {estimate.revision} cần duyệt</span>
+            <strong>{amountVnd(estimate.amount)}</strong>
+            <p>Phạm vi. {estimate.scope}</p>
+            <p>{estimate.reason}</p>
+          </div>
+        )}
       {university && (
         <FacilityActions
           caseId={item.id}

@@ -21,46 +21,56 @@ try {
   await page.goto(
     `http://127.0.0.1:${address.port}/test/fixtures/room-fields.html`,
   );
-  const search = page.getByRole("searchbox", { name: "Tìm phòng" });
+  const campus = page.getByRole("combobox", { name: "Campus" });
+  const floor = page.getByRole("combobox", { name: "Tầng" });
   const rooms = page.getByRole("combobox", { name: "Phòng", exact: true });
-  await search.fill("Jack Kilby");
-  await page.waitForFunction(
-    () =>
-      document.querySelectorAll('select[aria-label="Phòng"] option').length ===
-      2,
-  );
-  await rooms.selectOption("MCCG01");
-  await page
-    .getByRole("combobox", { name: "Loại thiết bị" })
-    .selectOption("PC_AUDIO");
+  assert.equal(await floor.isDisabled(), true);
+  assert.equal(await rooms.isDisabled(), true);
+  await campus.selectOption("Lewis Campus");
+  await floor.selectOption("2");
+  await rooms.selectOption("LEW201");
   assert.equal(
-    JSON.parse(await page.getByTestId("payload").textContent()).equipmentType,
-    "PC_AUDIO",
+    JSON.parse(await page.getByTestId("payload").textContent()).roomId,
+    "LEW201",
   );
-  await search.fill("mcc101");
-  await rooms.selectOption("MCC101");
+  assert.equal(await page.getByRole("searchbox").count(), 0);
   assert.equal(
-    await page.getByRole("combobox", { name: "Loại thiết bị" }).inputValue(),
+    await page.getByRole("combobox", { name: "Loại thiết bị" }).count(),
+    0,
+  );
+  assert.equal(
+    (await rooms.locator("option").allTextContents()).some((text) =>
+      text.includes("LEGACY101"),
+    ),
+    false,
+  );
+  await campus.selectOption("McCarthy Campus");
+  assert.equal(
+    JSON.parse(await page.getByTestId("payload").textContent()).roomId,
     "",
   );
-  await search.fill("phong y te");
-  await rooms.selectOption("LEW201");
-  await search.fill("nonexistent-room");
-  await page.getByText("Không tìm thấy phòng phù hợp.").waitFor();
+  assert.equal(await floor.inputValue(), "");
+  await page.getByRole("button", { name: "Mô phỏng QR LEW201" }).click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('select[aria-label="Campus"]')?.value ===
+      "Lewis Campus",
+  );
+  assert.equal(await campus.inputValue(), "Lewis Campus");
+  assert.equal(await floor.inputValue(), "2");
   assert.equal(await rooms.inputValue(), "LEW201");
-  await search.fill("LEGACY101");
-  await page.getByText("Không tìm thấy phòng phù hợp.").waitFor();
-  await page.getByRole("checkbox", {name:"Gồm phòng demo/lịch sử"}).check();
-  await rooms.selectOption("LEGACY101");
-  await page.getByRole("checkbox", {name:"Gồm phòng demo/lịch sử"}).uncheck();
-  assert.equal(await rooms.inputValue(), "LEGACY101");
-  await search.fill("LEW201");
-  await rooms.selectOption("LEW201");
+  await page.setViewportSize({ width: 360, height: 760 });
+  assert.equal(
+    await page.evaluate(() => {
+      const fields = document.querySelector("fieldset");
+      return Boolean(fields && fields.scrollWidth <= fields.clientWidth);
+    }),
+    true,
+  );
   assert.deepEqual(errors, []);
   await mkdir(new URL("../../../test-results/rooms/", import.meta.url), {
     recursive: true,
   });
-  await search.fill("LEW201");
   await page.screenshot({
     path: fileURLToPath(
       new URL("../../../test-results/rooms/report-fields.png", import.meta.url),
@@ -68,7 +78,7 @@ try {
     fullPage: true,
   });
   console.log(
-    "PASS: room name/code search, unaccented Vietnamese, unnamed room, device groups, reset and no-match handling",
+    "PASS: reporter Campus → Tầng → Phòng cascade, source-only rooms, reset and mobile layout",
   );
 } finally {
   await browser.close();
