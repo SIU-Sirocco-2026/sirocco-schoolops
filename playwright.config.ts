@@ -10,7 +10,7 @@ export default defineConfig({
   workers: 1,
   retries: process.env.CI ? 1 : 0,
   failOnFlakyTests: Boolean(process.env.CI),
-  metadata: evidenceContext(),
+  metadata: await evidenceContext(),
   reporter: [
     ["list"],
     ["html", { open: "never" }],

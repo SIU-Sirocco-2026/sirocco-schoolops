@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { evidenceContext } from "./evidence.mjs";
 import { local } from "./local-config.mjs";
-const provenance = evidenceContext();
+const provenance = await evidenceContext();
 const root = resolve(import.meta.dirname, "..");
 const env = Object.fromEntries(
   (await readFile(resolve(root, ".env"), "utf8"))
