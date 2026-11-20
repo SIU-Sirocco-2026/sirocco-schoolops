@@ -2284,7 +2284,28 @@ export function ReportFields({
 }) {
   const [roomQuery, setRoomQuery] = useState("");
   const [includeLegacyRooms, setIncludeLegacyRooms] = useState(false);
+  const selectedRoom = catalog.rooms.find((room) => room.id === value.roomId);
+  const [campus, setCampus] = useState(selectedRoom?.building || "");
+  const [floor, setFloor] = useState(selectedRoom?.floorLabel || "");
   const hasSourceRooms = catalog.rooms.some(r => r.source === "room.txt");
+  const reporterRooms = catalog.rooms.filter(
+    (room) => !hasSourceRooms || room.source === "room.txt" || room.id === value.roomId,
+  );
+  const campuses = [...new Set(reporterRooms.map((room) => room.building).filter(Boolean))].sort((a, b) => a!.localeCompare(b!, "vi"));
+  const floors = [...new Set(reporterRooms.filter((room) => room.building === campus).map((room) => room.floorLabel).filter(Boolean))].sort((a, b) => a!.localeCompare(b!, "vi", { numeric: true }));
+  const reporterFloorRooms = reporterRooms.filter(
+    (room) => room.building === campus && room.floorLabel === floor,
+  );
+  useEffect(() => {
+    const room = catalog.rooms.find((candidate) => candidate.id === value.roomId);
+    if (room) {
+      setCampus(room.building || "");
+      setFloor(room.floorLabel || "");
+    } else if (!value.roomId) {
+      setCampus("");
+      setFloor("");
+    }
+  }, [value.roomId]);
   const normalized = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/đ/g, "d").trim();
   const filteredRooms = catalog.rooms.filter(r => (!hasSourceRooms || includeLegacyRooms || r.source === "room.txt") && normalized([r.id, r.code, r.name, r.building, r.floorLabel].join(" ")).includes(normalized(roomQuery)));
   const roomAssets = catalog.assets.filter((asset) => asset.room_id === value.roomId);
@@ -2296,6 +2317,31 @@ export function ReportFields({
     <fieldset disabled={disabled} className="report-fields">
       <div className="field-pair">
         <div>
+          {activeAssetsOnly ? <>
+          <label htmlFor={`${prefix}-campus`}>Campus</label>
+          <select id={`${prefix}-campus`} aria-label="Campus" required value={campus} onChange={(e) => {
+            setCampus(e.target.value); setFloor("");
+            change({ ...value, roomId: "", assetId: "", equipmentType: "" });
+          }}>
+            <option value="">Chọn campus</option>
+            {campuses.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+          <label htmlFor={`${prefix}-floor`}>Tầng</label>
+          <select id={`${prefix}-floor`} aria-label="Tầng" required disabled={!campus} value={floor} onChange={(e) => {
+            setFloor(e.target.value);
+            change({ ...value, roomId: "", assetId: "", equipmentType: "" });
+          }}>
+            <option value="">Chọn tầng</option>
+            {floors.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+          <label htmlFor={`${prefix}-room`}>Phòng</label>
+          <select id={`${prefix}-room`} aria-label="Phòng" required disabled={!floor} value={value.roomId} onChange={(e) =>
+            change({ ...value, roomId: e.target.value, assetId: "", equipmentType: "" })
+          }>
+            <option value="">Chọn phòng</option>
+            {reporterFloorRooms.map((r) => <option key={r.id} value={r.id}>{r.code || r.id}{r.name !== (r.code || r.id) ? ` · ${r.name}` : ""}</option>)}
+          </select>
+          </> : <>
           <label htmlFor={`${prefix}-room-query`}>Tìm phòng</label>
           <input id={`${prefix}-room-query`} type="search" placeholder="Nhập mã hoặc tên phòng…" value={roomQuery} onChange={e => setRoomQuery(e.target.value)} />
           {hasSourceRooms && <label><input type="checkbox" checked={includeLegacyRooms} onChange={e => setIncludeLegacyRooms(e.target.checked)} /> Gồm phòng demo/lịch sử</label>}
@@ -2316,8 +2362,9 @@ export function ReportFields({
             ))}
           </select>
           {filteredRooms.length === 0 && <p role="status">Không tìm thấy phòng phù hợp.</p>}
+          </>}
         </div>
-        <div>
+        {!activeAssetsOnly && <div>
           {activeAssetsOnly && <><label htmlFor={`${prefix}-equipment`}>Thiết bị</label>
           <select id={`${prefix}-equipment`} aria-label="Loại thiết bị" value={value.equipmentType} onChange={e => change({...value, equipmentType:e.target.value, assetId:""})}>
             <option value="">Chưa xác định / sự cố tại phòng</option>
@@ -2342,7 +2389,7 @@ export function ReportFields({
               );
             })}
           </select>
-        </div>
+        </div>}
       </div>
       {selectedRetired && (
         <p className="hint" id={retiredHint}>

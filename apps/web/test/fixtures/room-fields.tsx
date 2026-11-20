@@ -14,6 +14,7 @@ function Fixture() {
   });
   return (
     <form>
+      <button type="button" onClick={() => change(current => ({...current, roomId:"LEW201"}))}>Mô phỏng QR LEW201</button>
       <ReportFields
         value={value}
         change={change}
