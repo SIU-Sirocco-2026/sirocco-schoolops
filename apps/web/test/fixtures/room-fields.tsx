@@ -14,12 +14,6 @@ function Fixture() {
   });
   return (
     <form>
-      <button
-        type="button"
-        onClick={() => change((current) => ({ ...current, roomId: "LEW201" }))}
-      >
-        Mô phỏng QR LEW201
-      </button>
       <ReportFields
         value={value}
         change={change}
@@ -27,16 +21,13 @@ function Fixture() {
         disabled={false}
         activeAssetsOnly={true}
         catalog={{
-          rooms: [
-            ...sourceRooms.map((r) => ({
-              id: r.roomId,
-              name: r.roomName,
-              building: r.building,
-              floorLabel: r.floor,
+          rooms: [...sourceRooms.map((r) => ({
+            id: r.roomId,
+            name: r.roomName,
+            building: r.building,
+            floorLabel: r.floor,
               source: "room.txt",
-            })),
-            { id: "LEGACY101", name: "Legacy room" },
-          ],
+          })), {id:"LEGACY101",name:"Legacy room"}],
           assets: [],
           people: [],
           teams: [],
