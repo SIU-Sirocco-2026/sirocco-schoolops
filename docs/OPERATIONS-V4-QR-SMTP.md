@@ -37,7 +37,7 @@ Trong hộp in, đặt **Địa chỉ ứng dụng khi quét** thành URL mà đ
 
 ## SMTP và hộp thư cục bộ
 
-SMTP mặc định tắt. Chỉ tạo email giao việc G01 cho kỹ thuật viên đã được quản trị ghi địa chỉ xác nhận và bật đồng ý nhận thư trong màn giám sát. Địa chỉ/consent có revision và audit; worker kiểm lại quyền case, membership và opt-in ngay trước lần gửi. Email chỉ chứa thông báo chung cùng URL cần đăng nhập, không chứa tiêu đề/mô tả case.
+SMTP mặc định tắt. G01 tạo email giao việc cho kỹ thuật viên và email vòng đời cho người báo ở ba mốc: tiếp nhận, yêu cầu bổ sung và đóng hồ sơ. Người nhận phải được quản trị ghi địa chỉ đã xác nhận và bật đồng ý nhận thư trong màn giám sát. Địa chỉ/consent có revision và audit; worker kiểm lại vai trò, quyền case, membership và opt-in ngay trước lần gửi. Email chỉ chứa loại cập nhật, mã hồ sơ, thời gian và URL cần đăng nhập; không chứa tiêu đề, mô tả hoặc bằng chứng.
 
 Theo lựa chọn người dùng, SIU local dùng Mailpit, không cấu hình relay ra Internet. Giao diện hộp thư ở http://localhost:18025; cổng SMTP không mở ra host. Mailpit chạy trong network ứng dụng với volume riêng. Overlay tùy chọn nằm ở `compose.smtp-local.yaml`; môi trường SIU hiện dùng bản tương ứng trong `.local/compose.override.json`, nên `pnpm siu:up` giữ chế độ kiểm thử này.
 
@@ -71,7 +71,7 @@ pnpm demo:verify:smtp-local
 pnpm test:load:real
 ```
 
-`test:operations` tự tạo PostgreSQL và Mailpit riêng, kiểm SMTP thật, opt-out/thu hồi quyền, claim đồng thời, timeout, uncertain-send/redrive, lịch sử bảo trì, replay/revision và quyền metrics. Không dùng database SIU cho bài integration này.
+`test:operations` tự tạo PostgreSQL và Mailpit riêng, kiểm email giao việc và ba email vòng đời, opt-out/thu hồi quyền, claim đồng thời, timeout, uncertain-send/redrive, lịch sử bảo trì, replay/revision và quyền metrics. Không dùng database SIU cho bài integration này.
 
 `test:load:real` chỉ nhận môi trường `dataMode=reference`, tạo dữ liệu tổng hợp, chạy mức 10/25/50 phiên OIDC đồng thời qua gateway/API/Core/Flowable. Các phiên tải dùng tài khoản reporter reference; đây không phải 50 tài khoản cá nhân khác nhau. Mỗi mức có thêm một luồng đầy đủ qua bốn vai trò, upload/quét ảnh và nghiệm thu sau nhóm tạo/rút hồ sơ. Ảnh RGB tổng hợp 640×640 khoảng 1,2 MB; bài này chưa đo 50 lượt upload đồng thời. Các mức cách nhau hơn một cửa sổ quota; không thay giới hạn gateway 300 request/phút theo IP chung, không tự retry để che lỗi 429.
 
