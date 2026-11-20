@@ -31,9 +31,9 @@ paths:
         "403": { description: Requires current enabled admin membership }
   /api/operations/email-contacts:
     get:
-      summary: Admin lists active technicians and their current email opt-in configuration
+      summary: Admin lists active reporters/technicians and their email opt-in configuration
       responses:
-        "200": { description: Recipient ID, display name, email, optedIn and optimistic revision }
+        "200": { description: Recipient ID, display name, roles, email, optedIn and optimistic revision }
         "403": { description: Admin required }
   /api/operations/email-contacts/{id}:
     parameters:
@@ -56,7 +56,7 @@ paths:
         "200": { description: Updated optimistic revision }
         "400": { description: Invalid email, consent or revision }
         "403": { description: Admin required }
-        "404": { description: Enabled technician not found }
+        "404": { description: Enabled reporter or technician not found }
         "409": { description: Stale contact revision }
   /api/campus/assets/{id}/maintenance:
     parameters:

@@ -25,6 +25,7 @@ type Status = {
 type Contact = {
   id: string;
   name: string;
+  roles: string[];
   email: string;
   optedIn: boolean;
   revision: number;
@@ -241,11 +242,11 @@ export function Operations({ request }: { request: WorkspaceRequest }) {
         )}
       </section>
       <section className="panel">
-        <h2>Người nhận email giao việc</h2>
+        <h2>Người nhận email SchoolOps</h2>
         <p>
-          Chỉ bật địa chỉ đã được người nhận xác nhận và đồng ý nhận thông báo.
-          Email chỉ dẫn tới ứng dụng; quyền được kiểm tra lại khi gửi và khi mở
-          hồ sơ.
+          Cấu hình cho người báo nhận cập nhật vòng đời hồ sơ và kỹ thuật viên
+          nhận thông báo giao việc. Chỉ bật địa chỉ đã được người nhận xác nhận
+          và đồng ý; quyền được kiểm tra lại ngay trước khi gửi.
         </p>
         {notice && <p role="status">{notice}</p>}
         <form
@@ -305,10 +306,10 @@ export function Operations({ request }: { request: WorkspaceRequest }) {
                   setNotice("");
                 }}
               >
-                <option value="">Chọn kỹ thuật viên</option>
+                <option value="">Chọn người nhận</option>
                 {contacts.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {c.name} · {c.roles.includes("reporter") ? "Người báo" : "Kỹ thuật viên"}
                   </option>
                 ))}
               </select>
