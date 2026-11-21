@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Danh mục phòng SIU từ room.txt
 
-Nguồn: [room.txt](../surveys/room.txt), gồm 71 phòng có mã và 7 khu vực chưa có mã. Phòng thiếu tên vẫn được nhập với tên hiển thị bằng mã phòng. Khu vực thiếu mã được giữ nguyên tên và tầng trong dữ liệu nguồn và thông tin tòa nhà; không tự đặt mã phòng.
+Nguồn: [room.txt](../surveys/room.txt), gồm 78 phòng có mã và không còn khu vực thiếu mã. Phòng thiếu tên vẫn được nhập với tên hiển thị bằng mã phòng. Mã Nhà hát Diên Hồng là `DOAG01`; mã Thư viện Trần Nhân Tông là `DOA101`.
 
 ## Tích hợp và cập nhật
 

@@ -27,7 +27,7 @@ test("supplied room list retains actual codes, names and unmapped venues without
     ),
   );
   assert.ok(catalog.rows.some((row) => row.roomId === "ELIM01"));
-  assert.ok(catalog.venues.some((row) => row.name === "Nhà hát Diên Hồng"));
+  assert.ok(catalog.rows.some((row) => row.roomId === "DOAG01" && row.roomName === "Nhà hát Diên Hồng"));
   assert.ok(
     catalog.rows.every((row) => row.assetId === null && row.assetName === null),
   );

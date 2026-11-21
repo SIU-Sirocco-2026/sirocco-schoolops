@@ -1,5 +1,5 @@
 Lewis Campus
-Tầng Trệt:      Sảnh 8C
+Tầng Trệt:      LEWG01 - Sảnh 8C
 Tầng 1:         LEW101 - The Armstrong Center
                 LEW102 - The E-Library of Melvil Dewey
 Tầng 2:         LEW201 - Phòng y tế
@@ -19,7 +19,7 @@ Tầng 5:         LEW501 - Office of Research & Intl Relations
                 LEW503 - Galileo
                 LEW504 - Aristotle
                 LEW505 - Conference
-Tầng thượng:    Phòng nấu ăn + Khu ăn uống
+Tầng thượng:    LEW601 - Phòng nấu ăn + Khu ăn uống
 
 McCarthy Campus
 Tầng trệt:      MCCG01 - Jack Kilby Lab
@@ -56,13 +56,13 @@ Tầng 4:         FLE401 - Robert Solow
                 FLE403 - Ernest Rutherford
 Tầng 5:         FLE501 - Conference
                 FLE502 - Media
-Tầng thượng:    Quầy bar + khu ăn uống
+Tầng thượng:    FLE601 - Quầy bar + khu ăn uống
 
 Đông A Campus
-Tầng Trệt:      Nhà hát Diên Hồng
-Tầng M:         Phòng âm thanh
-Tầng 1:         Thư viện Trần Nhân Tông
-Tầng 2:         Khu ăn uống + nghỉ ngơi
+Tầng Trệt:      DOAG01 - Nhà hát Diên Hồng
+Tầng M:         DOAM01 - Phòng âm thanh
+Tầng 1:         DOA101 - Thư viện Trần Nhân Tông
+Tầng 2:         DOA201 - Khu ăn uống + nghỉ ngơi
 Tầng 3:         DOA301 - Philippe Kahn
                 DOA302 - Herbert A.Simon
                 DOA303

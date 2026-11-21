@@ -51,7 +51,7 @@ test(
         "SELECT r.*,d.floor_label,d.floor,d.code,d.capacity,d.accessible FROM rooms r JOIN room_details d ON d.room_id=r.id WHERE d.provenance->>'source'='room.txt'",
       )
     ).rows;
-    assert.equal(actual.length, 71);
+    assert.equal(actual.length, sourceRooms.length);
     assert.equal(actual.find((r) => r.code === "MCC101").name, "MCC101");
   assert.equal(actual.find((r) => r.code === "MCC101").capacity, null);
   assert.equal(actual.find((r) => r.code === "MCC101").accessible, null);
@@ -348,7 +348,7 @@ test(
       (await pool.query("SELECT * FROM assets ORDER BY id")).rows,
       historyBefore,
     );
-    assert.equal(sourceRooms.length, 71);
+    assert.equal(sourceRooms.length, 78);
     durations.sort((a, b) => a - b);
     t.diagnostic(
       JSON.stringify({

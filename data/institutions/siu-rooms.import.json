@@ -2,6 +2,13 @@
   "rows": [
     {
       "building": "Lewis Campus",
+      "roomId": "LEWG01",
+      "roomName": "Sảnh 8C",
+      "assetId": null,
+      "assetName": null
+    },
+    {
+      "building": "Lewis Campus",
       "roomId": "LEW101",
       "roomName": "The Armstrong Center",
       "assetId": null,
@@ -130,6 +137,13 @@
       "building": "Lewis Campus",
       "roomId": "LEW505",
       "roomName": "Conference",
+      "assetId": null,
+      "assetName": null
+    },
+    {
+      "building": "Lewis Campus",
+      "roomId": "LEW601",
+      "roomName": "Phòng nấu ăn + Khu ăn uống",
       "assetId": null,
       "assetName": null
     },
@@ -354,6 +368,41 @@
       "building": "Fleming Campus",
       "roomId": "FLE502",
       "roomName": "Media",
+      "assetId": null,
+      "assetName": null
+    },
+    {
+      "building": "Fleming Campus",
+      "roomId": "FLE601",
+      "roomName": "Quầy bar + khu ăn uống",
+      "assetId": null,
+      "assetName": null
+    },
+    {
+      "building": "Đông A Campus",
+      "roomId": "DOAG01",
+      "roomName": "Nhà hát Diên Hồng",
+      "assetId": null,
+      "assetName": null
+    },
+    {
+      "building": "Đông A Campus",
+      "roomId": "DOAM01",
+      "roomName": "Phòng âm thanh",
+      "assetId": null,
+      "assetName": null
+    },
+    {
+      "building": "Đông A Campus",
+      "roomId": "DOA101",
+      "roomName": "Thư viện Trần Nhân Tông",
+      "assetId": null,
+      "assetName": null
+    },
+    {
+      "building": "Đông A Campus",
+      "roomId": "DOA201",
+      "roomName": "Khu ăn uống + nghỉ ngơi",
       "assetId": null,
       "assetName": null
     },

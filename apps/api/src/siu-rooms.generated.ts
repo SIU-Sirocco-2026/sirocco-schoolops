@@ -3,6 +3,15 @@
 export const sourceRooms = [
   {
     "building": "Lewis Campus",
+    "roomId": "LEWG01",
+    "roomName": "Sảnh 8C",
+    "assetId": null,
+    "assetName": null,
+    "floor": "Trệt",
+    "sourceLine": 2
+  },
+  {
+    "building": "Lewis Campus",
     "roomId": "LEW101",
     "roomName": "The Armstrong Center",
     "assetId": null,
@@ -171,6 +180,15 @@ export const sourceRooms = [
     "assetName": null,
     "floor": "5",
     "sourceLine": 21
+  },
+  {
+    "building": "Lewis Campus",
+    "roomId": "LEW601",
+    "roomName": "Phòng nấu ăn + Khu ăn uống",
+    "assetId": null,
+    "assetName": null,
+    "floor": "thượng",
+    "sourceLine": 22
   },
   {
     "building": "McCarthy Campus",
@@ -461,6 +479,51 @@ export const sourceRooms = [
     "sourceLine": 58
   },
   {
+    "building": "Fleming Campus",
+    "roomId": "FLE601",
+    "roomName": "Quầy bar + khu ăn uống",
+    "assetId": null,
+    "assetName": null,
+    "floor": "thượng",
+    "sourceLine": 59
+  },
+  {
+    "building": "Đông A Campus",
+    "roomId": "DOAG01",
+    "roomName": "Nhà hát Diên Hồng",
+    "assetId": null,
+    "assetName": null,
+    "floor": "Trệt",
+    "sourceLine": 62
+  },
+  {
+    "building": "Đông A Campus",
+    "roomId": "DOAM01",
+    "roomName": "Phòng âm thanh",
+    "assetId": null,
+    "assetName": null,
+    "floor": "M",
+    "sourceLine": 63
+  },
+  {
+    "building": "Đông A Campus",
+    "roomId": "DOA101",
+    "roomName": "Thư viện Trần Nhân Tông",
+    "assetId": null,
+    "assetName": null,
+    "floor": "1",
+    "sourceLine": 64
+  },
+  {
+    "building": "Đông A Campus",
+    "roomId": "DOA201",
+    "roomName": "Khu ăn uống + nghỉ ngơi",
+    "assetId": null,
+    "assetName": null,
+    "floor": "2",
+    "sourceLine": 65
+  },
+  {
     "building": "Đông A Campus",
     "roomId": "DOA301",
     "roomName": "Philippe Kahn",
@@ -641,47 +704,4 @@ export const sourceRooms = [
     "sourceLine": 87
   }
 ];
-export const sourceVenues = [
-  {
-    "building": "Lewis Campus",
-    "floor": "Trệt",
-    "name": "Sảnh 8C",
-    "sourceLine": 2
-  },
-  {
-    "building": "Lewis Campus",
-    "floor": "thượng",
-    "name": "Phòng nấu ăn + Khu ăn uống",
-    "sourceLine": 22
-  },
-  {
-    "building": "Fleming Campus",
-    "floor": "thượng",
-    "name": "Quầy bar + khu ăn uống",
-    "sourceLine": 59
-  },
-  {
-    "building": "Đông A Campus",
-    "floor": "Trệt",
-    "name": "Nhà hát Diên Hồng",
-    "sourceLine": 62
-  },
-  {
-    "building": "Đông A Campus",
-    "floor": "M",
-    "name": "Phòng âm thanh",
-    "sourceLine": 63
-  },
-  {
-    "building": "Đông A Campus",
-    "floor": "1",
-    "name": "Thư viện Trần Nhân Tông",
-    "sourceLine": 64
-  },
-  {
-    "building": "Đông A Campus",
-    "floor": "2",
-    "name": "Khu ăn uống + nghỉ ngơi",
-    "sourceLine": 65
-  }
-];
+export const sourceVenues: { building: string; floor: string; name: string; sourceLine: number }[] = [];

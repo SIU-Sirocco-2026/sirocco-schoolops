@@ -1,8 +1,13 @@
 {
   "source": "data/surveys/room.txt",
   "basis": "user-supplied; not independently verified",
-  "sourceSha256": "4e800dcd6d3f0660fee18ebf3d2f1091e2e6d588259825b0a0066d5906f5a53d",
+  "sourceSha256": "d0513febe42e56200124f7731ce434da625544b28a4df684e40ced62d4e489ee",
   "rooms": [
+    {
+      "roomId": "LEWG01",
+      "floor": "Trệt",
+      "sourceLine": 2
+    },
     {
       "roomId": "LEW101",
       "floor": "1",
@@ -97,6 +102,11 @@
       "roomId": "LEW505",
       "floor": "5",
       "sourceLine": 21
+    },
+    {
+      "roomId": "LEW601",
+      "floor": "thượng",
+      "sourceLine": 22
     },
     {
       "roomId": "MCCG01",
@@ -259,6 +269,31 @@
       "sourceLine": 58
     },
     {
+      "roomId": "FLE601",
+      "floor": "thượng",
+      "sourceLine": 59
+    },
+    {
+      "roomId": "DOAG01",
+      "floor": "Trệt",
+      "sourceLine": 62
+    },
+    {
+      "roomId": "DOAM01",
+      "floor": "M",
+      "sourceLine": 63
+    },
+    {
+      "roomId": "DOA101",
+      "floor": "1",
+      "sourceLine": 64
+    },
+    {
+      "roomId": "DOA201",
+      "floor": "2",
+      "sourceLine": 65
+    },
+    {
       "roomId": "DOA301",
       "floor": "3",
       "sourceLine": 66
@@ -359,49 +394,6 @@
       "sourceLine": 87
     }
   ],
-  "venuesWithoutCodes": [
-    {
-      "building": "Lewis Campus",
-      "floor": "Trệt",
-      "name": "Sảnh 8C",
-      "sourceLine": 2
-    },
-    {
-      "building": "Lewis Campus",
-      "floor": "thượng",
-      "name": "Phòng nấu ăn + Khu ăn uống",
-      "sourceLine": 22
-    },
-    {
-      "building": "Fleming Campus",
-      "floor": "thượng",
-      "name": "Quầy bar + khu ăn uống",
-      "sourceLine": 59
-    },
-    {
-      "building": "Đông A Campus",
-      "floor": "Trệt",
-      "name": "Nhà hát Diên Hồng",
-      "sourceLine": 62
-    },
-    {
-      "building": "Đông A Campus",
-      "floor": "M",
-      "name": "Phòng âm thanh",
-      "sourceLine": 63
-    },
-    {
-      "building": "Đông A Campus",
-      "floor": "1",
-      "name": "Thư viện Trần Nhân Tông",
-      "sourceLine": 64
-    },
-    {
-      "building": "Đông A Campus",
-      "floor": "2",
-      "name": "Khu ăn uống + nghỉ ngơi",
-      "sourceLine": 65
-    }
-  ],
+  "venuesWithoutCodes": [],
   "assets": []
 }

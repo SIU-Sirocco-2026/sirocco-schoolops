@@ -49,5 +49,5 @@ test("current building and floor views follow room.txt including basement, unnam
   assert.match(sourceFor("SIU-MCC")!.floors.find(f=>f.level==="1")!.use, /MCC101/);
   assert.equal(sourceFor("SIU-DOA")!.floors.find(f=>f.level==="4")!.rooms, 6);
   assert.match(sourceFor("SIU-DOA")!.floors.find(f=>f.level.toLowerCase()==="trệt")!.use, /Diên Hồng/);
-  assert.equal(current.flatMap(c=>c.floors).reduce((n,f)=>n+(f.rooms||0),0), 71);
+  assert.equal(current.flatMap(c=>c.floors).reduce((n,f)=>n+(f.rooms||0),0), 78);
 });
