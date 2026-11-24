@@ -175,18 +175,18 @@ Browser Reporter đã tự động kiểm tra:
 - fieldset không tràn ngang ở viewport rộng 360 px;
 - không phát sinh lỗi JavaScript trên trang.
 
-### Chưa được tuyên bố đạt
+### Cập nhật nghiệm thu Docker ngày 24/11/2026
 
-`pnpm test:operations` chưa chạy hoàn tất vì Docker daemon không hoạt động trên máy kiểm thử. Docker CLI có mặt nhưng không kết nối được `dockerDesktopLinuxEngine`.
+Docker Desktop đã được khởi động đúng từ bản cài theo tài khoản Windows và `pnpm test:operations` đã đạt trên PostgreSQL/Mailpit thật. Lần chạy đầu phát hiện constraint database cũ chưa cho phép ba `event_type` Reporter; migration 29 đã mở rộng constraint mà không sửa dữ liệu cũ. Lần chạy lại đạt hoàn toàn.
 
-Do đó, chưa được khẳng định các kịch bản sau đã đạt trong môi trường container của lần bàn giao này:
+Các kịch bản sau đã đạt trong container cô lập:
 
 - PostgreSQL transaction thật cho notification lifecycle;
 - sáu thư trong Mailpit của kịch bản tích hợp;
 - opt-out/thu hồi quyền trong integration test;
 - SMTP timeout, uncertain delivery và redrive trên Mailpit.
 
-Các test đã được bổ sung vào source, nhưng bắt buộc phải chạy lại khi Docker hoạt động trước khi merge.
+Migration được kiểm tra lặp an toàn và xác nhận đủ bốn loại sự kiện email. Công cụ `pnpm smtp:preflight` cũng đã đạt với Mailpit tạm thời và xác nhận không gửi thư. SMTP Algo thật vẫn chưa thể thử vì chưa được cấp host/credential chính thức.
 
 ## 5. Cấu hình SMTP thật còn cần nhuy2k6/SIU cung cấp
 
@@ -216,8 +216,8 @@ Không gửi password trong issue, PR, commit hoặc nhóm chat công khai. Secr
 
 - [ ] `nhuy2k6` review diff nghiệp vụ và giao diện.
 - [ ] Xác nhận giữ hoặc bỏ trường Tiêu đề.
-- [ ] Bật Docker daemon.
-- [ ] Chạy `pnpm test:operations` và phải đạt.
+- [x] Bật Docker daemon.
+- [x] Chạy `pnpm test:operations` và đạt trên PostgreSQL/Mailpit cô lập.
 - [ ] Mở Mailpit, kiểm tra đủ thư và nội dung không lộ dữ liệu hồ sơ.
 - [ ] Chạy lại CI/release gates trên commit cuối của PR.
 - [ ] Kiểm tra form Reporter trên điện thoại hoặc viewport thật.
@@ -257,4 +257,4 @@ Tạo PR từ:
 
 sang nhánh tích hợp mới nhất do `nhuy2k6` chỉ định. Không nên chọn `main` theo phỏng đoán. Sau khi rebase/merge với nhánh đích, chạy lại toàn bộ test vì code workflow hoặc UI của `nhuy2k6` có thể đã thay đổi.
 
-Kết luận: phần chức năng và kiểm thử không phụ thuộc Docker đã hoàn thành. Điều kiện còn thiếu để nghiệm thu đầy đủ là chạy integration PostgreSQL/Mailpit bằng Docker, xác nhận nghiệp vụ với `nhuy2k6` và nhận cấu hình SMTP chính thức qua kênh an toàn.
+Kết luận: phần chức năng, migration và kiểm thử PostgreSQL/Mailpit đã hoàn thành. Điều kiện còn thiếu cho email Internet là xác nhận nghiệp vụ với `nhuy2k6`, nhận cấu hình SMTP chính thức qua kênh an toàn, chạy `pnpm smtp:preflight`, rồi gửi thử có kiểm soát đến người nhận đã đồng ý.
