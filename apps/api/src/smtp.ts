@@ -110,7 +110,11 @@ export function createSmtpSender(config: SmtpConfig, deadlineMs = 15000) {
         command: "RCPT TO",
       });
   };
-  return { send, close: () => transport.close() };
+  return {
+    send,
+    verify: () => transport.verify(),
+    close: () => transport.close(),
+  };
 }
 export function smtpFailure(error: unknown) {
   const e = error as { responseCode?: number; command?: string; code?: string };

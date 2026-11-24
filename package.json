@@ -66,6 +66,7 @@
     "demo:verify:v4": "node scripts/verify-g01-v4-operations.mjs",
     "demo:verify:operations-ui": "node scripts/verify-operations-ui.mjs",
     "demo:verify:smtp-local": "node scripts/verify-smtp-local.mjs",
+    "smtp:preflight": "pnpm --filter @sirocco/api exec tsx src/smtp-preflight.ts",
     "siu:up": "node scripts/siu.mjs up",
     "siu:stop": "node scripts/siu.mjs stop",
     "siu:status": "node scripts/siu.mjs status"

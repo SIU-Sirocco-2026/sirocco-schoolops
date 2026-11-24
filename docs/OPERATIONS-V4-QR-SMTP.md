@@ -49,6 +49,8 @@ docker compose -f compose.yaml -f compose.connected.yaml -f compose.smtp-local.y
 
 Để chuyển sang SMTP thật sau này, bỏ phần override Mailpit của API/worker trước, rồi cấu hình các biến `SMTP_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASSWORD`, `APP_PUBLIC_ORIGIN` theo `.env.example`. Nếu file override chứa cấu hình khác, giữ các phần đó. Không đưa thông tin đăng nhập vào Git. STARTTLS bắt buộc khi không dùng TLS trực tiếp; chế độ không mã hóa chỉ được cho phép với hộp thư local đã chỉ định.
 
+Trước khi bật worker với mail thật, nạp các biến bí mật ở môi trường vận hành rồi chạy `pnpm smtp:preflight`. Lệnh này xác minh cấu hình, kết nối TLS và đăng nhập SMTP nhưng **không gửi thư**; kết quả không in username/password. Sau khi preflight đạt mới thử gửi đến một địa chỉ đã xác nhận và đối chiếu hộp thư/spam. Không chạy lệnh với secret trên terminal được ghi log dùng chung.
+
 ### Khôi phục delivery
 
 In-app và email có claim riêng. Email gửi tối đa hai delivery trong một batch để chừa kết nối cho workflow và scanner; mỗi lần gửi có thời hạn tuyệt đối 15 giây. Lỗi kết nối chắc chắn chưa gửi được sẽ retry có giới hạn/backoff. Lần gửi chưa rõ kết quả, hoặc worker chết khi đã nhận một lượt gửi, chuyển dead-letter thay vì tự gửi lại.
