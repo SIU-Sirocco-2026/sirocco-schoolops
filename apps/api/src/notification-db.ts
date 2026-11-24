@@ -4,11 +4,10 @@ import type pg from "pg";
 /** Called by migrateSchoolOps inside the existing migration transaction. */
 export async function notificationMigration(db: pg.PoolClient) {
   if (
-    (await db.query("SELECT 1 FROM schema_migrations WHERE version=26"))
+    !(await db.query("SELECT 1 FROM schema_migrations WHERE version=26"))
       .rowCount
   )
-    return;
-  await db.query(`
+    await db.query(`
     CREATE TABLE notification_deliveries (
       id uuid PRIMARY KEY, event_id bigint NOT NULL REFERENCES case_events(id),
       recipient_id uuid NOT NULL REFERENCES memberships(subject_id),
@@ -43,4 +42,20 @@ export async function notificationMigration(db: pg.PoolClient) {
     );
     INSERT INTO schema_migrations(version) VALUES(26);
   `);
+  if (
+    !(await db.query("SELECT 1 FROM schema_migrations WHERE version=29"))
+      .rowCount
+  )
+    await db.query(`
+      ALTER TABLE notification_deliveries
+        DROP CONSTRAINT notification_deliveries_event_type_check;
+      ALTER TABLE notification_deliveries
+        ADD CONSTRAINT notification_deliveries_event_type_check CHECK(event_type IN (
+          'g01.assignment.created',
+          'g01.case.created',
+          'g01.supplement.requested',
+          'g01.case.closed'
+        ));
+      INSERT INTO schema_migrations(version) VALUES(29);
+    `);
 }

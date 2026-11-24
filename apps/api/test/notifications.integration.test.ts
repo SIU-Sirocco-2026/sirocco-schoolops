@@ -204,6 +204,28 @@ test(
           assert.deepEqual(
             (
               await pool.query(
+                "SELECT version FROM schema_migrations WHERE version IN (26,29) ORDER BY version",
+              )
+            ).rows.map((row) => row.version),
+            [26, 29],
+          );
+          const eventTypeConstraint = (
+            await pool.query(
+              `SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
+               WHERE conrelid='notification_deliveries'::regclass
+                 AND conname='notification_deliveries_event_type_check'`,
+            )
+          ).rows[0].definition as string;
+          for (const eventType of [
+            "g01.assignment.created",
+            "g01.case.created",
+            "g01.supplement.requested",
+            "g01.case.closed",
+          ])
+            assert.match(eventTypeConstraint, new RegExp(eventType));
+          assert.deepEqual(
+            (
+              await pool.query(
                 "SELECT id::text,case_id,event_id::text,recipient_id,created_at FROM case_notifications",
               )
             ).rows,
@@ -217,7 +239,9 @@ test(
         },
       );
       // Current enqueue/redrive supports email, while this fixture tests in-app delivery.
-      await pool.query("CREATE TABLE notification_email_contacts(subject_id uuid PRIMARY KEY REFERENCES memberships(subject_id),email text,opted_in boolean DEFAULT false); ALTER TABLE notification_deliveries ADD COLUMN dispatch_started_at timestamptz; ALTER TABLE notification_redrive_events ADD COLUMN accept_duplicate_risk boolean NOT NULL DEFAULT false");
+      await pool.query(
+        "CREATE TABLE notification_email_contacts(subject_id uuid PRIMARY KEY REFERENCES memberships(subject_id),email text,opted_in boolean DEFAULT false); ALTER TABLE notification_deliveries ADD COLUMN dispatch_started_at timestamptz; ALTER TABLE notification_redrive_events ADD COLUMN accept_duplicate_risk boolean NOT NULL DEFAULT false",
+      );
       await pool.query(
         "INSERT INTO notification_operator_grants(subject_id,can_view,can_redrive) VALUES($1,true,true)",
         [ids.operator],
