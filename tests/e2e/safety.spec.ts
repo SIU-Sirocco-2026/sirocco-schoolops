@@ -68,6 +68,7 @@ test("three safety roles complete a restricted case with shared UI, clean eviden
     exact: true,
   });
   if (await hazard.isVisible()) await hazard.selectOption("fire_exit");
+  await r!.getByLabel("Phòng", { exact: true }).selectOption({ index: 1 });
   await r!.getByLabel("Thiết bị", { exact: true }).selectOption("");
   await r!
     .getByLabel("Mô tả phản ánh", { exact: true })

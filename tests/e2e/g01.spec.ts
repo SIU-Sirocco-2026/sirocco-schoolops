@@ -61,6 +61,11 @@ async function open(page: Page, title: string) {
     expect(heading!.y).toBeGreaterThanOrEqual(sidebar!.y + sidebar!.height);
   }
 }
+async function chooseReportRoom(page: Page) {
+  await page.getByLabel("Campus", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("Tầng", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("Phòng", { exact: true }).selectOption({ index: 1 });
+}
 async function state(page: Page, label: string) {
   await expect(page.locator(".case-detail > .status")).toHaveText(label);
 }
@@ -123,11 +128,6 @@ test("G01 four browser roles complete both return loops with timeline, deadline 
   const fixtures = await client();
   const catalog = await fixtures.call("coordinator", "/g01/catalog");
   const facility = catalog.versions.adapter === "facility-v2";
-  const asset = catalog.assets.find(
-    (item: { id: string; room_id: string; state: string | null }) =>
-      item.room_id === "A101" && item.state !== "retired",
-  );
-  if (!asset) throw new Error("G01 browser fixture needs an available A101 asset");
   const contexts = await Promise.all(
     Array.from({ length: 4 }, () =>
       browser.newContext({ viewport: { width: 390, height: 844 } }),
@@ -136,15 +136,12 @@ test("G01 four browser roles complete both return loops with timeline, deadline 
   const [r, c, t, a] = (await Promise.all(
     contexts.map((ctx) => ctx.newPage()),
   )) as [Page, Page, Page, Page];
-  const title = `Thiết bị A101 hỏng ${Date.now()}`;
+  const title = `Thiết bị trong phòng hỏng ${Date.now()}`;
   await login(r, "reporter");
   await r.setViewportSize({ width: 390, height: 844 });
   await r.getByRole("button", { name: "Báo sự cố mới", exact: true }).click();
   await r.getByLabel("Tiêu đề sự cố", { exact: true }).fill(title);
-  await r.getByLabel("Phòng", { exact: true }).selectOption("A101");
-  await r
-    .getByLabel("Thiết bị", { exact: true })
-    .selectOption(asset.id);
+  await chooseReportRoom(r);
   await r
     .getByLabel("Mô tả sự cố", { exact: true })
     .fill("Máy chiếu không lên hình. Nội dung báo hỏng giả lập để kiểm thử.");
@@ -382,6 +379,7 @@ test("mobile quota errors retain the form and require an explicit retry with the
   await page
     .getByRole("button", { name: "Báo sự cố mới", exact: true })
     .click();
+  await chooseReportRoom(page);
   const title = `Kiểm chứng quota giả lập ${Date.now()}`;
   await page.getByLabel("Tiêu đề sự cố", { exact: true }).fill(title);
   await page
