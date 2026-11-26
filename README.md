@@ -4,7 +4,35 @@
 
 ## Chạy SIU SchoolOps
 
-Mở Docker Desktop (Linux containers) hoặc Docker Engine và kiểm tra `docker compose version`. Cần Git, GitHub CLI, Node.js 22.16.0 và pnpm 11.25.0. Đăng nhập GitHub CLI bằng tài khoản có quyền đọc repo SchoolOps.
+### 1. Cài công cụ
+
+Cần Git, GitHub CLI, Node.js từ 22.16.0, pnpm 11.25.0 và Docker Compose từ 2.24.4. Phiên bản Node dùng kiểm chứng được ghi trong [.nvmrc](.nvmrc). Trên Windows, cài công cụ trong PowerShell:
+
+```powershell
+winget install --exact --id Git.Git
+winget install --exact --id GitHub.cli
+winget install --exact --id OpenJS.NodeJS.LTS
+winget install --exact --id Docker.DockerDesktop
+```
+
+Mở lại terminal sau khi cài để cập nhật PATH. Mở Docker Desktop, chọn Linux containers và chờ engine sẵn sàng; hoàn tất yêu cầu WSL/restart nếu trình cài đặt thông báo. Trên Linux, cài Docker Engine cùng Compose plugin; xem [hướng dẫn cài chi tiết](docs/INSTALL.md).
+
+```powershell
+node --version
+npm --version
+npm install --global pnpm@11.25.0
+pnpm --version
+git --version
+gh --version
+docker info
+docker compose version
+```
+
+Nếu PowerShell chặn `pnpm.ps1`, dùng `pnpm.cmd` thay cho `pnpm` trong các lệnh bên dưới.
+
+### 2. Lấy source và cài hệ thống
+
+Đăng nhập GitHub CLI bằng tài khoản có quyền đọc repo SchoolOps. Chạy từ thư mục cha dành cho cả hai repo; `siu:setup` sẽ tạo `sirocco-core` cạnh `sirocco-schoolops`.
 
 ```bash
 gh auth login --hostname github.com
@@ -13,7 +41,15 @@ cd sirocco-schoolops
 pnpm siu:setup
 ```
 
-Lệnh cài tải đúng mã và SDK Core từ GitHub Releases, đặt Core cạnh SchoolOps, rồi khởi động hai dịch vụ và nạp dữ liệu mẫu SIU. Mở [SIU SchoolOps](http://localhost:3001), đăng nhập bằng `reporter` và dùng giá trị `DEMO_PASSWORD` trong file `.env` của SchoolOps. [Tài khoản và vai trò](docs/USER-GUIDE.md)
+Lệnh `siu:setup` tải mã và SDK Core theo `infra/core-dependency.json`, kiểm checksum, tự chạy `pnpm install --frozen-lockfile` ở cả hai repo, rồi khởi động hệ thống và nạp dữ liệu mẫu SIU. Không cần tự clone Core hoặc chạy `pnpm install` trước bước này. Nếu dùng checkout đã có cấu hình/dữ liệu, dùng `siu:up` theo bảng bên dưới; xem [cài từng thành phần](docs/INSTALL.md#cài-từng-thành-phần) khi cần cấu hình riêng.
+
+### 3. Kiểm tra và đăng nhập
+
+```powershell
+pnpm siu:status
+```
+
+Mở [SIU SchoolOps](http://localhost:3001), đăng nhập bằng `reporter` và dùng giá trị `DEMO_PASSWORD` trong file `.env` của SchoolOps. Dùng các tài khoản trong [hướng dẫn vai trò](docs/USER-GUIDE.md) để kiểm tra bàn giao hồ sơ. Admin xem **Tổng quan → Phiên bản hệ thống** để biết phiên bản Core do dịch vụ đang kết nối trả về và phiên bản SchoolOps riêng biệt.
 
 | Lệnh trong thư mục SchoolOps | Khi dùng |
 | --- | --- |
@@ -25,6 +61,22 @@ Lệnh cài tải đúng mã và SDK Core từ GitHub Releases, đặt Core cạ
 ## Làm việc trong VS Code
 
 Sau khi cài, mở [SIU.code-workspace](SIU.code-workspace). Explorer hiển thị hai repo Git cạnh nhau.
+
+Sau khi sửa source, kiểm tra trong thư mục SchoolOps:
+
+```powershell
+pnpm typecheck
+pnpm test
+pnpm build
+# Cài trình duyệt một lần trước khi chạy bộ kiểm thử giao diện
+pnpm exec playwright install chromium
+# Kiểm tra UI admin và trạng thái lỗi bằng fixture, không cần stack Docker
+node apps/web/test/admin-workspace.browser.mjs
+# Kiểm tra luồng trên cặp Core–SchoolOps đã khởi động
+pnpm test:e2e
+```
+
+`pnpm dev` mở Vite để phát triển UI; API/Core vẫn cần đang chạy và cấu hình theo [hướng dẫn kết nối](docs/CONNECTED-CORE.md). Khi chạy qua Docker, dùng `pnpm siu:up` để dựng lại image từ source hiện tại. Các bài kiểm thử cần dịch vụ thật phải dùng đúng cặp deployment; các lệnh kiểm thử gây lỗi/phục hồi ở phần dưới chỉ dành cho môi trường riêng.
 
 | Phần cần sửa | Thư mục |
 | --- | --- |
