@@ -82,7 +82,7 @@ export function FacilitySlaSettings({
     <details className="report-scope">
       <summary>Lịch SLA cho hồ sơ G01 phiên bản 4</summary>
       <p>
-        Lịch đề xuất cho bản thử · bản {policy.revision} · giờ Việt Nam. Thay
+        Lịch SLA đang cấu hình · bản {policy.revision} · giờ Việt Nam. Thay
         đổi áp dụng cho hồ sơ tạo sau khi lưu.
       </p>
       <form onSubmit={submit} onChange={() => setDirty(true)}>

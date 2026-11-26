@@ -321,13 +321,7 @@ export function Campus({
                 : "Phòng",
               institution?.counts.rooms,
             ],
-            [
-              institution?.branding?.code === "siu" &&
-              institution.dataMode === "reference"
-                ? "Thiết bị giả lập"
-                : "Thiết bị",
-              institution?.counts.assets,
-            ],
+            ["Thiết bị", institution?.counts.assets],
           ].map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
@@ -532,7 +526,7 @@ export function Campus({
             {tab === "rooms" && (
               <div>
                 <label htmlFor="campus-floor">Tầng</label>
-                {hasSourceRooms && <label><input type="checkbox" checked={includeLegacyRooms} onChange={e => {setIncludeLegacyRooms(e.target.checked);setFloor("");}} /> Gồm phòng demo/lịch sử</label>}
+                {hasSourceRooms && <label><input type="checkbox" checked={includeLegacyRooms} onChange={e => {setIncludeLegacyRooms(e.target.checked);setFloor("");}} /> Gồm phòng lưu trữ</label>}
                 <select id="campus-floor"
                   aria-label="Tầng"
                   value={floor}
@@ -803,11 +797,6 @@ export function Campus({
         </section>
       )}
       <p className="campus-provenance">
-        {institution?.dataMode === "reference"
-          ? institution.branding?.code === "siu"
-            ? "Bối cảnh SIU; phòng, thiết bị và hồ sơ đang dùng dữ liệu giả lập. "
-            : "Đại học giả định · Danh mục và tình huống vận hành tham chiếu. "
-          : ""}
         Ngày đến hạn lấy từ hồ sơ bảo trì, không tự xác nhận công việc đã hoàn
         tất.
       </p>

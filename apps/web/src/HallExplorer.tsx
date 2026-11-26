@@ -193,7 +193,7 @@ export function HallExplorer({
               </strong>
             </div>
             <div>
-              <span>Phòng giả lập</span>
+              <span>Phòng trong danh mục</span>
               <strong>{hall.roomCount}</strong>
             </div>
           </div>

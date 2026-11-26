@@ -169,10 +169,9 @@ export function HallDirectory({
         />
       )}
       <details className="institution-data-note">
-        <summary>Thông tin công bố và dữ liệu giả lập</summary>
-        <p>{institution.branding.dataNotice}</p>
+        <summary>Nguồn thông tin cơ sở</summary>
         <p>Danh sách tầng và phòng lấy từ room.txt do người dùng cung cấp. Phòng thiếu tên vẫn được giữ theo mã; các khu vực chưa có mã được liệt kê theo tầng.</p>
-        <p>Phòng và thiết bị demo có lịch sử vẫn được giữ trong danh mục. Có thể xem thêm bằng lựa chọn “Gồm phòng demo/lịch sử”.</p>
+        <p>Phòng và thiết bị có lịch sử vẫn được giữ trong danh mục. Chọn “Gồm phòng lưu trữ” để xem thêm.</p>
         <ul>
           {institution.branding.sources?.map((s) => (
             <li key={s.url}>

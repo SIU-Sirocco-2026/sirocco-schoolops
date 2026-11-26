@@ -69,7 +69,7 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.screenshot({ path: fileURLToPath(new URL("live-catalog-mobile.png", output)), fullPage: true });
   await page.getByRole("button", { name: "Không gian làm việc" }).click();
-  await page.getByRole("link", { name: "Giao diện admin cũ" }).click();
+  await page.getByRole("link", { name: "Không gian tác nghiệp" }).click();
   await page.getByRole("heading", { name: "Phiên bản đang dùng", exact: true }).waitFor();
   await page.screenshot({ path: fileURLToPath(new URL("legacy-admin-preserved.png", output)), fullPage: true });
   checks.push("Old admin link opens original Packs UI; new catalog fits 360px");

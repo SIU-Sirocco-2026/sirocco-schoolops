@@ -2344,7 +2344,7 @@ export function ReportFields({
           </> : <>
           <label htmlFor={`${prefix}-room-query`}>Tìm phòng</label>
           <input id={`${prefix}-room-query`} type="search" placeholder="Nhập mã hoặc tên phòng…" value={roomQuery} onChange={e => setRoomQuery(e.target.value)} />
-          {hasSourceRooms && <label><input type="checkbox" checked={includeLegacyRooms} onChange={e => setIncludeLegacyRooms(e.target.checked)} /> Gồm phòng demo/lịch sử</label>}
+          {hasSourceRooms && <label><input type="checkbox" checked={includeLegacyRooms} onChange={e => setIncludeLegacyRooms(e.target.checked)} /> Gồm phòng lưu trữ</label>}
           <label htmlFor={`${prefix}-room`}>Phòng</label>
           <select id={`${prefix}-room`}
             aria-label="Phòng"

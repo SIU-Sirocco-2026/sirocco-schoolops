@@ -210,7 +210,7 @@ try {
         "data-institution",
         "siu",
       );
-      await expect(page.locator(".env-badge")).toContainText("Dữ liệu giả lập");
+      await expect(page.locator(".env-badge")).toContainText("SIU");
       assert.ok(
         (await page.locator(".brand-mark").getAttribute("src")).endsWith(
           "siu-seal.png",

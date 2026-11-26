@@ -257,7 +257,7 @@ export function FacilitySettings({ request }: { request: Request }) {
                   <p>{site.note ?? `${site.floors.length} mục tầng trong room.txt`}</p>
                 </li>)}
               </ul>
-              <p>Đối chiếu mã phòng hiện có trước khi áp dụng. Mã tham chiếu SIU-REF thuộc dữ liệu giả lập. Thiếu mã hoặc tên thiết bị thì để trống cả hai cột thiết bị.</p>
+              <p>Đối chiếu mã phòng hiện có trước khi áp dụng. Thiếu mã hoặc tên thiết bị thì để trống cả hai cột thiết bị.</p>
               <a href={surveySource.url} target="_blank" rel="noreferrer">Mở danh sách room.txt</a>
             </details>
             <p>

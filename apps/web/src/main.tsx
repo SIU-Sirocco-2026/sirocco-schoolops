@@ -496,11 +496,7 @@ function App() {
             )}
             <span className="env-badge">
               <span className="small-dot" aria-hidden="true" />
-              {institution?.dataMode === "reference"
-                ? institution.branding?.code === "siu"
-                  ? "SIU · Dữ liệu giả lập"
-                  : "Đại học giả định"
-                : "Vận hành nội bộ"}
+              {institution?.shortName || "Vận hành nội bộ"}
             </span>
             {user && (
               <button
@@ -625,7 +621,7 @@ function App() {
                   <div>
                     <h2>Tạo nhiệm vụ kiểm tra</h2>
                     <p>
-                      Gửi một công việc cho kỹ thuật viên demo để kiểm tra luồng
+                      Gửi một công việc cho kỹ thuật viên để kiểm tra luồng
                       phối hợp.
                     </p>
                   </div>
@@ -742,7 +738,7 @@ function App() {
                       <dl>
                         <div>
                           <dt>Người xử lý</dt>
-                          <dd>Kỹ thuật viên demo</dd>
+                          <dd>Kỹ thuật viên</dd>
                         </div>
                         <div>
                           <dt>Thời gian tạo</dt>
@@ -800,11 +796,7 @@ function App() {
               {institution?.branding?.code === "siu" && " · Giao diện SIU"}
             </span>
             <span>
-              {institution?.dataMode === "reference"
-                ? institution.branding?.code === "siu"
-                  ? "Bối cảnh SIU · Dữ liệu vận hành giả lập"
-                  : "Đại học giả định · Dữ liệu vận hành tham chiếu"
-                : institution?.name || "SchoolOps"}
+              {institution?.name || "SchoolOps"}
             </span>
           </footer>
         </div>
