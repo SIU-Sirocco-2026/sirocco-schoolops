@@ -4,6 +4,7 @@ import type pg from "pg";
 import { z } from "zod";
 import { HttpError } from "./errors.js";
 import type { Principal } from "./auth.js";
+import { runtimeVersion } from "./runtime-version.js";
 
 export async function operationsStatus(pool: pg.Pool) {
   const start = performance.now();
@@ -113,6 +114,7 @@ export function operationsRouter(pool: pg.Pool) {
       );
     next();
   });
+  router.get("/runtime", async (_req, res) => res.json(await runtimeVersion()));
   router.get("/status", async (_req, res) =>
     res.json(await operationsStatus(pool)),
   );

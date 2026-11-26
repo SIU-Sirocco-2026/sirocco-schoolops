@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { createHash } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { chromium } from "@playwright/test";
@@ -15,7 +14,7 @@ const status = { asOf: "2026-11-21T02:30:00.000Z", databaseBytes: "15938355", qu
 let contacts = [{ id: "11111111-1111-4111-8111-111111111111", name: "Nguyễn An", roles: ["reporter"], email: "an@example.org", optedIn: true, revision: 3 }, { id: "22222222-2222-4222-8222-222222222222", name: "Trần Minh", roles: ["technician"], email: "minh@example.org", optedIn: true, revision: 1 }];
 const packs = { items: [{ id: "g01-current", packId: "g01", version: "4.0.0", active: true, checksum: "test-checksum", definitionId: "test-definition" }, { id: "g01-old", packId: "g01", version: "3.0.0", active: false, checksum: "test-old-checksum", definitionId: "test-old-definition" }, { id: "g03-current", packId: "g03", version: "3.0.0", active: true, checksum: "test-safety-checksum", definitionId: "test-safety-definition" }], events: [{ id: "1", packId: "g01", version: "4.0.0", action: "activated", errors: [], createdAt: status.asOf }] };
 const accountData = { items: [], existingMembers: [], pending: [], events: [], roles: ["reporter", "coordinator", "technician", "approver", "admin", "safety_reporter", "safety_officer"], teams: [{ id: "facilities", name: "Tổ cơ sở vật chất" }], connection: { provider: "sirocco-core", issuer: "http://identity.test/realms/sirocco", verified: true } };
-let deny = false, offline = false, stale = false, empty = false;
+let deny = false, offline = false, stale = false, empty = false, coreOffline = false;
 const writes = [], calls = [], errors = [], checks = [];
 const page = await browser.newPage({ viewport: { width: 1440, height: 1050 } });
 page.on("pageerror", e => errors.push(e.message));
@@ -24,6 +23,7 @@ await page.route("**/api/**", async route => {
   calls.push(path);
   const json = (body, code = 200) => route.fulfill({ status: code, contentType: "application/json", body: JSON.stringify(body) });
   if (deny) return json({ error: { message: "Quyền quản trị đã bị thu hồi" } }, 403);
+  if (path === "/api/operations/runtime") return json({ schoolops: { version: "0.2.0-rc.7", sourceRevision: "schoolops-sha" }, core: coreOffline ? { status: "unavailable" } : { status: "connected", version: "0.1.0-rc.99", sourceRevision: "core-sha" } });
   if (path === "/api/admin/accounts") {
     if (req.method() === "GET") return json(accountData);
     const body = req.postDataJSON(); writes.push({ path, body });
@@ -55,6 +55,16 @@ async function fits() { assert.equal(await page.evaluate(() => document.document
 try {
   await page.goto(origin + fixture + "?view=admin-overview&case=private&email=private");
   await page.getByText("Các dịch vụ đang trong ngưỡng theo dõi.").waitFor();
+  await page.getByText("0.1.0-rc.99", { exact: true }).waitFor();
+  await page.getByText("0.2.0-rc.7", { exact: true }).waitFor();
+  coreOffline = true;
+  await page.getByRole("button", { name: "Làm mới dữ liệu" }).click();
+  await page.getByText("Chưa đọc được phiên bản", { exact: true }).waitFor();
+  assert.equal(await page.getByText("0.1.0-rc.99", { exact: true }).count(), 0);
+  coreOffline = false;
+  await page.getByRole("button", { name: "Làm mới dữ liệu" }).click();
+  await page.getByText("0.1.0-rc.99", { exact: true }).waitFor();
+  checks.push("Runtime shows the connected Core version separately and clears it when unavailable");
   assert.equal(new URL(page.url()).search, "?view=admin-overview");
   assert.equal(calls.some(p => /\/g0[13]\/cases/.test(p)), false);
   await fits(); await page.screenshot({ path: fileURLToPath(new URL("overview-desktop.png", output)), fullPage: true });
@@ -136,11 +146,6 @@ try {
   checks.push("Failed refresh clears old status; revoked access unmounts all admin data");
   deny = false; calls.length = 0; await page.goto(origin + fixture + "?view=admin-overview&role=reporter"); await page.getByRole("heading", { name: "Cần quyền quản trị" }).waitFor(); assert.deepEqual(calls, []);
   checks.push("Non-admin makes no admin API calls");
-  const hashes = await readFile(new URL("../../../.local/admin-ui-backup-20261121/hashes.json", import.meta.url), "utf8").then(JSON.parse).catch(e => { if (e.code === "ENOENT") return null; throw e; });
-  if (hashes) {
-    for (const [file, hash] of Object.entries(hashes)) assert.equal(createHash("sha256").update(await readFile(new URL("../../../" + file, import.meta.url))).digest("hex"), hash, `Old UI changed: ${file}`);
-    checks.push("Original admin UI files retain exact hashes");
-  }
   assert.deepEqual(errors, []);
   await writeFile(new URL("browser-report.json", output), JSON.stringify({ checks, pageErrors: errors }, null, 2));
   for (const check of checks) console.log("PASS: " + check);

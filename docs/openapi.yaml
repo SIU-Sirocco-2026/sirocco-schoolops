@@ -13,6 +13,13 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /api/operations/runtime:
+    get:
+      summary: Admin reads SchoolOps build metadata and the connected Core runtime version
+      responses:
+        "200":
+          description: SchoolOps version and sourceRevision; Core status (connected, unconfigured or unavailable), with version and sourceRevision only when read successfully from the configured Core /api/config. SDK metadata is never substituted for a runtime version.
+        "403": { description: Requires current enabled admin membership }
   /api/operations/status:
     get:
       summary: Admin-only aggregate G01 operational status, without restricted case contents
