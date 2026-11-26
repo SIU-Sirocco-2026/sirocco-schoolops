@@ -380,7 +380,7 @@ try {
     };
   } catch {}
   const report = {
-    ...evidenceContext(),
+    ...await evidenceContext(),
     runId,
     machine,
     testedAt: new Date().toISOString(),

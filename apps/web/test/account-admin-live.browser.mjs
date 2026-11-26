@@ -63,8 +63,10 @@ try {
   const updated = await api("/admin/accounts", update); assert.equal(updated.status, 200, JSON.stringify(updated.data)); account = updated.data;
   const current = await api("/me", undefined, reporterToken); assert.equal(current.status, 200); assert.deepEqual(current.data.user.roles, ["technician"]);
   const refreshed = await loginToken(username, changedPassword); assert.equal(refreshed.status, 200); const technicianToken = (await refreshed.json()).access_token;
-  const claims = JSON.parse(Buffer.from(technicianToken.split(".")[1], "base64url").toString("utf8")); assert.ok(claims.realm_access.roles.includes("technician")); assert.ok(!claims.realm_access.roles.includes("reporter"));
-  checks.push("Role update changes both Keycloak realm role and SchoolOps membership/team; old JWT reads current membership");
+  const claims = JSON.parse(Buffer.from(technicianToken.split(".")[1], "base64url").toString("utf8"));
+  const realmRoles = claims.realm_access?.roles || [];
+  assert.ok(!realmRoles.some(role => ["admin", "technician", "reporter"].includes(role)));
+  checks.push("SchoolOps updates the local role and team; Keycloak keeps its realm roles and an older JWT reads the current membership");
   const disabled = await api("/admin/accounts", { ...update, requestId: randomUUID(), revision: account.revision, enabled: false, reason: "Kết thúc kiểm thử; giữ khóa tài khoản và bảo toàn nhật ký" }); assert.equal(disabled.status, 200, JSON.stringify(disabled.data)); account = disabled.data;
   assert.equal((await api("/me", undefined, technicianToken)).status, 403); assert.equal((await loginToken(username, changedPassword)).status, 400);
   const final = await api("/admin/accounts"); const entry = final.data.items.find(a => a.id === account.id); assert.equal(entry.enabled, false); assert.equal(entry.syncState, "ready");

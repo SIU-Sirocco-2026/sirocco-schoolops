@@ -34,7 +34,7 @@ export async function operationsMigration(db: pg.PoolClient) {
 async function addLifecycleEventTypes(db: pg.PoolClient) {
   if ((await db.query("SELECT 1 FROM schema_migrations WHERE version=29")).rowCount)
     return;
-  await db.query(\`
+  await db.query(`
     ALTER TABLE notification_deliveries DROP CONSTRAINT notification_deliveries_event_type_check;
     ALTER TABLE notification_deliveries ADD CONSTRAINT notification_deliveries_event_type_check CHECK(
       event_type='g01.assignment.created' OR (
@@ -42,5 +42,5 @@ async function addLifecycleEventTypes(db: pg.PoolClient) {
       )
     );
     INSERT INTO schema_migrations(version) VALUES(29);
-  \`);
+  `);
 }
