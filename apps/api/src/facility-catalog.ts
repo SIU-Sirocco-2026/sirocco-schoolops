@@ -16,7 +16,7 @@ const entry = z
   .object({
     building: z.string().trim().min(1).max(120),
     roomId: code.max(40),
-    roomName: z.string().trim().min(1).max(120),
+    roomName: z.string().trim().max(120).nullable().optional(),
     assetId: code.max(60).nullable(),
     assetName: z.string().trim().min(1).max(160).nullable(),
   })
@@ -32,7 +32,7 @@ export function facilityCatalogRouter(pool: pg.Pool) {
     const user = res.locals.principal as Principal;
     if (!user.roles.includes("admin"))
       throw new HttpError(403, "FORBIDDEN", "Cần quyền quản trị danh mục.");
-    const input = z
+    const parsed = z
       .object({
         rows: z.array(entry).min(1).max(150),
         previewToken: z
@@ -41,7 +41,14 @@ export function facilityCatalogRouter(pool: pg.Pool) {
           .optional(),
       })
       .strict()
-      .parse(req.body);
+      .safeParse(req.body);
+    if (!parsed.success)
+      throw new HttpError(
+        400,
+        "INVALID_CATALOG",
+        "Danh mục cần 1–150 dòng hợp lệ, mã phòng/thiết bị đúng định dạng và mã thiết bị đi cùng tên.",
+      );
+    const input = parsed.data;
     const rooms = new Map<
       string,
       { id: string; name: string; building: string }
@@ -54,7 +61,7 @@ export function facilityCatalogRouter(pool: pg.Pool) {
       const room = rooms.get(row.roomId);
       if (
         room &&
-        (room.name !== row.roomName || room.building !== row.building)
+        (room.name !== (row.roomName || row.roomId) || room.building !== row.building)
       )
         throw new HttpError(
           400,
@@ -63,7 +70,7 @@ export function facilityCatalogRouter(pool: pg.Pool) {
         );
       rooms.set(row.roomId, {
         id: row.roomId,
-        name: row.roomName,
+        name: row.roomName || row.roomId,
         building: row.building,
       });
       if (row.assetId && row.assetName) {
@@ -84,6 +91,54 @@ export function facilityCatalogRouter(pool: pg.Pool) {
     try {
       await db.query("BEGIN");
       await db.query("SELECT pg_advisory_xact_lock(731043)");
+      // SIU demo upgrades can keep an internal room ID (and case history) while
+      // exposing an actual display code. Resolve that declared mapping on import.
+      const aliases = (
+        await db.query<{
+          display_code: string;
+          room_id: string;
+          conflicting_id: boolean;
+        }>(
+          `SELECT a.display_code,a.room_id,EXISTS(SELECT 1 FROM rooms r WHERE r.id=a.display_code) AS conflicting_id
+         FROM campus_room_aliases a WHERE a.display_code=ANY($1::text[]) AND a.room_id<>a.display_code`,
+          [[...rooms.keys()]],
+        )
+      ).rows;
+      if (aliases.some((alias) => alias.conflicting_id))
+        throw new HttpError(
+          409,
+          "ROOM_ALIAS_CONFLICT",
+          "Mã phòng trùng mã hiển thị của một ID nội bộ khác. Cần đối chiếu ánh xạ phòng trước khi nhập.",
+        );
+      const aliasIds = new Map(
+        aliases.map((alias) => [alias.display_code, alias.room_id]),
+      );
+      const roomMappings = [...rooms.keys()].map((importId) => ({
+        importId,
+        roomId: aliasIds.get(importId) || importId,
+      }));
+      const resolvedRooms = new Map<
+        string,
+        { id: string; name: string; building: string }
+      >();
+      for (const room of rooms.values()) {
+        const id = aliasIds.get(room.id) || room.id;
+        const previous = resolvedRooms.get(id);
+        if (
+          previous &&
+          (previous.name !== room.name || previous.building !== room.building)
+        )
+          throw new HttpError(
+            409,
+            "ROOM_ALIAS_CONFLICT",
+            "Một phòng nội bộ có nhiều dòng nhập không nhất quán.",
+          );
+        resolvedRooms.set(id, { ...room, id });
+      }
+      rooms.clear();
+      for (const [id, room] of resolvedRooms) rooms.set(id, room);
+      for (const asset of assets.values())
+        asset.room_id = aliasIds.get(asset.room_id) || asset.room_id;
       const oldRooms = (
         await db.query(
           "SELECT id,name,building FROM rooms WHERE id=ANY($1) ORDER BY id",
@@ -103,6 +158,11 @@ export function facilityCatalogRouter(pool: pg.Pool) {
             "ASSET_LOCATION_CONFLICT",
             "Thiết bị đã thuộc phòng khác: " + old.id,
           );
+      for (const old of oldRooms) {
+        const room = rooms.get(old.id)!;
+        const imported = roomMappings.find(m => m.roomId === old.id)?.importId;
+        if (room.name === imported) room.name = old.name;
+      }
       const next = { rooms: [...rooms.values()], assets: [...assets.values()] };
       const token = createHash("sha256")
         .update(canonical({ next, oldRooms, oldAssets }))
@@ -138,6 +198,7 @@ export function facilityCatalogRouter(pool: pg.Pool) {
         preview: !input.previewToken,
         previewToken: token,
         ...next,
+        roomMappings,
         existingRooms: oldRooms.length,
         existingAssets: oldAssets.length,
       });

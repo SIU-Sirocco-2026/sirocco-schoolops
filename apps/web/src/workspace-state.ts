@@ -9,7 +9,8 @@ export type View =
   | "packs"
   | "retired"
   | "safety"
-  | "campus";
+  | "campus"
+  | "operations";
 const views: View[] = [
   "g01",
   "foundation",
@@ -17,6 +18,7 @@ const views: View[] = [
   "retired",
   "safety",
   "campus",
+  "operations",
 ];
 const changeEvent = "schoolops:navigation";
 

@@ -2,7 +2,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { campusSurveys, surveyFor, surveyFloorLabel } from "../src/campus-survey.js";
+import { historicalCampusSurveys as campusSurveys, surveyFloorLabel } from "../src/campus-survey.js";
+
+const surveyFor = (id: string) => campusSurveys.find(c => c.id === id);
 
 function rows(text: string) {
   const result: string[][] = []; let row: string[] = [], value = "", quoted = false;
@@ -27,6 +29,7 @@ test("all normalized floor entries retain their exact source cell text", () => {
   assert.equal(campusSurveys.flatMap(c => c.floors).length, 30);
 });
 test("missing counts and unlisted floors stay unknown rather than becoming invented rooms", () => {
+  assert.equal(surveyFor("SIU-FLE")!.floors.find(f => f.level === "3")!.rooms, 3);
   assert.equal(surveyFor("SIU-DOA")!.floors.find(f => f.level === "M")!.rooms, null);
   assert.equal(surveyFor("SIU-FLE")!.floors.find(f => f.level === "Thượng")!.rooms, null);
   assert.equal(surveyFor("SIU-GRAD")!.floors.length, 0);
@@ -36,4 +39,15 @@ test("missing counts and unlisted floors stay unknown rather than becoming inven
   assert.equal(surveyFor("SIU-LEW")!.floors.find(f => f.level === "3")!.rooms, 4);
   assert.equal(surveyFloorLabel("M"), "Tầng M");
   assert.equal(surveyFloorLabel("Trệt"), "Tầng trệt");
+});
+
+test("current building and floor views follow room.txt including basement, unnamed rooms and uncoded venues", async () => {
+  const { campusSurveys: current, surveyFor: sourceFor } = await import("../src/campus-survey.js");
+  assert.equal(current.length, 6);
+  assert.equal(sourceFor("SIU-FLE")!.floors.find(f=>f.level.toLowerCase()==="hầm")!.rooms, 2);
+  assert.equal(sourceFor("SIU-MCC")!.floors.find(f=>f.level==="4")!.rooms, 3);
+  assert.match(sourceFor("SIU-MCC")!.floors.find(f=>f.level==="1")!.use, /MCC101/);
+  assert.equal(sourceFor("SIU-DOA")!.floors.find(f=>f.level==="4")!.rooms, 6);
+  assert.match(sourceFor("SIU-DOA")!.floors.find(f=>f.level.toLowerCase()==="trệt")!.use, /Diên Hồng/);
+  assert.equal(current.flatMap(c=>c.floors).reduce((n,f)=>n+(f.rooms||0),0), 78);
 });

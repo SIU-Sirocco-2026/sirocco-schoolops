@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Router, type Response } from "express";
+import { assetMaintenanceRouter } from "./asset-maintenance.js";
 import type pg from "pg";
 import { z } from "zod";
 import type { Principal } from "./auth.js";
@@ -68,6 +69,7 @@ const update = z
   );
 export function campusRouter(pool: pg.Pool) {
   const router = Router();
+  router.use("/assets", assetMaintenanceRouter(pool));
   router.get("/usage", async (req, res) => {
     member(res);
     const input = z
@@ -99,7 +101,7 @@ export function campusRouter(pool: pg.Pool) {
         'SELECT id,name,service_interval_months AS "serviceIntervalMonths" FROM asset_categories ORDER BY name',
       ),
       pool.query(
-        `SELECT r.id,r.name,d.building_id AS "buildingId",d.unit_id AS "unitId",d.floor,d.kind,d.capacity,d.accessible,d.code,d.provenance,count(a.id)::int AS "assetCount" FROM rooms r LEFT JOIN room_details d ON d.room_id=r.id LEFT JOIN assets a ON a.room_id=r.id GROUP BY r.id,d.room_id ORDER BY r.id`,
+        `SELECT r.id,r.name,d.building_id AS "buildingId",d.unit_id AS "unitId",d.floor,d.floor_label AS "floorLabel",d.kind,d.capacity,d.accessible,d.code,d.provenance,count(a.id)::int AS "assetCount" FROM rooms r LEFT JOIN room_details d ON d.room_id=r.id LEFT JOIN assets a ON a.room_id=r.id GROUP BY r.id,d.room_id ORDER BY r.id`,
       ),
     ]);
     res.json({

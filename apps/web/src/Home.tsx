@@ -240,20 +240,7 @@ export function Home({
           <span>
             {institution.counts.campuses}{" "}
             {institution.branding?.code === "siu" ? "cụm cơ sở" : "cơ sở"} ·{" "}
-            {institution.counts.buildings}{" "}
-            {institution.dataMode === "reference"
-              ? "tòa trong demo"
-              : "tòa nhà"}{" "}
-            · {institution.counts.rooms}{" "}
-            {institution.branding?.code === "siu" &&
-            institution.dataMode === "reference"
-              ? "phòng giả lập"
-              : "phòng"}{" "}
-            · {institution.counts.assets}{" "}
-            {institution.branding?.code === "siu" &&
-            institution.dataMode === "reference"
-              ? "thiết bị giả lập"
-              : "thiết bị"}
+            {institution.counts.buildings} tòa nhà · {institution.counts.rooms} phòng · {institution.counts.assets} thiết bị
           </span>
         </div>
       )}
@@ -378,7 +365,7 @@ export function Home({
             <span>
               <strong>Kiểm tra nền tảng</strong>
               <small>
-                Mở Công cụ kiểm tra để thử kết nối và luồng nhiệm vụ demo.
+                Kiểm tra kết nối và theo dõi luồng nhiệm vụ trong hệ thống.
               </small>
             </span>
           </div>

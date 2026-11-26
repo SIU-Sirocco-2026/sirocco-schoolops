@@ -26,6 +26,7 @@ export async function createCaseRecord(
       description: string;
     };
     pack: PackRevision;
+    equipmentType?: string | null;
     reporterId: string;
     coordinatorId: string | null;
     intakeRouting?: IntakeRouting;
@@ -77,8 +78,8 @@ export async function createCaseRecord(
       : null);
   const inserted = await db.query(
     `INSERT INTO cases(id,code,title,room_id,asset_id,description,reporter_id,coordinator_id,technician_id,status,sync_status,
-  definition_id,package_version,schema_version,workflow_version,schema_snapshot,idempotency_key,request_hash,evidence_policy,evidence_policy_version,pack_revision_id,pack_id,access_ids,adapter,intake_team_id,related_case_id,priority,response_policy,response_due_at,safety_details,facility_sla)
-  VALUES($1,upper($18)||'-'||lpad(nextval('g01_case_number')::text,6,'0'),$2,$3,$4,$5,$6,$7,$19,'verification','pending',$8,$9,$10,$11,$12,$13,$14,$15,$16, $17,$18,$20,$21,$22,$23,$24,$25,$26,$27,$28)
+  definition_id,package_version,schema_version,workflow_version,schema_snapshot,idempotency_key,request_hash,evidence_policy,evidence_policy_version,pack_revision_id,pack_id,access_ids,adapter,intake_team_id,related_case_id,priority,response_policy,response_due_at,safety_details,facility_sla,equipment_type)
+  VALUES($1,upper($18)||'-'||lpad(nextval('g01_case_number')::text,6,'0'),$2,$3,$4,$5,$6,$7,$19,'verification','pending',$8,$9,$10,$11,$12,$13,$14,$15,$16, $17,$18,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29)
   ON CONFLICT(pack_id,reporter_id,idempotency_key) DO NOTHING RETURNING *`,
     [
       randomUUID(),
@@ -109,12 +110,14 @@ export async function createCaseRecord(
       responseDue,
       input.safety ? JSON.stringify({ intake: input.safety }) : null,
       sla,
+      input.equipmentType || null,
     ],
   );
   if (!inserted.rowCount) return null;
   const row = inserted.rows[0];
   const details = {
     ...p,
+    equipmentType: input.equipmentType || null,
     requestId: input.requestId,
     intakeRouting: input.intakeRouting,
   };

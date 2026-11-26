@@ -8,6 +8,35 @@ on:
 permissions:
   contents: read
 jobs:
+  feature-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+          cache: pnpm
+      - name: Verify and install the pinned Core dependency
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/prepare-core-dependency.mjs ../sirocco-core
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir ../sirocco-core install --frozen-lockfile
+      - run: pnpm --dir ../sirocco-core build
+      - run: node scripts/test-accounts.mjs
+      - name: Audit SIU room data quality and unresolved verification debt
+        run: pnpm siu:rooms:audit
+      - name: Run notification, room and operations integrations without skips
+        run: pnpm test:integration:features
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: schoolops-feature-integration-results
+          path: test-results/rooms/
   foundation:
     runs-on: ubuntu-latest
     timeout-minutes: 45

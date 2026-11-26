@@ -1,7 +1,7 @@
 {
   "name": "sirocco-schoolops",
   "private": true,
-  "version": "0.2.0-rc.8",
+  "version": "0.2.0-rc.9",
   "packageManager": "pnpm@11.25.0",
   "engines": {
     "node": ">=22.16.0"
@@ -24,6 +24,7 @@
     "demo:logs": "docker compose logs --tail 100",
     "demo:verify": "node scripts/verify.mjs",
     "demo:verify:g01": "node scripts/verify-g01.mjs",
+    "demo:verify:siu-seed": "node scripts/verify-siu-seed.mjs",
     "demo:verify:boundaries": "node scripts/verify-boundaries.mjs",
     "demo:verify:headless": "node scripts/verify-headless-client.mjs",
     "demo:verify:core": "node scripts/verify-headless-client.mjs --core-only",
@@ -53,6 +54,19 @@
     "demo:verify:retirement": "node scripts/verify-g02-retirement.mjs",
     "demo:verify:retirement:upgrade": "node scripts/verify-g02-retirement.mjs --legacy",
     "siu:setup": "node scripts/siu.mjs setup",
+    "siu:rooms:prepare": "node scripts/siu-room-catalog.mjs",
+    "siu:rooms:verify": "node scripts/verify-siu-public-rooms.mjs",
+    "siu:rooms:audit": "node scripts/room-quality.mjs",
+    "test:rooms:concurrency": "node scripts/test-room-concurrency.mjs",
+    "test:rooms:browser": "node apps/web/test/room-fields.browser.mjs",
+    "test:notifications:browser": "node apps/web/test/notification-inbox.browser.mjs",
+    "test:notifications:integration": "node scripts/test-notifications.mjs",
+    "test:operations": "node scripts/test-operations.mjs",
+    "test:integration:features": "pnpm test:notifications:integration && pnpm test:rooms:concurrency && pnpm test:operations",
+    "test:load:real": "node scripts/test-real-load.mjs --reference-environment",
+    "demo:verify:v4": "node scripts/verify-g01-v4-operations.mjs",
+    "demo:verify:operations-ui": "node scripts/verify-operations-ui.mjs",
+    "demo:verify:smtp-local": "node scripts/verify-smtp-local.mjs",
     "siu:up": "node scripts/siu.mjs up",
     "siu:stop": "node scripts/siu.mjs stop",
     "siu:status": "node scripts/siu.mjs status"

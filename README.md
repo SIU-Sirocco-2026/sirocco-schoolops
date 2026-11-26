@@ -1,6 +1,6 @@
 # Sirocco SchoolOps
 
-Ứng dụng vận hành trường học gồm G01 cơ sở vật chất, G03 an toàn hạn chế và danh mục cơ sở/tài sản SIU, sử dụng dịch vụ của [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core/tree/v0.1.0-rc.9). Dự án của đội SIU Sirocco, Olympic Phần mềm nguồn mở 2026.
+Ứng dụng vận hành trường học gồm G01 cơ sở vật chất, G03 an toàn hạn chế và danh mục cơ sở/tài sản SIU, sử dụng dịch vụ của [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core/tree/v0.2.0). Dự án của đội SIU Sirocco, Olympic Phần mềm nguồn mở 2026.
 
 Tình huống mẫu là máy chiếu A101 hỏng: cần biết ai đang giữ việc, hạn nào phải xong, bằng chứng nào đã được quét sạch và ai đã nghiệm thu.
 
@@ -10,20 +10,31 @@ Tình huống mẫu là máy chiếu A101 hỏng: cần biết ai đang giữ vi
 
 ## Chạy SIU SchoolOps
 
-Cần Git, Node.js 22.16.0, pnpm 11.25.0 và Docker chạy Linux containers. Kiểm tra `docker compose version` trước khi cài.
+### 1. Cài công cụ
 
-Với bản công khai, mở [GitHub Releases](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases) và chọn tag cần thử. Từ tag đó, xem [manifest Core](infra/core-dependency.json) và tải hai asset ghi ở `bundle.name` và `package.name` từ bản phát hành ghi ở trường `release`. Đặt chúng cùng một thư mục.
+Cần Git, Node.js 22.16.0, pnpm 11.25.0 và Docker Compose chạy Linux containers. Kiểm tra bằng các lệnh sau.
+
+\`\`\`powershell
+node --version
+npm install --global pnpm@11.25.0
+pnpm --version
+git --version
+docker compose version
+\`\`\`
+
+Nếu PowerShell chặn \`pnpm.ps1\`, dùng \`pnpm.cmd\`. GitHub CLI dùng để tải asset từ kho có quyền truy cập. [Hướng dẫn cài chi tiết](docs/INSTALL.md)
+
+### 2. Cài cặp Core và SchoolOps
+
+Đặt bundle và SDK ghi trong [manifest Core](infra/core-dependency.json) vào cùng một thư mục. Chạy từ checkout SchoolOps riêng, ở cạnh thư mục Core cùng phiên bản hoặc để setup tạo thư mục Core.
 
 ```bash
-git clone https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git
-cd sirocco-schoolops
-git checkout --detach RELEASE_TAG
 pnpm siu:setup --assets-dir /path/to/core-assets
 ```
 
-Thay `RELEASE_TAG` và đường dẫn asset bằng giá trị đã chọn. Setup kiểm SHA-256, đặt đúng Core cạnh SchoolOps, dựng hai dịch vụ từ source và nạp dữ liệu mẫu SIU. Với gói đã tải, GitHub CLI là tùy chọn. Thành viên có quyền đọc kho private có thể dùng `gh auth login --hostname github.com` rồi chạy `pnpm siu:setup` để tải tự động. [Hướng dẫn cài chi tiết](docs/INSTALL.md)
+Setup kiểm SHA-256, cài dependency của hai repo, dựng dịch vụ và nạp dữ liệu mẫu SIU. Sau khi cài, dùng \`pnpm siu:status\` để xem địa chỉ và phiên bản runtime.
 
-Mở [SIU SchoolOps](http://localhost:3001), đăng nhập bằng `reporter` và dùng giá trị `DEMO_PASSWORD` trong file `.env` của SchoolOps. [Tài khoản và vai trò](docs/USER-GUIDE.md)
+Mở [SIU SchoolOps](http://localhost:3001), đăng nhập bằng \`reporter\` và giá trị \`DEMO_PASSWORD\` trong \`.env\` SchoolOps. Admin xem **Tổng quan → Phiên bản hệ thống** để đối chiếu SHA Core và SchoolOps. [Tài khoản và vai trò](docs/USER-GUIDE.md)
 
 | Lệnh trong thư mục SchoolOps | Khi dùng |
 | --- | --- |
@@ -38,11 +49,27 @@ SchoolOps giữ quy tắc hồ sơ, quyền người dùng và giao diện G01/G
 
 ![Sơ đồ deployment Core và SchoolOps, gồm hai gateway cùng connector HTTP](docs/media/connected-architecture.svg)
 
-Xem [hợp đồng connector Core](https://github.com/SIU-Sirocco-2026/sirocco-core/blob/v0.1.0-rc.9/docs/CONNECTOR-CONTRACT.md), [client độc lập](https://github.com/SIU-Sirocco-2026/sirocco-core/tree/v0.1.0-rc.9/examples/independent-client) và [cách đóng gói hai repo](docs/RELEASE-PAIR.md).
+Xem [hợp đồng connector Core](https://github.com/SIU-Sirocco-2026/sirocco-core/blob/v0.2.0/docs/CONNECTOR-CONTRACT.md), [client độc lập](https://github.com/SIU-Sirocco-2026/sirocco-core/tree/v0.2.0/examples/independent-client) và [cách đóng gói hai repo](docs/RELEASE-PAIR.md).
 
 ## Làm việc trong VS Code
 
 Sau khi cài, mở [SIU.code-workspace](SIU.code-workspace). Explorer hiển thị hai repo Git cạnh nhau.
+
+Sau khi sửa source, kiểm tra trong thư mục SchoolOps:
+
+```powershell
+pnpm typecheck
+pnpm test
+pnpm build
+# Cài trình duyệt một lần trước khi chạy bộ kiểm thử giao diện
+pnpm exec playwright install chromium
+# Kiểm tra UI admin và trạng thái lỗi bằng fixture, không cần stack Docker
+node apps/web/test/admin-workspace.browser.mjs
+# Kiểm tra luồng trên cặp Core–SchoolOps đã khởi động
+pnpm test:e2e
+```
+
+`pnpm dev` mở Vite để phát triển UI; API/Core vẫn cần đang chạy và cấu hình theo [hướng dẫn kết nối](docs/CONNECTED-CORE.md). Khi chạy qua Docker, dùng `pnpm siu:up` để dựng lại image từ source hiện tại. Các bài kiểm thử cần dịch vụ thật phải dùng đúng cặp deployment; các lệnh kiểm thử gây lỗi/phục hồi ở phần dưới chỉ dành cho môi trường riêng.
 
 | Phần cần sửa | Thư mục |
 | --- | --- |
@@ -63,6 +90,10 @@ G01 xử lý sự cố cơ sở vật chất; G03 giới hạn người đọc t
 Xem [giới thiệu và đối chiếu giải pháp](docs/PROJECT-OVERVIEW.md), [kiến trúc](docs/ARCHITECTURE.md), [ảnh và kịch bản demo](docs/DEMO-MEDIA.md). Để thử việc bàn giao cùng hồ sơ giữa nhiều người, dùng [một môi trường chung](docs/SHARED-EVALUATION.md); không chia mỗi bước của một hồ sơ sang các bản cài có database riêng.
 
 ## Trạng thái
+
+Sprint A đang bổ sung thông báo giao G01 đến inbox: delivery riêng, lease/retry, ACL khi đọc và redrive có audit. Xem [contract, runbook và phạm vi kiểm chứng](docs/SPRINT-A-NOTIFICATIONS.md); chưa đánh dấu nghiệm thu hoặc triển khai lên SIU.
+
+Danh sách phòng do người dùng cung cấp đã có [CSV/JSON nhập danh mục và hướng dẫn](data/institutions/siu-rooms.README.md). `siu:setup` vẫn là seed demo giả lập; dùng quy trình preview/commit trong hướng dẫn khi nhập danh mục vận hành.
 
 Ứng viên đang hoàn thiện các luồng G01/G03, gói phiên bản, bằng chứng gắn task, đối soát và backup/restore cả hai repo. Gate retirement kiểm cài mới, nâng cấp dữ liệu cũ và phục hồi sau khi gỡ G02. [CI liên repo](.github/workflows/connected.yml) và bộ đóng gói phải được kiểm trên đúng cặp source trước bàn giao. Kết quả phải đọc theo đúng SHA của từng lượt chạy. Phản hồi người dùng thật theo vai trò còn chờ; xem [ma trận giai đoạn 7](docs/verification/phase-7-acceptance.md).
 

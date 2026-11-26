@@ -123,7 +123,7 @@ function parseCsv(text: string) {
       return;
     }
     row.forEach((value, column) => {
-      if (column < 3 && !value)
+      if (column < 2 && !value)
         errors.push(`Dòng ${line} thiếu ${columns[column]?.toLowerCase()}.`);
       if (value.length > limits[column]!)
         errors.push(
@@ -249,16 +249,16 @@ export function FacilitySettings({ request }: { request: Request }) {
           >
             <h3>Danh mục phòng và thiết bị</h3>
             <details className="report-scope">
-              <summary>Đối chiếu phòng với khảo sát SIU</summary>
-              <p>Bảng khảo sát ghi nhận tầng và công năng. Chỉ nhập phòng có mã và tên đã được người phụ trách xác nhận.</p>
+              <summary>Đối chiếu phòng với room.txt</summary>
+              <p>Danh sách room.txt ghi nhận mã phòng, tên và tầng. Phòng chưa có tên vẫn được nhập theo mã; có thể bổ sung tên sau.</p>
               <ul className="facility-ledger">
                 {campusSurveys.map((site) => <li key={site.id}>
                   <strong>{site.name}</strong> · {site.address}
-                  <p>{site.note ?? `${site.floors.length} mục tầng trong bảng khảo sát`}</p>
+                  <p>{site.note ?? `${site.floors.length} mục tầng trong room.txt`}</p>
                 </li>)}
               </ul>
-              <p>Đối chiếu mã phòng hiện có trước khi áp dụng. Mã tham chiếu SIU-REF thuộc dữ liệu giả lập. Thiếu mã hoặc tên thiết bị thì để trống cả hai cột thiết bị.</p>
-              <a href={surveySource.url} target="_blank" rel="noreferrer">Mở bảng khảo sát SIU</a>
+              <p>Đối chiếu mã phòng hiện có trước khi áp dụng. Thiếu mã hoặc tên thiết bị thì để trống cả hai cột thiết bị.</p>
+              <a href={surveySource.url} target="_blank" rel="noreferrer">Mở danh sách room.txt</a>
             </details>
             <p>
               Chọn CSV UTF-8 với dòng đầu{" "}

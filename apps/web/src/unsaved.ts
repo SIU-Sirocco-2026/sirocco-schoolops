@@ -2,7 +2,7 @@
 // See LICENSE and NOTICE in the repository root.
 import { useEffect, useRef } from "react";
 import type { View } from "./workspace-state.js";
-type Scope = { view: View; caseId?: string | null };
+type Scope = { view: View | `admin-${string}`; caseId?: string | null };
 type Target = { view: string | null; caseId: string | null };
 type Block = { current: { dirty: boolean; scope: Scope; focus?: HTMLElement } };
 const blocks = new Set<Block>();
@@ -74,7 +74,7 @@ export function navigateWithGuard(url: URL, replace: boolean) {
   window.history[replace ? "replaceState" : "pushState"]({ ...window.history.state, [entryKey]: currentIndex }, "", url);
   return true;
 }
-export function confirmCaseRefresh(view: View, caseId: string | null) {
+export function confirmCaseRefresh(view: Scope["view"], caseId: string | null) {
   return ask({ view, caseId }, true);
 }
 export function hasUnsavedCase(view: View, caseId: string) {

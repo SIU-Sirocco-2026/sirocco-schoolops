@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
 import express from "express";
+import { operationsRouter } from "./operations.js";
+import { accountAdminRouter } from "./account-admin.js";
 import { campusRouter, institutionProfile } from "./campus.js";
 import { readFileSync } from "node:fs";
 import { createApp, type AppOptions } from "./app.js";
@@ -17,6 +19,7 @@ import type pg from "pg";
 import { enabledPacks, type PackId } from "./enabled-packs.js";
 import { HttpError } from "./errors.js";
 import { approvalRecordRouter, type ApprovalRecordService } from "./approval-record.js";
+import { notificationInboxRouter, notificationOperatorRouter } from "./notification-http.js";
 
 type SchoolOpsOptions = AppOptions & {
   g01DefinitionId?: () => string | undefined;
@@ -31,6 +34,8 @@ export function createSchoolOpsApp(options: SchoolOpsOptions) {
   const { pool, workflow, store } = options;
   const business = express.Router();
   business.use("/campus", campusRouter(pool));
+  business.use("/operations", operationsRouter(pool));
+  business.use("/admin/accounts", accountAdminRouter(pool, undefined, options.issuer));
   const enabled = (options.enabledPacks || enabledPacks()).filter((id) => id !== "g02");
   business.get("/schoolops/config", (_req, res) =>
     res.json({ enabledPacks: enabled, approvalRecordsEnabled: enabled.includes("g01") && Boolean(options.approvalRecords) }),
@@ -52,6 +57,8 @@ export function createSchoolOpsApp(options: SchoolOpsOptions) {
   }
   business.use("/packs", packsRouter(pool, workflow));
   business.use("/g01", approvalRecordRouter(pool, options.approvalRecords));
+  business.use("/g01/notifications", notificationInboxRouter(pool));
+  business.use("/notification-operations", notificationOperatorRouter(pool));
   business.use("/g03", safetyRouter(pool));
 
   for (const packId of ["g03"] as const) {

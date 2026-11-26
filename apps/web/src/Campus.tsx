@@ -14,6 +14,8 @@ import {
   IconArchive,
   IconArrowsMaximize,
 } from "@tabler/icons-react";
+import { AssetMaintenance } from "./AssetMaintenance.js";
+import { RoomQr } from "./RoomQr.js";
 import { CampusUsage } from "./FacilityUsage.js";
 import { HallDirectory } from "./HallDirectory.js";
 import { useSceneMotion } from "./scene-motion.js";
@@ -83,12 +85,13 @@ type Catalog = {
     buildingId: string | null;
     unitId: string | null;
     floor: number | null;
+    floorLabel?: string | null;
     kind: string | null;
     capacity: number | null;
     accessible: boolean | null;
     assetCount: number;
     code?: string;
-    provenance?: { basis?: string };
+    provenance?: { basis?: string; source?: string };
   }[];
   canEdit: boolean;
 };
@@ -233,14 +236,17 @@ export function Campus({
     catalog?.buildings.filter((b) => !site || b.campusId === site) ?? [];
   const activeBuilding = buildings.find((entry) => entry.id === building);
   const activeRoom = catalog?.rooms.find((entry) => entry.id === roomId);
+  const [includeLegacyRooms, setIncludeLegacyRooms] = useState(false);
+  const hasSourceRooms = catalog?.rooms.some(r => r.provenance?.source === "room.txt");
+  const directoryRooms = catalog?.rooms.filter(r => !hasSourceRooms || includeLegacyRooms || r.provenance?.source === "room.txt") || [];
   const rooms =
-    catalog?.rooms.filter(
+    directoryRooms.filter(
       (r) =>
-        (!floor || r.floor === Number(floor)) &&
+        (!floor || (r.floorLabel || String(r.floor)) === floor) &&
         (!building || r.buildingId === building) &&
         (!site || buildings.some((b) => b.id === r.buildingId)) &&
         (!search ||
-          (r.id + " " + r.name)
+          (r.id + " " + r.code + " " + r.name)
             .toLocaleLowerCase("vi")
             .includes(search.toLocaleLowerCase("vi"))),
     ) ?? [];
@@ -307,21 +313,15 @@ export function Campus({
               institution?.branding?.code === "siu" ? "Cụm cơ sở" : "Cơ sở",
               institution?.counts.campuses,
             ],
-            [institution?.dataMode === "reference" ? "Tòa trong demo" : "Tòa nhà", institution?.counts.buildings],
+            ["Tòa nhà", institution?.counts.buildings],
             [
               institution?.branding?.code === "siu" &&
               institution.dataMode === "reference"
-                ? "Phòng giả lập"
+                ? "Phòng trong danh mục"
                 : "Phòng",
               institution?.counts.rooms,
             ],
-            [
-              institution?.branding?.code === "siu" &&
-              institution.dataMode === "reference"
-                ? "Thiết bị giả lập"
-                : "Thiết bị",
-              institution?.counts.assets,
-            ],
+            ["Thiết bị", institution?.counts.assets],
           ].map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
@@ -433,13 +433,13 @@ export function Campus({
                     <rect key={level} x="3" y={level * 8 + 2} width="38" height="6" rx="1" />
                   ))}
                   <rect className="campus-floor-marker" x="3" y="2" width="38" height="6" rx="1"
-                    style={{ opacity: floor ? 1 : 0, transform: `translateY(${Math.max(0, activeBuilding.floors - Number(floor || 1)) * 8}px)` }} />
+                    style={{ opacity: floor && Number.isFinite(Number(floor)) ? 1 : 0, transform: `translateY(${Math.max(0, activeBuilding.floors - (Number(floor) || 1)) * 8}px)` }} />
                 </svg>
               )}
               <p>
                 {[
                   activeBuilding?.name,
-                  floor ? `Tầng ${floor} (giả lập)` : null,
+                  floor ? `Tầng ${floor}` : null,
                   tab === "assets" && activeRoom?.name,
                 ]
                   .filter(Boolean)
@@ -524,9 +524,10 @@ export function Campus({
               </select>
             </label>
             {tab === "rooms" && (
-              <label>
-                Tầng
-                <select
+              <div>
+                <label htmlFor="campus-floor">Tầng</label>
+                {hasSourceRooms && <label><input type="checkbox" checked={includeLegacyRooms} onChange={e => {setIncludeLegacyRooms(e.target.checked);setFloor("");}} /> Gồm phòng lưu trữ</label>}
+                <select id="campus-floor"
                   aria-label="Tầng"
                   value={floor}
                   onChange={(e) => setFloor(e.target.value)}
@@ -534,25 +535,25 @@ export function Campus({
                   <option value="">Tất cả tầng</option>
                   {[
                     ...new Set(
-                      (catalog?.rooms || [])
+                      directoryRooms
                         .filter(
                           (r) =>
                             (!building || r.buildingId === building) &&
                             (!site ||
                               buildings.some((b) => b.id === r.buildingId)),
                         )
-                        .map((r) => r.floor)
-                        .filter((v): v is number => v !== null),
+                        .map((r) => r.floorLabel || (r.floor === null ? null : String(r.floor)))
+                        .filter((v): v is string => v !== null),
                     ),
                   ]
-                    .sort((a, b) => a - b)
+                    .sort((a, b) => a.localeCompare(b, "vi", { numeric: true }))
                     .map((v) => (
                       <option key={v} value={v}>
-                        Tầng {v} (giả lập)
+                        Tầng {v}
                       </option>
                     ))}
                 </select>
-              </label>
+              </div>
             )}
             {tab === "assets" && (
               <>
@@ -709,6 +710,7 @@ export function Campus({
             <>
               <p className="campus-result-count">
                 <span>{rooms.length} phòng phù hợp</span>
+                <RoomQr rooms={rooms} label="In QR các phòng đang lọc" />
                 {institution?.branding?.code === "siu" &&
                   rooms.some((room) => room.kind === "classroom") && (
                     <a
@@ -733,15 +735,15 @@ export function Campus({
                       }
                     />
                     <div className="campus-room-body">
-                      <h3>{r.name}</h3>
+                      <h3>{r.code && r.code !== r.name ? `${r.code} · ` : ""}{r.name}</h3>
                       <p>
                         {catalog?.buildings.find((b) => b.id === r.buildingId)
                           ?.name || "Chưa phân tòa nhà"}
                       </p>
                       <dl>
                         <div>
-                          <dt>Tầng giả lập</dt>
-                          <dd>{r.floor ?? "Chưa ghi nhận"}</dd>
+                          <dt>Tầng</dt>
+                          <dd>{r.floorLabel ?? r.floor ?? "Chưa ghi nhận"}</dd>
                         </div>
                         <div>
                           <dt>Công năng</dt>
@@ -763,13 +765,14 @@ export function Campus({
                           </dd>
                         </div>
                       </dl>
+                      <RoomQr rooms={[r]} label="Mã QR báo sự cố" />
                       <button
                         type="button"
                         className="text-button campus-room-assets"
                         onClick={() => {
                           setRoomId(r.id);
                           setBuilding(r.buildingId || "");
-                          setFloor(r.floor ? String(r.floor) : "");
+                          setFloor(r.floorLabel || (r.floor === null ? "" : String(r.floor)));
                           setQ("");
                           setSearch("");
                           setPage(1);
@@ -794,11 +797,6 @@ export function Campus({
         </section>
       )}
       <p className="campus-provenance">
-        {institution?.dataMode === "reference"
-          ? institution.branding?.code === "siu"
-            ? "Bối cảnh SIU; phòng, thiết bị và hồ sơ đang dùng dữ liệu giả lập. "
-            : "Đại học giả định · Danh mục và tình huống vận hành tham chiếu. "
-          : ""}
         Ngày đến hạn lấy từ hồ sơ bảo trì, không tự xác nhận công việc đã hoàn
         tất.
       </p>
@@ -1088,6 +1086,7 @@ function AssetDetail({
           )}
         </div>
       </div>
+      <AssetMaintenance request={request} assetId={a.id} revision={a.revision ?? null} canEdit={canEdit} saved={saved} />
     </section>
   );
 }

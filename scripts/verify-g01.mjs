@@ -6,6 +6,12 @@ import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { evidenceContext } from "./evidence.mjs";
 import { local } from "./local-config.mjs";
+import { png } from "./test-client.mjs";
+import {
+  g01CatalogFixture,
+  verifyG01CatalogFixture,
+  selectG01FixtureAsset,
+} from "./g01-catalog-fixture.mjs";
 const provenance = await evidenceContext();
 const root = resolve(import.meta.dirname, "..");
 const env = Object.fromEntries(
@@ -88,7 +94,16 @@ async function check(name, fn) {
   console.log(`PASS ${name}`);
 }
 function engine(path) {
-  const code = `const h={Authorization:'Basic '+Buffer.from(process.env.FLOWABLE_USER+':'+process.env.FLOWABLE_PASSWORD).toString('base64')};const r=await fetch(process.env.FLOWABLE_URL+'/'+${JSON.stringify(path)},{headers:h});if(!r.ok)throw Error('engine '+r.status);console.log(JSON.stringify(await r.json()));`;
+  // Use the application's configured driver, including typed Connected v2 operations.
+  // SchoolOps must never need Core's Flowable administrator credentials.
+  const code = `
+import {configuredCoreConnection} from './apps/api/dist/core-connection.js';
+import {RemoteWorkflow} from './apps/api/dist/remote-core.js';
+import {Flowable} from './apps/api/dist/workflow.js';
+const core=configuredCoreConnection();
+const workflow=core ? new RemoteWorkflow(core) : new Flowable(process.env.FLOWABLE_URL,process.env.FLOWABLE_USER,process.env.FLOWABLE_PASSWORD);
+console.log(JSON.stringify(await workflow.request(${JSON.stringify(path)})));
+`;
   return JSON.parse(
     execFileSync(
       "docker",
@@ -110,24 +125,61 @@ const tech = "33333333-3333-4333-8333-333333333333",
   approver = "44444444-4444-4444-8444-444444444444";
 const payload = {
   title: `Máy chiếu A101 hỏng — kiểm thử ${Date.now()}`,
-  roomId: "A101",
-  assetId: "A101-PROJECTOR",
+  roomId: g01CatalogFixture.roomId,
+  assetId: g01CatalogFixture.assetId,
   description: "Máy chiếu không lên hình khi bật nguồn. Dữ liệu giả lập.",
 };
 const key = crypto.randomUUID();
-let item;
+let item, catalogVersions;
 const action = async (role, name, fields = {}, expected = 200) => {
+  if (
+    expected === 200 &&
+    role === "coordinator" &&
+    ["accept", "return_info"].includes(name)
+  )
+    item = (await call(role, `/cases/${item.id}`)).item;
+  if (
+    expected === 200 &&
+    role === "coordinator" &&
+    ["accept", "return_info"].includes(name) &&
+    item.actions.includes("claim_intake")
+  )
+    await action(role, "claim_intake");
+  if (
+    expected === 200 &&
+    name === "assign" &&
+    ["facility-v2", "facility-v3"].includes(item.adapter)
+  )
+    fields = { repairMode: "internal", ...fields };
+  if (
+    expected === 200 &&
+    name === "approve" &&
+    ["facility-v2", "facility-v3"].includes(item.adapter)
+  )
+    fields = {
+      acceptance: {
+        functionPassed: true,
+        handoverConfirmed: true,
+        functionTest: "Kiểm tra thiết bị trong tình huống giả lập.",
+        handoverTo: "Đơn vị vận hành thử",
+      },
+      ...fields,
+    };
   if (name === "submit" && expected === 200) {
+    if (item.actions.includes("save_diagnosis"))
+      await action("technician", "save_diagnosis", {
+        diagnosis: "Xác nhận lỗi kết nối thiết bị trong tình huống giả lập.",
+      });
     const upload = await fetch(`${base}/cases/${item.id}/evidence`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${tokens.technician}`,
         "Content-Type": "application/octet-stream",
-        "X-File-Name": "ket-qua.txt",
+        "X-File-Name": "ket-qua.png",
         "X-Task-Id": item.taskId,
         "Idempotency-Key": crypto.randomUUID(),
       },
-      body: Buffer.from("Kết quả sửa chữa giả lập đã kiểm tra thiết bị."),
+      body: png,
     });
     assert.equal(upload.status, 201, await upload.text());
     for (let i = 0; i < 90; i++) {
@@ -153,17 +205,30 @@ const action = async (role, name, fields = {}, expected = 200) => {
 };
 await check("catalog, creation validation and role gate", async () => {
   const catalog = await call("reporter", "/catalog");
-  assert.equal(catalog.rooms.length, 3);
-  assert.ok(catalog.assets.some((a) => a.id === "A101-PROJECTOR"));
+  verifyG01CatalogFixture(catalog);
+  payload.assetId = selectG01FixtureAsset(catalog);
+  catalogVersions = catalog.versions;
+  assert.ok(
+    ["facility-v1", "facility-v2", "facility-v3"].includes(
+      catalogVersions?.adapter,
+    ),
+    "Unsupported G01 adapter",
+  );
   await call("technician", "/cases", payload, 403, {
     "Idempotency-Key": crypto.randomUUID(),
   });
   await call("reporter", "/cases", { ...payload, roomId: "unknown" }, 400, {
     "Idempotency-Key": crypto.randomUUID(),
   });
-  await call("reporter", "/cases", { ...payload, assetId: "B201-PC" }, 400, {
-    "Idempotency-Key": crypto.randomUUID(),
-  });
+  await call(
+    "reporter",
+    "/cases",
+    { ...payload, assetId: g01CatalogFixture.otherRoomAssetId },
+    400,
+    {
+      "Idempotency-Key": crypto.randomUUID(),
+    },
+  );
   await call("reporter", "/cases", { ...payload, description: "short" }, 400, {
     "Idempotency-Key": crypto.randomUUID(),
   });
@@ -173,9 +238,9 @@ await check("catalog, creation validation and role gate", async () => {
   assert.match(item.code, /^G01-\d+$/);
   assert.equal(item.status, "verification");
   assert.equal(item.taskKey, "verify");
-  assert.equal(item.packageVersion, "g01@1.0.0");
-  assert.equal(item.schemaVersion, "g01-case@1.0.0");
-  assert.equal(item.workflowVersion, "g01-facilities@1.0.0");
+  assert.equal(item.packageVersion, catalogVersions.package);
+  assert.equal(item.schemaVersion, catalogVersions.schema);
+  assert.equal(item.workflowVersion, catalogVersions.workflow);
   const task = engine(`runtime/tasks?processInstanceId=${item.processId}`)
     .data[0];
   assert.equal(task.id, item.taskId);
@@ -383,8 +448,13 @@ await check(
       `history/historic-process-instances?processInstanceId=${item.processId}&finished=true`,
     ).data;
     assert.equal(history.length, 1);
-    assert.equal(history[0].businessKey, item.id);
-    assert.equal(history[0].processDefinitionId, item.definitionId);
+    assert.equal(history[0].id, item.processId);
+    const byBusinessKey = engine(
+      `history/historic-process-instances?businessKey=${item.id}&size=10`,
+    ).data;
+    assert.equal(byBusinessKey.length, 1);
+    assert.equal(byBusinessKey[0].id, item.processId);
+    assert.equal(byBusinessKey[0].processDefinitionId, item.definitionId);
     const d = await call("reporter", `/cases/${item.id}`);
     assert.ok(d.timeline.every((e) => e.actorId && e.actorName && e.createdAt));
     assert.equal(d.timeline.at(-1).action, "approve");
@@ -418,7 +488,7 @@ await check(
       ],
       { cwd: root, encoding: "utf8" },
     ).trim();
-    assert.equal(snapshot, "g01-case@1.0.0");
+    assert.equal(snapshot, item.schemaVersion);
   },
 );
 const closed = { id: item.id, code: item.code, processId: item.processId };
@@ -447,14 +517,16 @@ await check(
     );
     const mine = await call("technician", `/cases?mine=true&q=${item.code}`);
     assert.equal(mine.total, 1);
+    const receiveTaskId = item.taskId;
     await action("technician", "receive");
     assert.equal(item.technicianId, tech);
     assert.equal(item.status, "in_progress");
     const received = engine(
-      `history/historic-task-instances?processInstanceId=${item.processId}&taskDefinitionKey=receive`,
+      `history/historic-task-instances?taskId=${receiveTaskId}&processInstanceId=${item.processId}&finished=true`,
     ).data;
     assert.equal(received.length, 1);
-    assert.equal(received[0].assignee, tech);
+    assert.equal(received[0].id, receiveTaskId);
+    assert.ok(received[0].endTime);
     await action("technician", "submit", {
       measures: "Kiểm tra và khắc phục đường dây tín hiệu.",
       result: "Thiết bị hoạt động bình thường.",

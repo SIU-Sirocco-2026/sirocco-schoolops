@@ -18,9 +18,11 @@ import {
   IconClock,
 } from "@tabler/icons-react";
 import { Safety } from "./Safety.js";
+import { NotificationInbox } from "./NotificationInbox.js";
 import { Packs } from "./Packs.js";
 import { CaseWorkspace } from "./CaseWorkspace.js";
 import { Home } from "./Home.js";
+import { Operations } from "./Operations.js";
 import { Campus, type Institution } from "./Campus.js";
 import {
   Startup,
@@ -75,6 +77,7 @@ function roleDescription(roles: string[]) {
 const views = {
   g01: { title: "Sự cố cơ sở vật chất", code: "G01" },
   campus: { title: "Cơ sở & thiết bị", code: "" },
+  operations: { title: "Giám sát vận hành", code: "" },
   retired: { title: "Chức năng đã ngừng", code: "" },
   safety: { title: "An toàn hạn chế", code: "G03" },
   packs: { title: "Gói nghiệp vụ", code: "" },
@@ -138,7 +141,7 @@ function App() {
   const [ready, setReady] = useState(false);
   useSceneMotion(
     pageSurface,
-    ["g01", "safety", "campus", "packs", "foundation", "retired"].indexOf(mode),
+    ["g01", "safety", "campus", "packs", "foundation", "retired", "operations"].indexOf(mode),
     "x",
     ready && !!user,
   );
@@ -356,6 +359,7 @@ function App() {
             className={mobileNavOpen ? "mobile-open" : ""}
             aria-label="Điều hướng"
           >
+            {user.roles.includes("admin") && <button className={`nav-item ${mode === "operations" ? "active" : ""}`} aria-current={mode === "operations" ? "page" : undefined} onClick={() => setMode("operations")}><IconBuilding size={19} aria-hidden="true" />Giám sát vận hành</button>}
             {enabledPacks.includes("g01") && (
               <button
                 className={`nav-item ${mode === "g01" ? "active" : ""}`}
@@ -494,11 +498,7 @@ function App() {
             )}
             <span className="env-badge">
               <span className="small-dot" aria-hidden="true" />
-              {institution?.dataMode === "reference"
-                ? institution.branding?.code === "siu"
-                  ? "SIU · Dữ liệu giả lập"
-                  : "Đại học giả định"
-                : "Vận hành nội bộ"}
+              {institution?.shortName || "Vận hành nội bộ"}
             </span>
             {user && (
               <button
@@ -527,6 +527,8 @@ function App() {
                 {user
                   ? mode === "campus"
                     ? "Tra cứu phòng, thiết bị và lịch bảo trì."
+                    : mode === "operations"
+                      ? "Theo dõi dịch vụ, hàng đợi và thông báo giao việc."
                     : mode === "g01"
                       ? user.roles.includes("technician")
                         ? "Xử lý việc được giao và gửi nghiệm thu."
@@ -574,6 +576,8 @@ function App() {
             <div role="status" className="message">
               Không gian này đang tạm tắt. Liên hệ người vận hành để mở lại.
             </div>
+          ) : mode === "operations" ? (
+            user.roles.includes("admin") ? <Operations request={request} /> : <p role="alert">Chưa có quyền xem giám sát vận hành.</p>
           ) : mode === "campus" ? (
             <Campus request={request} institution={institution} />
           ) : mode === "safety" ? (
@@ -603,14 +607,17 @@ function App() {
               facilityEnabled={enabledPacks.includes("g01")}
             />
           ) : mode === "g01" ? (
-            <CaseWorkspace
-              request={request}
-              approvalRecordsEnabled={approvalRecordsEnabled}
-              currentApproverId={user.roles.includes("approver") ? user.id : undefined}
-              defaultMine={user.roles.some((r) =>
-                ["technician", "approver"].includes(r),
-              )}
-            />
+            <>
+              <NotificationInbox request={request} />
+              <CaseWorkspace
+                request={request}
+                approvalRecordsEnabled={approvalRecordsEnabled}
+                currentApproverId={user.roles.includes("approver") ? user.id : undefined}
+                defaultMine={user.roles.some((r) =>
+                  ["technician", "approver"].includes(r),
+                )}
+              />
+            </>
           ) : (
             <>
               {canCreate && (
@@ -618,7 +625,7 @@ function App() {
                   <div>
                     <h2>Tạo nhiệm vụ kiểm tra</h2>
                     <p>
-                      Gửi một công việc cho kỹ thuật viên demo để kiểm tra luồng
+                      Gửi một công việc cho kỹ thuật viên để kiểm tra luồng
                       phối hợp.
                     </p>
                   </div>
@@ -735,7 +742,7 @@ function App() {
                       <dl>
                         <div>
                           <dt>Người xử lý</dt>
-                          <dd>Kỹ thuật viên demo</dd>
+                          <dd>Kỹ thuật viên</dd>
                         </div>
                         <div>
                           <dt>Thời gian tạo</dt>
@@ -793,11 +800,7 @@ function App() {
               {institution?.branding?.code === "siu" && " · Giao diện SIU"}
             </span>
             <span>
-              {institution?.dataMode === "reference"
-                ? institution.branding?.code === "siu"
-                  ? "Bối cảnh SIU · Dữ liệu vận hành giả lập"
-                  : "Đại học giả định · Dữ liệu vận hành tham chiếu"
-                : institution?.name || "SchoolOps"}
+              {institution?.name || "SchoolOps"}
             </span>
           </footer>
         </div>

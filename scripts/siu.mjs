@@ -107,10 +107,14 @@ async function pair(state) {
   return { coreEnv, appEnv };
 }
 
-function install(cwd) {
+function pnpm(cwd, args) {
   const cli = process.env.npm_execpath;
   if (!cli) throw new Error("Chạy lệnh này bằng pnpm siu:setup.");
-  node(cwd, [cli, "install", "--frozen-lockfile"]);
+  node(cwd, [cli, ...args]);
+}
+
+function recordsEnvironment(state, appEnv) {
+  return state.approvalRecords ? { ...appEnv, SIROCCO_G01_RECORDS: "true" } : appEnv;
 }
 
 function start(cwd, args, runtime) {
@@ -176,10 +180,9 @@ async function setup(state) {
       ],
       { cwd: core },
     );
-    run("git", ["switch", "--track", "origin/submission/siu"], { cwd: core });
   }
-  install(core);
-  install(root);
+  pnpm(core, ["install", "--frozen-lockfile"]);
+  pnpm(root, ["install", "--frozen-lockfile"]);
   if (state?.ready) {
     await pair(state);
     return state;
@@ -213,12 +216,46 @@ async function setup(state) {
   });
   const { coreEnv, appEnv } = await pair(state);
   start(core, ["scripts/up.mjs"], coreEnv);
+  const coreUrl = "http://localhost:" + state.corePort + "/api/core/connector";
   if (!state.registered) {
-    node(core, ["scripts/register-core-link.mjs"], coreEnv);
+    const contract = await fetch(coreUrl + "/contract", {
+      headers: {
+        Authorization: "Bearer " + coreEnv.CORE_CONNECTOR_TOKEN,
+        "X-Core-Contract-Version": "2.0",
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (contract.status === 401) {
+      node(core, ["scripts/register-core-link.mjs", "--create"], coreEnv);
+    } else {
+      assert.ok(contract.ok, "Không xác nhận được connector của Core.");
+      assert.equal((await contract.json()).clientId, coreEnv.CORE_CONNECTOR_CLIENT_ID);
+    }
     state = { ...state, registered: true };
     await saveState(state);
   }
-  start(root, ["scripts/up.mjs", "--connected"], appEnv);
+  if (!state.identityAdmin) {
+    node(core, ["scripts/configure-identity-admin.mjs"], coreEnv);
+    node(core, ["scripts/register-core-link.mjs", "--grant", "identity.manage"], coreEnv);
+    start(core, ["scripts/up.mjs"], coreEnv);
+    state = { ...state, identityAdmin: true };
+    await saveState(state);
+  }
+  if (!state.approvalRecords) {
+    pnpm(root, ["--filter", "@sirocco/api", "build"]);
+    node(core, ["scripts/register-core-link.mjs", "--grant", "records.read,records.write,records.schema"], coreEnv);
+    try {
+      node(root, ["scripts/install-approval-record-schema.mjs"], {
+        ...appEnv,
+        CORE_API_URL: coreUrl,
+      });
+    } finally {
+      node(core, ["scripts/register-core-link.mjs", "--revoke", "records.schema"], coreEnv);
+    }
+    state = { ...state, approvalRecords: true };
+    await saveState(state);
+  }
+  start(root, ["scripts/up.mjs", "--connected"], recordsEnvironment(state, appEnv));
   node(root, [
     "scripts/configure-siu.mjs",
     root,
@@ -295,7 +332,7 @@ async function main() {
     const { coreEnv, appEnv } = await pair(state);
     if (action === "up") {
       start(core, ["scripts/up.mjs"], coreEnv);
-      start(root, ["scripts/up.mjs", "--connected"], appEnv);
+      start(root, ["scripts/up.mjs", "--connected"], recordsEnvironment(state, appEnv));
       await status(state);
     } else {
       compose([...appFiles, "stop"], { cwd: root, env: appEnv });

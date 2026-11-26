@@ -1,0 +1,399 @@
+{
+  "source": "data/surveys/room.txt",
+  "basis": "user-supplied; not independently verified",
+  "sourceSha256": "d0513febe42e56200124f7731ce434da625544b28a4df684e40ced62d4e489ee",
+  "rooms": [
+    {
+      "roomId": "LEWG01",
+      "floor": "Trệt",
+      "sourceLine": 2
+    },
+    {
+      "roomId": "LEW101",
+      "floor": "1",
+      "sourceLine": 3
+    },
+    {
+      "roomId": "LEW102",
+      "floor": "1",
+      "sourceLine": 4
+    },
+    {
+      "roomId": "LEW201",
+      "floor": "2",
+      "sourceLine": 5
+    },
+    {
+      "roomId": "LEW202",
+      "floor": "2",
+      "sourceLine": 6
+    },
+    {
+      "roomId": "LEW203",
+      "floor": "2",
+      "sourceLine": 7
+    },
+    {
+      "roomId": "LEW301",
+      "floor": "3",
+      "sourceLine": 8
+    },
+    {
+      "roomId": "LEW302",
+      "floor": "3",
+      "sourceLine": 9
+    },
+    {
+      "roomId": "LEW303",
+      "floor": "3",
+      "sourceLine": 10
+    },
+    {
+      "roomId": "LEW304",
+      "floor": "3",
+      "sourceLine": 11
+    },
+    {
+      "roomId": "LEW401",
+      "floor": "4",
+      "sourceLine": 12
+    },
+    {
+      "roomId": "LEW402",
+      "floor": "4",
+      "sourceLine": 13
+    },
+    {
+      "roomId": "LEW403",
+      "floor": "4",
+      "sourceLine": 14
+    },
+    {
+      "roomId": "LEW404",
+      "floor": "4",
+      "sourceLine": 15
+    },
+    {
+      "roomId": "LEW405",
+      "floor": "4",
+      "sourceLine": 16
+    },
+    {
+      "roomId": "LEW501",
+      "floor": "5",
+      "sourceLine": 17
+    },
+    {
+      "roomId": "LEW502",
+      "floor": "5",
+      "sourceLine": 18
+    },
+    {
+      "roomId": "LEW503",
+      "floor": "5",
+      "sourceLine": 19
+    },
+    {
+      "roomId": "LEW504",
+      "floor": "5",
+      "sourceLine": 20
+    },
+    {
+      "roomId": "LEW505",
+      "floor": "5",
+      "sourceLine": 21
+    },
+    {
+      "roomId": "LEW601",
+      "floor": "thượng",
+      "sourceLine": 22
+    },
+    {
+      "roomId": "MCCG01",
+      "floor": "trệt",
+      "sourceLine": 25
+    },
+    {
+      "roomId": "MCCG02",
+      "floor": "trệt",
+      "sourceLine": 26
+    },
+    {
+      "roomId": "MCC101",
+      "floor": "1",
+      "sourceLine": 27
+    },
+    {
+      "roomId": "MCC102",
+      "floor": "1",
+      "sourceLine": 28
+    },
+    {
+      "roomId": "MCC103",
+      "floor": "1",
+      "sourceLine": 29
+    },
+    {
+      "roomId": "MCC201",
+      "floor": "2",
+      "sourceLine": 30
+    },
+    {
+      "roomId": "MCC202",
+      "floor": "2",
+      "sourceLine": 31
+    },
+    {
+      "roomId": "MCC203",
+      "floor": "2",
+      "sourceLine": 32
+    },
+    {
+      "roomId": "MCC301",
+      "floor": "3",
+      "sourceLine": 33
+    },
+    {
+      "roomId": "MCC302",
+      "floor": "3",
+      "sourceLine": 34
+    },
+    {
+      "roomId": "MCC303",
+      "floor": "3",
+      "sourceLine": 35
+    },
+    {
+      "roomId": "MCC401",
+      "floor": "4",
+      "sourceLine": 36
+    },
+    {
+      "roomId": "MCC402",
+      "floor": "4",
+      "sourceLine": 37
+    },
+    {
+      "roomId": "MCC403",
+      "floor": "4",
+      "sourceLine": 38
+    },
+    {
+      "roomId": "FLEB01",
+      "floor": "hầm",
+      "sourceLine": 41
+    },
+    {
+      "roomId": "FLEB02",
+      "floor": "hầm",
+      "sourceLine": 42
+    },
+    {
+      "roomId": "FLEG01",
+      "floor": "trệt",
+      "sourceLine": 43
+    },
+    {
+      "roomId": "FLEG02",
+      "floor": "trệt",
+      "sourceLine": 44
+    },
+    {
+      "roomId": "FLEG03",
+      "floor": "trệt",
+      "sourceLine": 45
+    },
+    {
+      "roomId": "FLE101",
+      "floor": "1",
+      "sourceLine": 46
+    },
+    {
+      "roomId": "FLE201",
+      "floor": "2",
+      "sourceLine": 47
+    },
+    {
+      "roomId": "FLE202",
+      "floor": "2",
+      "sourceLine": 48
+    },
+    {
+      "roomId": "FLE203",
+      "floor": "2",
+      "sourceLine": 49
+    },
+    {
+      "roomId": "FLE204",
+      "floor": "2",
+      "sourceLine": 50
+    },
+    {
+      "roomId": "FLE301",
+      "floor": "3",
+      "sourceLine": 51
+    },
+    {
+      "roomId": "FLE302",
+      "floor": "3",
+      "sourceLine": 52
+    },
+    {
+      "roomId": "FLE303",
+      "floor": "3",
+      "sourceLine": 53
+    },
+    {
+      "roomId": "FLE401",
+      "floor": "4",
+      "sourceLine": 54
+    },
+    {
+      "roomId": "FLE402",
+      "floor": "4",
+      "sourceLine": 55
+    },
+    {
+      "roomId": "FLE403",
+      "floor": "4",
+      "sourceLine": 56
+    },
+    {
+      "roomId": "FLE501",
+      "floor": "5",
+      "sourceLine": 57
+    },
+    {
+      "roomId": "FLE502",
+      "floor": "5",
+      "sourceLine": 58
+    },
+    {
+      "roomId": "FLE601",
+      "floor": "thượng",
+      "sourceLine": 59
+    },
+    {
+      "roomId": "DOAG01",
+      "floor": "Trệt",
+      "sourceLine": 62
+    },
+    {
+      "roomId": "DOAM01",
+      "floor": "M",
+      "sourceLine": 63
+    },
+    {
+      "roomId": "DOA101",
+      "floor": "1",
+      "sourceLine": 64
+    },
+    {
+      "roomId": "DOA201",
+      "floor": "2",
+      "sourceLine": 65
+    },
+    {
+      "roomId": "DOA301",
+      "floor": "3",
+      "sourceLine": 66
+    },
+    {
+      "roomId": "DOA302",
+      "floor": "3",
+      "sourceLine": 67
+    },
+    {
+      "roomId": "DOA303",
+      "floor": "3",
+      "sourceLine": 68
+    },
+    {
+      "roomId": "DOA304",
+      "floor": "3",
+      "sourceLine": 69
+    },
+    {
+      "roomId": "DOA305",
+      "floor": "3",
+      "sourceLine": 70
+    },
+    {
+      "roomId": "DOA306",
+      "floor": "3",
+      "sourceLine": 71
+    },
+    {
+      "roomId": "DOA401",
+      "floor": "4",
+      "sourceLine": 72
+    },
+    {
+      "roomId": "DOA402",
+      "floor": "4",
+      "sourceLine": 73
+    },
+    {
+      "roomId": "DOA403",
+      "floor": "4",
+      "sourceLine": 74
+    },
+    {
+      "roomId": "DOA404",
+      "floor": "4",
+      "sourceLine": 75
+    },
+    {
+      "roomId": "DOA405",
+      "floor": "4",
+      "sourceLine": 76
+    },
+    {
+      "roomId": "DOA406",
+      "floor": "4",
+      "sourceLine": 77
+    },
+    {
+      "roomId": "DOA501",
+      "floor": "thượng",
+      "sourceLine": 78
+    },
+    {
+      "roomId": "DOA502",
+      "floor": "thượng",
+      "sourceLine": 79
+    },
+    {
+      "roomId": "ELIG01",
+      "floor": "trệt",
+      "sourceLine": 82
+    },
+    {
+      "roomId": "ELIM01",
+      "floor": "M",
+      "sourceLine": 83
+    },
+    {
+      "roomId": "ELI101",
+      "floor": "1",
+      "sourceLine": 84
+    },
+    {
+      "roomId": "ELI102",
+      "floor": "1",
+      "sourceLine": 85
+    },
+    {
+      "roomId": "ELI201",
+      "floor": "2",
+      "sourceLine": 86
+    },
+    {
+      "roomId": "ELI202",
+      "floor": "2",
+      "sourceLine": 87
+    }
+  ],
+  "venuesWithoutCodes": [],
+  "assets": []
+}

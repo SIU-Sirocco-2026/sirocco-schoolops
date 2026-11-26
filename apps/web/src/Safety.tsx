@@ -68,7 +68,7 @@ export function Safety({ request }: { request: Request }) {
               <IconLock size={15} aria-hidden="true" /> Hạn chế · Ai được xem?
             </summary>
             <p>
-              Dùng tình huống giả lập trung tính. Chỉ người báo và cán bộ được
+              Chỉ người báo và cán bộ được
               giao trên hồ sơ mới được truy cập; quản trị kỹ thuật không có
               quyền đọc ngầm.
             </p>

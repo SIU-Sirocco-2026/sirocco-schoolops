@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // See LICENSE and NOTICE in the repository root.
 import type pg from "pg";
+import { accountAdminMigration } from "./account-admin.js";
+import { operationsMigration } from "./operations-db.js";
+import { roomSourceMigration } from "./room-source.js";
+import { notificationMigration } from "./notification-db.js";
 import { retireMonitoringMigration } from "./pack-retirement-db.js";
 import { scanReceiptsMigration } from "./scan-receipts-db.js";
 import { campusBrandingMigration } from "./campus-branding-db.js";
@@ -125,4 +129,8 @@ export async function migrateSchoolOps(client: pg.PoolClient) {
     INSERT INTO schema_migrations(version) VALUES(24);
   `);
   await retireMonitoringMigration(client);
+  await notificationMigration(client);
+  await roomSourceMigration(client);
+  await operationsMigration(client);
+  await accountAdminMigration(client);
 }

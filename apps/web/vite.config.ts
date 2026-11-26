@@ -10,6 +10,14 @@ export default defineConfig(({ mode }) => {
     throw new Error("SIROCCO_WEB_PORT phải là cổng từ 1 đến 65535.");
   return {
     plugins: [react()],
+    build: {
+      rollupOptions: {
+        input: {
+          workspace: fileURLToPath(new URL("./index.html", import.meta.url)),
+          admin: fileURLToPath(new URL("./admin.html", import.meta.url)),
+        },
+      },
+    },
     server: { proxy: { "/api": `http://localhost:${port}` } },
   };
 });
