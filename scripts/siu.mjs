@@ -165,7 +165,7 @@ async function setup(state) {
     targetDirectory: core,
     assetsDirectory: assetPath,
   });
-  if (!prepared.reused) {
+  if (!prepared.reused && prepared.sourceType === "bundle") {
     const manifest = JSON.parse(
       await readFile(join(root, "infra/core-dependency.json"), "utf8"),
     );

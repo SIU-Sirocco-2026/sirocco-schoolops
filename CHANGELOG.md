@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-rc.9
+
+- Kết nối Core 0.2.1-rc.2 để quản lý tài khoản và quyền cùng các luồng nghiệp vụ SchoolOps.
+- Dùng gói nguồn và SDK từ release Core. Script kiểm SHA-256, phiên bản nguồn và nội dung Core đã giải nén khi cài lại.
+- Bổ sung ghi chú giấy phép cho fixture trình duyệt, cập nhật hướng dẫn cài cặp và đường dẫn báo lỗi.
+
 ## 0.2.0-rc.8
 
 - Hướng dẫn cài cặp từ đúng tag và gói Core đã tải, có kiểm SHA-256.

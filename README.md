@@ -1,6 +1,6 @@
 # Sirocco SchoolOps
 
-Ứng dụng vận hành trường học gồm G01 cơ sở vật chất, G03 an toàn hạn chế và danh mục cơ sở/tài sản SIU, sử dụng dịch vụ của [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core/tree/v0.2.0). Dự án của đội SIU Sirocco, Olympic Phần mềm nguồn mở 2026.
+Ứng dụng vận hành trường học gồm G01 cơ sở vật chất, G03 an toàn hạn chế và danh mục cơ sở/tài sản SIU. Bản SchoolOps 0.2.0-rc.9 dùng [Sirocco Core 0.2.1-rc.2](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.1-rc.2). Dự án của đội SIU Sirocco, Olympic Phần mềm nguồn mở 2026.
 
 Tình huống mẫu là máy chiếu A101 hỏng: cần biết ai đang giữ việc, hạn nào phải xong, bằng chứng nào đã được quét sạch và ai đã nghiệm thu.
 
@@ -14,27 +14,27 @@ Tình huống mẫu là máy chiếu A101 hỏng: cần biết ai đang giữ vi
 
 Cần Git, Node.js 22.16.0, pnpm 11.25.0 và Docker Compose chạy Linux containers. Kiểm tra bằng các lệnh sau.
 
-\`\`\`powershell
+```powershell
 node --version
 npm install --global pnpm@11.25.0
 pnpm --version
 git --version
 docker compose version
-\`\`\`
+```
 
-Nếu PowerShell chặn \`pnpm.ps1\`, dùng \`pnpm.cmd\`. GitHub CLI dùng để tải asset từ kho có quyền truy cập. [Hướng dẫn cài chi tiết](docs/INSTALL.md)
+Nếu PowerShell chặn `pnpm.ps1`, dùng `pnpm.cmd`. GitHub CLI dùng để tải asset từ kho có quyền truy cập. [Hướng dẫn cài chi tiết](docs/INSTALL.md)
 
 ### 2. Cài cặp Core và SchoolOps
 
-Đặt bundle và SDK ghi trong [manifest Core](infra/core-dependency.json) vào cùng một thư mục. Chạy từ checkout SchoolOps riêng, ở cạnh thư mục Core cùng phiên bản hoặc để setup tạo thư mục Core.
+Tải gói nguồn SchoolOps, gói nguồn Core và SDK theo [hướng dẫn cài](docs/INSTALL.md). Giải nén gói SchoolOps vào thư mục mới. Đặt hai tệp của Core cạnh nhau. Giữ nguyên gói nguồn Core để setup kiểm mã băm trước khi giải nén.
 
 ```bash
 pnpm siu:setup --assets-dir /path/to/core-assets
 ```
 
-Setup kiểm SHA-256, cài dependency của hai repo, dựng dịch vụ và nạp dữ liệu mẫu SIU. Sau khi cài, dùng \`pnpm siu:status\` để xem địa chỉ và phiên bản runtime.
+Setup kiểm SHA-256, cài dependency của hai repo, dựng dịch vụ và nạp dữ liệu mẫu SIU. Sau khi cài, dùng `pnpm siu:status` để xem địa chỉ và phiên bản runtime.
 
-Mở [SIU SchoolOps](http://localhost:3001), đăng nhập bằng \`reporter\` và giá trị \`DEMO_PASSWORD\` trong \`.env\` SchoolOps. Admin xem **Tổng quan → Phiên bản hệ thống** để đối chiếu SHA Core và SchoolOps. [Tài khoản và vai trò](docs/USER-GUIDE.md)
+Mở [SIU SchoolOps](http://localhost:3001), đăng nhập bằng `reporter` và giá trị `DEMO_PASSWORD` trong `.env` SchoolOps. Admin xem **Tổng quan → Phiên bản hệ thống** để đối chiếu SHA Core và SchoolOps. [Tài khoản và vai trò](docs/USER-GUIDE.md)
 
 | Lệnh trong thư mục SchoolOps | Khi dùng |
 | --- | --- |
@@ -49,7 +49,7 @@ SchoolOps giữ quy tắc hồ sơ, quyền người dùng và giao diện G01/G
 
 ![Sơ đồ deployment Core và SchoolOps, gồm hai gateway cùng connector HTTP](docs/media/connected-architecture.svg)
 
-Xem [hợp đồng connector Core](https://github.com/SIU-Sirocco-2026/sirocco-core/blob/v0.2.0/docs/CONNECTOR-CONTRACT.md), [client độc lập](https://github.com/SIU-Sirocco-2026/sirocco-core/tree/v0.2.0/examples/independent-client) và [cách đóng gói hai repo](docs/RELEASE-PAIR.md).
+Xem [hợp đồng connector Core](https://github.com/SIU-Sirocco-2026/sirocco-core/blob/v0.2.1-rc.2/docs/CONNECTOR-CONTRACT.md), [client độc lập](https://github.com/SIU-Sirocco-2026/sirocco-core/tree/v0.2.1-rc.2/examples/independent-client) và [cách đóng gói hai repo](docs/RELEASE-PAIR.md).
 
 ## Làm việc trong VS Code
 
@@ -162,7 +162,7 @@ Quy trình thống nhất ở [CONTRIBUTING.md](CONTRIBUTING.md): Issue → nhá
 
 Tham gia theo [quy tắc ứng xử](CODE_OF_CONDUCT.md); báo lỗ hổng theo [SECURITY](SECURITY.md). Bản RC chưa có xác nhận review mã độc lập; người trong đội cần đọc diff, ghi nhận xét và thử lại trước khi merge chuỗi PR.
 
-Theo dõi công việc và báo lỗi bằng GitHub Issues. Mỗi việc cần có đầu ra kiểm chứng được, người phụ trách và người review. Phân công cụ thể được đội xác nhận khi khởi động.
+Theo dõi công việc và [báo lỗi qua GitHub Issues](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/issues). Ghi phiên bản SchoolOps và Core, các bước tái hiện và kết quả mong đợi. Xem [changelog](CHANGELOG.md) để kiểm tra phiên bản đã sửa lỗi.
 
 Mỗi pull request cần nêu thay đổi, cách kiểm tra và giới hạn còn lại. Tài liệu, kiểm thử và lịch sử thay đổi được cập nhật cùng mã nguồn.
 

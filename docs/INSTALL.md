@@ -8,7 +8,7 @@ Hướng dẫn này dành cho nhánh kiến trúc hai repo. Core chạy dịch v
 | ---------- | ----------------------------------- | --------------------------------------- |
 | Node.js    | 22.16.0                             | `node --version`                        |
 | pnpm       | 11.25.0                             | `pnpm --version`                        |
-| Git        | Hỗ trợ bundle                       | `git --version`                         |
+| Git và tar | Git 2.x, tar hỗ trợ gzip            | `git --version`, `tar --version`         |
 | GitHub CLI | Tùy chọn, để tự tải asset của repo private | `gh auth status`                   |
 | Docker     | Linux containers; Compose từ 2.24.4 | `docker info`, `docker compose version` |
 
@@ -31,7 +31,7 @@ Chạy các bước trong [README](../README.md#chạy-siu-schoolops) từ một
 
 ## Cài từng thành phần
 
-Từ đúng tag SchoolOps, tải hai asset khớp tên `bundle.name` và `package.name` trong `infra/core-dependency.json` ở bản phát hành ghi trong trường `release`. Với repo phát hành công khai, có thể dùng trình duyệt chưa đăng nhập để tải hai tệp này. Đặt chúng trong cùng thư mục rồi chạy:
+Tải hai tệp ghi ở `sourceArchive.name` và `package.name` trong [manifest Core](../infra/core-dependency.json). Tệp nguồn `.tar.gz` và SDK `.tgz` nằm ở release Core ghi trong manifest. Giữ chúng cùng một thư mục phía ngoài SchoolOps.
 
 ```powershell
 cd sirocco-schoolops
@@ -39,9 +39,9 @@ node scripts/prepare-core-dependency.mjs --assets-dir C:/path/to/core-assets
 pnpm install --frozen-lockfile
 ```
 
-Script kiểm SHA-256 của cả hai tệp, checkout đúng Core vào `.local/core-checkout` và đặt SDK vào `vendor/`. Lockfile kiểm integrity khi cài. Nếu có GitHub CLI đã đăng nhập và quyền đọc kho private, bỏ `--assets-dir` để dùng đường tải từ release của manifest.
+Script kiểm SHA-256, giải nén Core vào `.local/core-checkout` và đặt SDK vào `vendor/`. Lockfile kiểm integrity khi cài. Có thể tải tự động bằng GitHub CLI có quyền đọc release.
 
-SchoolOps `0.2.0-rc.8` dùng Core SDK `0.1.0-rc.9`. Nếu review theo SHA, hãy checkout đúng SHA trước khi cài. Script chỉ dùng lại checkout Core nếu đúng commit và sạch. `.local/`, `vendor/`, `.env` và cấu hình sinh ra không được commit.
+SchoolOps `0.2.0-rc.9` dùng Core `0.2.1-rc.2`. Kiểm SHA nguồn Core trong `SOURCE-REVISION` và `infra/core-dependency.json`. Dùng thư mục mới nếu Core đã giải nén có tệp nguồn bị thay đổi. Giữ `.local/`, `vendor/`, `.env` và cấu hình sinh ra trên máy cài.
 
 ## Khởi động và đăng nhập
 

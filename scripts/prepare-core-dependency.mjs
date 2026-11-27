@@ -2,10 +2,54 @@
 // See LICENSE and NOTICE in the repository root.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile, mkdir, copyFile, access, realpath } from "node:fs/promises";
+import {
+  readFile,
+  mkdir,
+  copyFile,
+  access,
+  realpath,
+  mkdtemp,
+  rename,
+  readdir,
+  lstat,
+} from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { root as workspaceRoot, run, privateDirectory } from "./ops-lib.mjs";
+import {
+  root as workspaceRoot,
+  run,
+  privateDirectory,
+  removeOwnedDirectory,
+} from "./ops-lib.mjs";
+import { checkArchive } from "./backup.mjs";
+import { startupRevision } from "./startup-revision.mjs";
+
+async function verifyExtractedSource(expected, target) {
+  for (const entry of await readdir(expected, { withFileTypes: true })) {
+    const source = join(expected, entry.name);
+    const installed = join(target, entry.name);
+    const file = await lstat(installed).catch((error) => {
+      if (error.code !== "ENOENT") throw error;
+    });
+    assert.ok(
+      file && !file.isSymbolicLink(),
+      "Existing Core archive has changes: " + entry.name,
+    );
+    if (entry.isDirectory()) {
+      assert.ok(
+        file.isDirectory(),
+        "Existing Core archive has changes: " + entry.name,
+      );
+      await verifyExtractedSource(source, installed);
+    } else {
+      assert.ok(
+        file.isFile() &&
+          (await readFile(source)).equals(await readFile(installed)),
+        "Existing Core archive has changes: " + entry.name,
+      );
+    }
+  }
+}
 
 export async function prepareCoreDependency({
   projectRoot = workspaceRoot,
@@ -21,7 +65,9 @@ export async function prepareCoreDependency({
   assert.match(manifest.source, /^[a-f0-9]{40}$/);
   assert.match(manifest.releaseRepository, /^[\w.-]+\/[\w.-]+$/);
   assert.match(manifest.release, /^[\w.-]+$/);
-  for (const artifact of [manifest.bundle, manifest.package]) {
+  const sourceAsset = manifest.sourceArchive ?? manifest.bundle;
+  const artifacts = [sourceAsset, manifest.package];
+  for (const artifact of artifacts) {
     assert.match(artifact.name, /^[\w.-]+$/);
     assert.match(artifact.sha256, /^[a-f0-9]{64}$/);
   }
@@ -42,7 +88,7 @@ export async function prepareCoreDependency({
       "--repo",
       manifest.releaseRepository,
       "--pattern",
-      manifest.bundle.name,
+      sourceAsset.name,
       "--pattern",
       manifest.package.name,
       "--dir",
@@ -50,7 +96,7 @@ export async function prepareCoreDependency({
       "--skip-existing",
     ]);
   }
-  for (const artifact of [manifest.bundle, manifest.package]) {
+  for (const artifact of artifacts) {
     const digest = createHash("sha256")
       .update(await readFile(join(download, artifact.name)))
       .digest("hex");
@@ -67,35 +113,57 @@ export async function prepareCoreDependency({
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
-  if (!existing) {
-    await mkdir(resolve(directory, ".."), { recursive: true });
+  const parent = resolve(directory, "..");
+  if (manifest.sourceArchive) {
+    await mkdir(parent, { recursive: true });
+    const archive = join(download, sourceAsset.name);
+    checkArchive(archive);
+    const staging = await mkdtemp(join(parent, "core-source-"));
+    try {
+      run("tar", ["-xf", archive, "-C", staging]);
+      const source = join(staging, "sirocco-core");
+      assert.equal(
+        await startupRevision(source),
+        manifest.source,
+        "Core archive source revision mismatch",
+      );
+      if (existing) await verifyExtractedSource(source, directory);
+      else await rename(source, directory);
+    } finally {
+      await removeOwnedDirectory(staging, parent, "core-source-");
+    }
+  } else if (!existing) {
+    await mkdir(parent, { recursive: true });
     run("git", [
       "clone",
       "--no-hardlinks",
-      join(download, manifest.bundle.name),
+      join(download, sourceAsset.name),
       directory,
     ]);
     run("git", ["-C", directory, "checkout", "--detach", manifest.source]);
   }
-  const gitRoot = run("git", [
-    "-C",
-    directory,
-    "rev-parse",
-    "--show-toplevel",
-  ]).trim();
+  if (!manifest.sourceArchive) {
+    const gitRoot = run("git", [
+      "-C",
+      directory,
+      "rev-parse",
+      "--show-toplevel",
+    ]).trim();
+    assert.equal(
+      (await realpath(gitRoot)).toLowerCase(),
+      (await realpath(directory)).toLowerCase(),
+      "Core target must be its own repository",
+    );
+  }
+  const revision = await startupRevision(directory);
   assert.equal(
-    (await realpath(gitRoot)).toLowerCase(),
-    (await realpath(directory)).toLowerCase(),
-    "Core target must be its own repository",
-  );
-  assert.equal(
-    run("git", ["-C", directory, "rev-parse", "HEAD"]).trim(),
+    revision.replace(/-dirty$/, ""),
     manifest.source,
     "Existing Core checkout is a different revision; preserve it and select a new target.",
   );
   assert.equal(
-    run("git", ["-C", directory, "status", "--porcelain"]).trim(),
-    "",
+    revision,
+    manifest.source,
     "Existing Core checkout has changes; preserve them and select a new target.",
   );
   await mkdir(join(projectRoot, "vendor"), { recursive: true });
@@ -108,6 +176,7 @@ export async function prepareCoreDependency({
     packageSha256: manifest.package.sha256,
     directory,
     reused: existing,
+    sourceType: manifest.sourceArchive ? "archive" : "bundle",
   };
 }
 export function parsePrepareArguments(args) {
@@ -141,8 +210,9 @@ if (
       result.source +
       "; package " +
       result.packageSha256 +
-      "; " +
       (result.reused ? "reused matching checkout" : "created checkout") +
+      "; " +
+      (result.reused ? "reused matching source" : "prepared source") +
       ".",
   );
 }
