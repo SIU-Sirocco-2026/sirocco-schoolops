@@ -21,7 +21,7 @@ import {
   privateDirectory,
   removeOwnedDirectory,
 } from "./ops-lib.mjs";
-import { checkArchive } from "./backup.mjs";
+import { checkArchive } from "./archive-safety.mjs";
 import { startupRevision } from "./startup-revision.mjs";
 
 async function verifyExtractedSource(expected, target) {

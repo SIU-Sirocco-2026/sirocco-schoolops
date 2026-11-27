@@ -28,6 +28,8 @@ import {
 import { encrypt, decrypt, sha256 } from "./backup-crypto.mjs";
 import { localUrls, readLocalEnv } from "./local-config.mjs";
 import { readCoreArtifact, restoreCoreArtifact } from "./core-artifact.mjs";
+import { checkArchive } from "./archive-safety.mjs";
+export { checkArchive, safeEntries } from "./archive-safety.mjs";
 
 const databases = ["schoolops", "keycloak", "flowable"];
 const payloadFiles = [
@@ -71,27 +73,6 @@ export async function restoreConfiguration(data, target, project) {
 function option(name) {
   const i = process.argv.indexOf(name);
   return i < 0 ? undefined : process.argv[i + 1];
-}
-export function safeEntries(names) {
-  for (const name of names)
-    if (
-      name.startsWith("/") ||
-      name.includes("\\") ||
-      /^[A-Za-z]:/.test(name) ||
-      name.split("/").includes("..")
-    )
-      throw new Error("Unsafe archive entry");
-}
-export function checkArchive(path) {
-  const names = run("tar", ["-tf", path]).trim().split(/\r?\n/);
-  safeEntries(names);
-  if (
-    run("tar", ["-tvf", path])
-      .trim()
-      .split(/\r?\n/)
-      .some((line) => !/^[d-]/.test(line))
-  )
-    throw new Error("Archive contains links or special devices");
 }
 export function databaseInventory(options = {}) {
   const result = {};
