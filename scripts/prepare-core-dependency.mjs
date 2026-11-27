@@ -2,6 +2,7 @@
 // See LICENSE and NOTICE in the repository root.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import {
   readFile,
   mkdir,
@@ -114,7 +115,7 @@ export async function prepareCoreDependency({
     if (error.code !== "ENOENT") throw error;
   }
   const parent = resolve(directory, "..");
-  if (manifest.sourceArchive) {
+  if (manifest.sourceArchive && !existsSync(join(directory, ".git"))) {
     await mkdir(parent, { recursive: true });
     const archive = join(download, sourceAsset.name);
     checkArchive(archive);
