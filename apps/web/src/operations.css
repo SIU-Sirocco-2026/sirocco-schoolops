@@ -1588,3 +1588,70 @@ body:has(:focus-visible) .handoff-notice {
   max-width: 65ch;
   margin: 0 0 var(--ops-space-3, 1rem);
 }
+
+@media (max-width: 760px) {
+  .workspace-modern[data-institution="siu"] .topbar {
+    min-height: 36px;
+    padding: 5px 12px;
+    gap: 6px;
+  }
+  .workspace-modern[data-institution="siu"] .page-heading {
+    margin: 0 0 4px;
+  }
+  .workspace-modern[data-institution="siu"] .page-heading .intro {
+    display: none;
+  }
+  .workspace-modern[data-institution="siu"] .module-strip.notification-inbox {
+    padding: 6px 10px;
+    margin-bottom: 6px;
+  }
+  .workspace-modern[data-institution="siu"] .module-strip.notification-inbox > .section-heading {
+    padding: 0;
+    gap: 6px;
+  }
+  .workspace-modern[data-institution="siu"] .module-strip.notification-inbox .notification-filters {
+    margin-block: 4px;
+    gap: 4px;
+  }
+  .workspace-modern[data-institution="siu"] .module-strip.notification-inbox .notification-filters .button {
+    min-height: 26px;
+    padding: 2px 7px;
+    font-size: 11px;
+  }
+  .workspace-modern[data-institution="siu"] .module-strip.notification-inbox .module-empty {
+    margin: 0;
+    padding: 2px 0;
+    font-size: 11px;
+  }
+  .workspace-modern[data-institution="siu"] .queue-pulse {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-block: 4px;
+  }
+  .workspace-modern[data-institution="siu"] .queue-pulse button {
+    min-height: 0;
+    padding: 4px 3px;
+    gap: 2px;
+    font-size: 10px;
+    line-height: 1.15;
+  }
+  .workspace-modern[data-institution="siu"] .queue-pulse button > span {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .workspace-modern[data-institution="siu"] .queue-pulse strong {
+    font-size: 14px;
+  }
+  .workspace-modern[data-institution="siu"] .case-list-panel > .section-heading {
+    padding: 6px 10px;
+  }
+  .workspace-modern[data-institution="siu"] .case-list-panel > .filters {
+    padding: 6px 10px;
+    gap: 5px;
+  }
+  .workspace-modern[data-institution="siu"] .case-list-panel > .filter-summary {
+    padding: 0 10px 4px;
+  }
+}
