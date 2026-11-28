@@ -1,6 +1,6 @@
 # Backup và diễn tập khôi phục
 
-Tài liệu này giữ quy trình một stack tích hợp trước khi tách repo. Với ứng viên Core/SchoolOps, dùng [backup và phục hồi cặp deployment](CONNECTED-CORE.md#backup-và-phục-hồi); backup một stack không chứa đầy đủ dữ liệu/cấu hình của cả hai phía.
+Tài liệu này giữ quy trình một stack tích hợp trước khi tách repo. Với cặp triển khai Core và SchoolOps, dùng [backup và phục hồi cặp deployment](CONNECTED-CORE.md#backup-và-phục-hồi); backup một stack không chứa đầy đủ dữ liệu/cấu hình của cả hai phía.
 
 Nếu source của stack tích hợp dùng tarball Core, snapshot mang theo tarball và đối chiếu integrity với lockfile trước backup/restore. Restore không cần tải lại dependency này từ GitHub. Snapshot format 1 trước khi tách package vẫn được đọc khi không có thành phần Core riêng.
 

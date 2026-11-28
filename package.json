@@ -2,6 +2,23 @@
   "name": "sirocco-schoolops",
   "private": true,
   "version": "0.2.0",
+  "description": "Ứng dụng vận hành cơ sở vật chất (G01) và an toàn hạn chế (G03) trên nền tảng Sirocco Core.",
+  "author": "SIU Sirocco",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SIU-Sirocco-2026/sirocco-schoolops.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SIU-Sirocco-2026/sirocco-schoolops/issues"
+  },
+  "homepage": "https://github.com/SIU-Sirocco-2026/sirocco-schoolops#readme",
+  "keywords": [
+    "school-operations",
+    "sirocco-core",
+    "facility-management",
+    "workflow",
+    "olp-2026"
+  ],
   "packageManager": "pnpm@11.25.0",
   "engines": {
     "node": ">=22.16.0"

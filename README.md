@@ -17,8 +17,8 @@
 <p>
   <a href="#trình-diễn-sản-phẩm">Trình diễn GIF &amp; Giao diện</a> ·
   <a href="#phân-hệ-nghiệp-vụ">Phân hệ nghiệp vụ</a> ·
-  <a href="#kiến-trúc-hai-repo">Kiến trúc</a> ·
-  <a href="#cấu-trúc-mã-nguồn">Cấu trúc mã nguồn</a> ·
+  <a href="#luồng-vận-hành-g01-và-cô-lập-acl-g03">Luồng G01 &amp; G03</a> ·
+  <a href="#kiến-trúc-hai-repo">Kiến trúc hai repo</a> ·
   <a href="#vai-trò-trong-demo">Vai trò</a> ·
   <a href="#chạy-siu-schoolops">Cài đặt &amp; Chạy</a> ·
   <a href="#tài-liệu">Tài liệu</a>
@@ -55,10 +55,16 @@
 
 Xem chi tiết: [Kiến trúc hệ thống](docs/ARCHITECTURE.md) · [Quy trình G01 v4 &amp; QR/SMTP](docs/G01-V4.md) · [Kịch bản demo](docs/DEMO-SCRIPT.md).
 
+## Luồng vận hành G01 và Cô lập ACL G03
+
+<div align="center">
+  <img src="docs/media/schoolops-g01-g03-workflow.svg" alt="Sơ đồ luồng vận hành 6 bước G01 (kèm nhánh trả lại, kiểm dịch ClamAV) và cô lập ACL G03" width="100%" />
+</div>
+
 ## Kiến trúc hai repo
 
 <div align="center">
-  <img src="docs/media/schoolops-architecture-v2.png" alt="Kiến trúc tách lớp SchoolOps và Sirocco Core cùng vòng đời G01/G03" width="100%" />
+  <img src="docs/media/schoolops-architecture.svg" alt="Kiến trúc tách lớp hai kho SchoolOps v0.2.0 và Sirocco Core v0.2.1" width="100%" />
 </div>
 
 <details>
@@ -98,13 +104,14 @@ flowchart TB
 
 </details>
 
-## Cấu trúc mã nguồn
+## Đối chiếu tiêu chí OLP PMNM 2026
 
-<div align="center">
-  <img src="docs/media/schoolops-structure-tree.svg" alt="Cấu trúc kho mã nguồn Sirocco SchoolOps" width="100%" />
-</div>
-
-Tách biệt giao diện và API nghiệp vụ (`apps/`), gói quy trình theo phiên bản (`packs/`), manifest khóa phiên bản Core (`infra/`), dữ liệu khảo sát phòng/thiết bị SIU (`data/`), bộ kiểm thử trình duyệt (`tests/e2e/`), công cụ cài đặt (`scripts/`) và tài liệu (`docs/`).
+| Khía cạnh chấm điểm | Hiện thực trên SchoolOps | Nơi kiểm chứng |
+| --- | --- | --- |
+| **Tách lớp Core — App** | Giữ UI React 19, Express API và PostgreSQL riêng; ghim Core `v0.2.1` qua checksum trong `infra/core-dependency.json` | [CONNECTED-CORE.md](docs/CONNECTED-CORE.md) · [`infra/core-dependency.json`](infra/core-dependency.json) |
+| **Quy trình & Kiểm dịch** | G01 6 bước (có trả bổ sung / trả xử lý), khóa `X-Task-Id` theo vòng và chặn nghiệm thu khi chưa qua ClamAV | [G01-V4.md](docs/G01-V4.md) · [OPERATIONS-V4-QR-SMTP.md](docs/OPERATIONS-V4-QR-SMTP.md) |
+| **An toàn dữ liệu & ACL** | G03 cô lập từng hồ sơ khỏi cả G01 lẫn `admin`, ghi nhật ký truy cập `access log` | [ACCESS-MATRIX.md](docs/verification/ACCESS-MATRIX.md) · [`tests/e2e/safety.spec.ts`](tests/e2e/safety.spec.ts) |
+| **Tái lập & Phục hồi** | Kiểm tra `pnpm source:verify` (liên kết, OpenAPI 3.1, SPDX, image digest), Playwright 55/55 và backup cặp mã hóa AES-256-GCM | [EVIDENCE.md](docs/verification/EVIDENCE.md) · [RELEASE-PAIR.md](docs/RELEASE-PAIR.md) |
 
 ## Vai trò trong demo
 
@@ -152,5 +159,5 @@ Tại bản phát hành [v0.2.0](https://github.com/SIU-Sirocco-2026/sirocco-sch
 | --- | --- |
 | **Kiến trúc &amp; Tích hợp** | [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [CONNECTED-CORE.md](docs/CONNECTED-CORE.md) · [openapi.yaml](docs/openapi.yaml) · [PHASE-2.md](docs/PHASE-2.md) · [PHASE-3.md](docs/PHASE-3.md) |
 | **Vận hành &amp; Quy trình** | [INSTALL.md](docs/INSTALL.md) · [USER-GUIDE.md](docs/USER-GUIDE.md) · [G01-V4.md](docs/G01-V4.md) · [OPERATIONS-V4-QR-SMTP.md](docs/OPERATIONS-V4-QR-SMTP.md) · [BACKUP-RESTORE.md](docs/BACKUP-RESTORE.md) |
-| **Kiểm thử &amp; Phát hành** | [Bằng chứng kiểm thử](docs/verification/EVIDENCE.md) · [CHANGELOG.md](CHANGELOG.md) · [Các bản phát hành](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases) |
-| **Cộng đồng &amp; Giấy phép** | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [Báo lỗi](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/issues) · [LICENSE (Apache-2.0)](LICENSE) · [NOTICE](NOTICE) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [PROVENANCE.md](docs/PROVENANCE.md) |
+| **Kiểm thử &amp; Phát hành** | [Bằng chứng kiểm thử](docs/verification/EVIDENCE.md) · [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md) · [Các bản phát hành](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases) |
+| **Cộng đồng &amp; Giấy phép** | [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [SECURITY.md](SECURITY.md) · [Báo lỗi](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/issues) · [LICENSE (Apache-2.0)](LICENSE) · [NOTICE](NOTICE) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [PROVENANCE.md](docs/PROVENANCE.md) · [CITATION.cff](CITATION.cff) |

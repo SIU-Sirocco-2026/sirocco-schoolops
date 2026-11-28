@@ -1,4 +1,4 @@
-# Đóng gói ứng viên hai repo
+# Đóng gói cặp phát hành hai repo
 
 Hai lệnh này chuẩn bị và kiểm bản bàn giao của đúng cặp source trong `infra/core-dependency.json`. Chạy trên hai checkout sạch đã dựng theo [CONNECTED-CORE](CONNECTED-CORE.md), với biến Core/project/origin đã đặt. Dùng môi trường thử riêng; bước kiểm archive tạm dừng cặp nguồn và mở lại sau khi thử.
 
@@ -20,7 +20,7 @@ pnpm release:prepare:pair
 pnpm release:verify:pair --isolated-demo
 ```
 
-Lệnh đầu từ chối report sai source, thiếu nhóm, runtime không khớp, audit chưa đủ hoặc tệp Core sai integrity. Output mặc định `test-results/release-pair/<version>` phải chưa tồn tại. Muốn tạo lại, dùng `--output` trỏ thư mục mới và truyền cùng giá trị cho lệnh kiểm; giữ ứng viên cũ để truy vết.
+Lệnh đầu từ chối report sai source, thiếu nhóm, runtime không khớp, audit chưa đủ hoặc tệp Core sai integrity. Output mặc định `test-results/release-pair/<version>` phải chưa tồn tại. Muốn tạo lại, dùng `--output` trỏ thư mục mới và truyền cùng giá trị cho lệnh kiểm; giữ bản đóng gói cũ để truy vết.
 
 ## Kiểm từ chính archive
 
@@ -34,4 +34,4 @@ Output gồm hai source `.tar.gz` có `SOURCE-REVISION`, Core tarball, hai SBOM/
 
 Manifest bắt đầu với `archiveInstall: pending`. Sau khi cài và thử thành công, bộ kiểm chuyển sang `passed` rồi thêm báo cáo và checksum. `userAcceptance` và `independentReview` ghi trạng thái theo kết quả từ người thực hiện. [CI connected](../.github/workflows/connected.yml) cung cấp kết quả của môi trường cài mới. Đợt đóng gói chạy thêm kiểm nâng cấp dữ liệu cũ, phục hồi và kiểm cài từ archive theo các bước trên.
 
-`release:prepare` và workflow Foundation cũ còn tạo ứng viên chế độ `standalone`; manifest ghi rõ chế độ đó. Dùng bộ `connected-two-repo-release-candidate` cho topology hai repo. Giữ tag/asset lịch sử và đối chiếu SHA trước khi phát hành mới.
+`release:prepare` và workflow Foundation cũ còn tạo gói đóng gói chế độ `standalone`; manifest ghi rõ chế độ đó. Dùng bộ `connected-two-repo-release-candidate` cho topology hai repo. Giữ tag/asset lịch sử và đối chiếu SHA trước khi phát hành mới.

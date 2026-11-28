@@ -1,4 +1,4 @@
-# Cài ứng viên Core và SchoolOps
+# Cài đặt Sirocco Core và SchoolOps
 
 Hướng dẫn này dành cho nhánh kiến trúc hai repo. Core chạy dịch vụ nền tảng; SchoolOps kết nối qua HTTP và có database nghiệp vụ riêng. Tag `v0.1.0-rc.2` và nhánh trước khi tách dùng tài liệu đi kèm chính phiên bản đó.
 
