@@ -18,6 +18,7 @@
   <a href="#trình-diễn-sản-phẩm">Trình diễn GIF &amp; Giao diện</a> ·
   <a href="#phân-hệ-nghiệp-vụ">Phân hệ nghiệp vụ</a> ·
   <a href="#kiến-trúc-hai-repo">Kiến trúc</a> ·
+  <a href="#cấu-trúc-mã-nguồn">Cấu trúc mã nguồn</a> ·
   <a href="#vai-trò-trong-demo">Vai trò</a> ·
   <a href="#chạy-siu-schoolops">Cài đặt &amp; Chạy</a> ·
   <a href="#tài-liệu">Tài liệu</a>
@@ -96,6 +97,14 @@ flowchart TB
 ```
 
 </details>
+
+## Cấu trúc mã nguồn
+
+<div align="center">
+  <img src="docs/media/schoolops-structure-tree.svg" alt="Cấu trúc kho mã nguồn Sirocco SchoolOps" width="100%" />
+</div>
+
+Tách biệt giao diện và API nghiệp vụ (`apps/`), gói quy trình theo phiên bản (`packs/`), manifest khóa phiên bản Core (`infra/`), dữ liệu khảo sát phòng/thiết bị SIU (`data/`), bộ kiểm thử trình duyệt (`tests/e2e/`), công cụ cài đặt (`scripts/`) và tài liệu (`docs/`).
 
 ## Vai trò trong demo
 
