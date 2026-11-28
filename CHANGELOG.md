@@ -1,5 +1,25 @@
 # Changelog
 
+## [v0.2.0](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0) - 2026-11-28
+
+### Fixed
+
+- Thu gọn bố cục danh sách hồ sơ G01 trên màn hình di động `390x844` để hàng hồ sơ đầu tiên hiển thị ngay trên màn hình đầu (`ERR-06`).
+- Xóa thông báo `.adm-success` cũ khi mở hộp thoại tạo hoặc phân quyền tài khoản mới trong `AccountAdministration` (`ERR-10`).
+- Hỗ trợ deep link rút gọn `/?view=g01&room=<id>` khi không truyền kèm `&report=new` (`ERR-10`).
+- Cập nhật các bộ kiểm thử Playwright E2E khớp với UI và dữ liệu phòng từ `room.txt` (`ERR-07`).
+
+### Changed
+
+- Kết nối [Sirocco Core v0.2.1](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.1) và loại bỏ các tệp bàn giao nội bộ khỏi mã nguồn chính thức.
+- Bổ sung bước `configure-identity-admin.mjs`, `pnpm demo:core:approval-schema` và nạp `.env` trong `docs/CONNECTED-CORE.md`.
+
+## 0.2.0-rc.9
+
+- Kết nối Core 0.2.1-rc.2 để quản lý tài khoản và quyền cùng các luồng nghiệp vụ SchoolOps.
+- Dùng gói nguồn và SDK từ release Core. Script kiểm SHA-256, phiên bản nguồn và nội dung Core đã giải nén khi cài lại.
+- Bổ sung ghi chú giấy phép cho fixture trình duyệt, cập nhật hướng dẫn cài cặp và đường dẫn báo lỗi.
+
 ## 0.2.0-rc.8
 
 - Hướng dẫn cài cặp từ đúng tag và gói Core đã tải, có kiểm SHA-256.

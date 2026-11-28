@@ -1457,7 +1457,7 @@
   .workspace-modern .sidebar {
     position: relative;
     height: auto;
-    padding: 13px 16px;
+    padding: 8px 14px;
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
@@ -1509,10 +1509,10 @@
   }
   .workspace-modern .topbar {
     position: static;
-    min-height: 46px;
-    padding: 10px 16px;
+    min-height: 36px;
+    padding: 6px 12px;
     font-size: 11px;
-    gap: 10px;
+    gap: 8px;
   }
   .workspace-modern .topbar > span {
     overflow-wrap: anywhere;
@@ -1543,39 +1543,39 @@
     white-space: nowrap;
   }
   .workspace-modern .page {
-    padding: 22px 16px 16px;
+    padding: 8px 12px 16px;
   }
   .workspace-modern h1 {
-    font-size: 23px;
+    font-size: 18px;
   }
-  .workspace-modern .intro {
-    font-size: 13px;
-    line-height: 1.6;
+  .workspace-modern .page-heading .intro {
+    display: none;
   }
   .workspace-modern .page-heading {
-    margin-bottom: 16px;
+    margin-bottom: 4px;
   }
   .workspace-modern .workspace-viewbar {
-    gap: 10px;
+    gap: 6px;
     align-items: center;
-    margin-bottom: 16px;
+    margin-bottom: 4px;
     flex-wrap: wrap;
   }
   .workspace-modern .workspace-views {
-    gap: 20px;
+    gap: 14px;
   }
   .workspace-modern .workspace-views button {
-    font-size: 13px;
-    gap: 6px;
+    font-size: 12px;
+    gap: 5px;
+    padding-block: 4px;
   }
   .workspace-modern .workspace-viewbar > .button {
-    min-height: 36px;
+    min-height: 30px;
     font-size: 12px;
-    padding: 7px 10px;
+    padding: 4px 10px;
   }
   .workspace-modern .filters {
-    padding: 14px;
-    gap: 10px;
+    padding: 8px 10px;
+    gap: 6px;
   }
   .workspace-modern .filters > label:first-child {
     flex: 1 1 100%;
@@ -1584,12 +1584,21 @@
   .workspace-modern .filter-search {
     flex: 1 1 100%;
     flex-wrap: wrap;
+    gap: 6px;
   }
   .workspace-modern .filter-search > label {
     flex: 1 1 100%;
+    gap: 3px;
+    font-size: 11px;
+  }
+  .workspace-modern .filter-search > label input {
+    min-height: 30px;
+    padding: 4px 10px;
   }
   .workspace-modern .filter-search > .button {
     flex: 1;
+    min-height: 30px;
+    padding: 4px 10px;
   }
   .workspace-modern .filters .filter-options > label:has(select) {
     flex: 1 1 100%;
@@ -1620,12 +1629,36 @@
     min-height: 40px;
   }
   .workspace-modern .filter-summary {
-    padding: 0 14px 12px;
+    padding: 0 10px 4px;
     font-size: 11px;
   }
   .workspace-modern .section-heading {
-    padding: 14px;
+    padding: 6px 10px;
     align-items: center;
+  }
+  .workspace-modern .section-heading h2 {
+    font-size: 15px;
+  }
+  .workspace-modern .notification-inbox {
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    gap: 6px;
+  }
+  .workspace-modern .notification-inbox .section-heading {
+    padding: 0;
+  }
+  .workspace-modern .notification-inbox .notification-filters {
+    gap: 6px;
+  }
+  .workspace-modern .notification-inbox .notification-filters .button {
+    min-height: 28px;
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+  .workspace-modern .notification-inbox .module-empty {
+    margin: 0;
+    padding: 2px 0;
+    font-size: 12px;
   }
   .workspace-modern .case-list-panel .section-heading small {
     display: none;

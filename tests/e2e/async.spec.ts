@@ -138,7 +138,7 @@ test("pending reconciliation polling stays serial on a slow read and cannot repo
     } finally { activeReads--; }
   });
   try {
-    await page.getByRole("button").filter({ hasText: row.code }).click();
+    await page.locator("button.task-row").filter({ hasText: row.code }).click();
     await expect(page.locator(".case-detail")).toBeVisible();
     await seen.promise;
     // Keep one GET outstanding beyond two old three-second timer ticks.
@@ -186,7 +186,7 @@ test("pending polling pauses for hidden state and stops when the real ready proj
     await route.fulfill({ response, json: data });
   });
   try {
-    await page.getByRole("button").filter({ hasText: row.code }).click();
+    await page.locator("button.task-row").filter({ hasText: row.code }).click();
     await expect(page.getByText("Yêu cầu đã được lưu.", { exact: false })).toBeVisible();
     // Explicit visibility-state injection, not a claim about a real phone backgrounding.
     await page.evaluate(() => {

@@ -11,7 +11,7 @@ async function open(page: Page, row: {code:string}) {
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   await page.getByLabel("Tìm hồ sơ", { exact: true }).fill(row.code);
   await page.getByRole("button", { name: "Tìm kiếm", exact: true }).click();
-  await page.getByRole("button").filter({hasText:row.code}).click();
+  await page.locator("button.task-row").filter({ hasText: row.code }).click();
   await expect(page.locator(".case-code")).toHaveText(row.code);
 }
 

@@ -85,6 +85,9 @@ test("Vietnamese sign-in, linked case, mobile back navigation and readable metad
     .fill(
       "Tình huống giả lập để kiểm tra giao diện và điều hướng, không phải phản hồi người dùng.",
     );
+  await page.getByLabel("Campus", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("Tầng", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("Phòng", { exact: true }).selectOption({ index: 1 });
   await page
     .getByRole("button", { name: "Gửi báo sự cố", exact: true })
     .click();

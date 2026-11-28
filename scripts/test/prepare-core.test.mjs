@@ -111,6 +111,43 @@ test("corrupt or unpublished dependency artifacts fail before creating a checkou
   await assert.rejects(prepareCoreDependency(f.options), /checksum mismatch/);
   await assert.rejects(realpath(f.target), /ENOENT/);
 });
+test("gói nguồn Core cài được khi không có Git và phát hiện tệp đã sửa khi dùng lại", async (t) => {
+  const f = await fixture(t);
+  const name = "core-source.tar.gz";
+  git(
+    [
+      "archive",
+      "--format=tar.gz",
+      "--prefix=sirocco-core/",
+      `--add-virtual-file=sirocco-core/SOURCE-REVISION:${f.manifest.source}\n`,
+      "-o",
+      join(f.assets, name),
+      "HEAD",
+    ],
+    f.source,
+  );
+  delete f.manifest.bundle;
+  f.manifest.sourceArchive = {
+    name,
+    sha256: sha(await readFile(join(f.assets, name))),
+  };
+  await writeFile(
+    join(f.project, "infra/core-dependency.json"),
+    JSON.stringify(f.manifest),
+  );
+
+  const first = await prepareCoreDependency(f.options);
+  assert.equal(first.sourceType, "archive");
+  assert.equal(first.reused, false);
+  await assert.rejects(realpath(join(f.target, ".git")), /ENOENT/);
+  assert.equal((await prepareCoreDependency(f.options)).reused, true);
+  await writeFile(join(f.target, "README.md"), "Tệp nguồn đã sửa");
+  await assert.rejects(prepareCoreDependency(f.options), /has changes/);
+  assert.equal(
+    await readFile(join(f.target, "README.md"), "utf8"),
+    "Tệp nguồn đã sửa",
+  );
+});
 test("Core preparation CLI accepts explicit local assets and rejects ambiguous arguments", () => {
   assert.deepEqual(
     parsePrepareArguments(["target", "--assets-dir", "assets"]),

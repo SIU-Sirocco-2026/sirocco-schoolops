@@ -50,17 +50,17 @@ test("Campus floor map follows the selected floor and room without losing scope 
   await login(page, "coordinator");
   await page.goto("/?view=campus");
   await page.locator(".hall-cover").first().click();
-  await page.getByRole("dialog").getByText("Danh mục phòng giả lập", { exact: true }).click();
-  await page.getByRole("button", { name: "Xem phòng tầng 2 tại Lewis Hall", exact: true }).click();
+  await page.getByRole("dialog").locator(".hall-floor-stack").getByRole("button", { name: /^Tầng 2\b/ }).click();
   await expect(page.getByLabel("Tầng", { exact: true })).toHaveValue("2");
   const floor2 = await page.locator(".campus-floor-marker").getAttribute("style");
   await page.getByLabel("Tầng", { exact: true }).selectOption("3");
-  await expect(page.locator(".campus-context")).toContainText("Tầng 3 (giả lập)");
+  await expect(page.locator(".campus-context")).toContainText("Tầng 3");
   expect(await page.locator(".campus-floor-marker").getAttribute("style")).not.toBe(floor2);
   const room = page.locator(".campus-room-grid article").first();
   const title = await room.locator("h3").innerText();
   await room.getByRole("button", { name: /Xem thiết bị của phòng/ }).click();
-  await expect(page.locator(".campus-context")).toContainText(title);
+  const roomLabel = title.includes(" · ") ? title.split(" · ").slice(1).join(" · ") : title;
+  await expect(page.locator(".campus-context")).toContainText(roomLabel);
   await expect(page.getByRole("heading", { name: "Danh mục cơ sở vật chất", exact: true })).toBeFocused();
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });

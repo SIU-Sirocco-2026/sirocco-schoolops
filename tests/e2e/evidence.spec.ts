@@ -27,7 +27,7 @@ async function openTechnician(page: Page, code: string) {
   await expect(page.getByLabel("Tìm hồ sơ", { exact: true })).toBeVisible();
   await page.getByLabel("Tìm hồ sơ", { exact: true }).fill(code);
   await page.getByRole("button", { name: "Tìm kiếm", exact: true }).click();
-  await page.getByRole("button").filter({ hasText: code }).click();
+  await page.locator("button.task-row").filter({ hasText: code }).click();
 }
 
 test("a confirmed upload survives a failed evidence refresh and a read retry never uploads twice", async ({

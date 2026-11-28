@@ -21,7 +21,7 @@ export function roomReportFromSearch(search: string) {
   const params = new URLSearchParams(search);
   const id = params.get("room");
   return params.get("view") === "g01" &&
-    params.get("report") === "new" &&
+    (params.get("report") === "new" || !params.has("report")) &&
     !params.has("case") &&
     id &&
     roomId.test(id)

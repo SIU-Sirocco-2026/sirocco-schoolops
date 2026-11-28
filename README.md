@@ -13,7 +13,7 @@ SchoolOps giữ giao diện và dữ liệu nghiệp vụ. [Sirocco Core](https:
 
 ## Chạy SIU SchoolOps
 
-**Bản dự thi** dùng [SchoolOps `v0.2.0-rc.9`](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0-rc.9) với [Core `v0.2.1-rc.2`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.1-rc.2). Lấy gói nguồn và làm theo hướng dẫn trên trang release để cài đúng cặp đã kiểm. Với checkout từ nhánh Git, dùng gói Core chỉ định trong [manifest của checkout](infra/core-dependency.json).
+**Bản dự thi** dùng [SchoolOps `v0.2.0`](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0) với [Core `v0.2.1`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.1). Lấy gói nguồn và làm theo hướng dẫn trên trang release để cài đúng cặp đã kiểm. Với checkout từ nhánh Git, dùng gói Core chỉ định trong [manifest của checkout](infra/core-dependency.json).
 
 Cần Node.js 22.16.0, pnpm 11.25.0, Git, tar và Docker Compose chạy Linux containers. Trong thư mục SchoolOps, chạy lệnh sau với đường dẫn tới thư mục chứa hai tệp Core đã tải.
 

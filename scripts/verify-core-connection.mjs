@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { client, recorder, png } from "./test-client.mjs";
 import { createHash } from "node:crypto";
 import { local, readLocalEnv, parseLocalEnv } from "./local-config.mjs";
-import { compose, docker, root, sourceRevision } from "./ops-lib.mjs";
+import { compose, docker, root } from "./ops-lib.mjs";
+import { startupRevision } from "./startup-revision.mjs";
 
 const env = readLocalEnv();
 const coreProject = env.SIROCCO_CORE_PROJECT;
@@ -214,7 +215,7 @@ await check(
         JSON.stringify(
           {
             state: "PASS",
-            source: sourceRevision(),
+            source: await startupRevision(),
             scope: "synthetic connected G01 workflow",
             createRequestId,
             uploadRequestId,

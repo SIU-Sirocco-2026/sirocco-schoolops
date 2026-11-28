@@ -41,7 +41,7 @@ export function AccountAdministration({ request, revision, actorId }: { request:
   }, [draft]);
   function open(value: Draft, pending = false) {
     returnFocus.current = document.activeElement as HTMLElement;
-    setDraft(value); setOriginal(JSON.stringify(value)); setPassword(""); setError(""); setAttempted(pending);
+    setDraft(value); setOriginal(JSON.stringify(value)); setPassword(""); setError(""); setNotice(""); setAttempted(pending);
   }
   function close() {
     if (busy || (dirty && !window.confirm("Bỏ thông tin tài khoản chưa lưu?"))) return;

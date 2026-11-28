@@ -2,7 +2,7 @@
 
 Core và SchoolOps có source, lockfile, database và deployment riêng. SchoolOps dùng HTTP connector Core cho workflow, object storage và scanner; trình duyệt đăng nhập qua Identity Core. Gateway Core dùng alias `sirocco-foundation-api` để tránh trùng tên API trên mạng kết nối.
 
-SchoolOps lấy source và SDK Core đã ghim trong `infra/core-dependency.json` từ GitHub Releases của repo SchoolOps. Dùng tài khoản GitHub CLI có quyền đọc repo. Script kiểm SHA-256 trước khi checkout Core.
+SchoolOps dùng nguồn và SDK đã ghim trong `infra/core-dependency.json`. Tải cả hai từ release Core rồi chọn thư mục tải bằng `--assets-dir`. Script kiểm SHA-256 trước khi giải nén. Có thể bỏ tùy chọn này khi dùng GitHub CLI có quyền đọc release.
 
 ## Khởi động từ checkout SchoolOps mới
 
@@ -11,7 +11,7 @@ Cài công cụ theo [INSTALL](INSTALL.md). Docker Linux engine phải sẵn sà
 Chuẩn bị dependency một lần. Nếu đã làm trong INSTALL, bỏ lệnh script đầu tiên:
 
 ```powershell
-node scripts/prepare-core-dependency.mjs
+node scripts/prepare-core-dependency.mjs --assets-dir C:/path/to/core-assets
 pnpm install --frozen-lockfile
 $schoolopsDirectory = (Get-Location).Path
 $coreDirectory = Join-Path $schoolopsDirectory '.local/core-checkout'
@@ -30,10 +30,11 @@ pnpm demo:init
 pnpm demo:core:link:init
 pnpm demo:up
 pnpm demo:core:link:register
+node scripts/configure-identity-admin.mjs
 pnpm demo:verify
 ```
 
-Link init tạo credential, mạng riêng và cấu hình connector v2 cho cặp deployment. Lệnh đăng ký client cấp scope theo cấu hình sau khi Core khởi động. Khi vận hành lại, dùng các lệnh startup thông thường. Việc cấp lại quyền cho client đã thu hồi là thao tác quản trị riêng. Init Core đăng ký redirect cho cổng SchoolOps và khởi tạo tài khoản demo. Không dùng `demo:users` của SchoolOps để quản trị realm Core.
+Link init tạo credential, mạng riêng và cấu hình connector v2 cho cặp deployment. Lệnh đăng ký client cấp scope theo cấu hình sau khi Core khởi động, và `configure-identity-admin.mjs` cấp quyền quản trị danh tính (`admin`) cho client của SchoolOps. Khi mở terminal mới trên Core hoặc SchoolOps, nhớ nạp các biến từ tệp `.env` tương ứng vào phiên shell trước khi chạy các lệnh vận hành hoặc kiểm thử tách rời. Khi vận hành lại, dùng các lệnh startup thông thường. Việc cấp lại quyền cho client đã thu hồi là thao tác quản trị riêng. Init Core đăng ký redirect cho cổng SchoolOps và khởi tạo tài khoản demo. Không dùng `demo:users` của SchoolOps để quản trị realm Core.
 
 Trong cùng terminal, kết nối SchoolOps:
 
@@ -43,6 +44,8 @@ $env:COMPOSE_PROJECT_NAME = 'schoolops-connected-demo'
 Remove-Item Env:SIROCCO_WEB_PORT, Env:SIROCCO_AUTH_PORT, Env:SIROCCO_APP_WEB_PORT -ErrorAction SilentlyContinue
 pnpm demo:connect:init $coreDirectory
 pnpm demo:up:connected
+pnpm demo:core:approval-schema
+Get-Content .env | Where-Object { $_ -and $_ -notmatch '^#' } | ForEach-Object { $k, $v = $_.Split('=', 2); [Environment]::SetEnvironmentVariable($k, $v, 'Process') }
 $env:SIROCCO_CORE_DIRECTORY = $coreDirectory
 $env:SIROCCO_CORE_PROJECT = 'sirocco-core-demo'
 $env:SIROCCO_CORE_ORIGIN = 'http://localhost:18095'
@@ -60,7 +63,7 @@ SchoolOps chỉ chạy gateway/web/API/worker/PostgreSQL của mình. Identity, 
 Trong checkout SchoolOps mới, với công cụ đã cài theo INSTALL, dùng Bash bên dưới. Nếu đã chuẩn bị Core một lần thì bỏ lệnh đầu tiên:
 
 ```bash
-node scripts/prepare-core-dependency.mjs
+node scripts/prepare-core-dependency.mjs --assets-dir /path/to/core-assets
 pnpm install --frozen-lockfile
 schoolops_dir="$PWD"
 core_dir="$schoolops_dir/.local/core-checkout"
@@ -72,12 +75,15 @@ pnpm demo:init
 pnpm demo:core:link:init
 pnpm demo:up
 pnpm demo:core:link:register
+node scripts/configure-identity-admin.mjs
 pnpm demo:verify
 cd "$schoolops_dir"
 export COMPOSE_PROJECT_NAME=schoolops-connected-demo
 unset SIROCCO_WEB_PORT SIROCCO_AUTH_PORT SIROCCO_APP_WEB_PORT
 pnpm demo:connect:init "$core_dir"
 pnpm demo:up:connected
+pnpm demo:core:approval-schema
+set -a && . ./.env && set +a
 export SIROCCO_CORE_DIRECTORY="$core_dir"
 export SIROCCO_CORE_PROJECT=sirocco-core-demo
 export SIROCCO_CORE_ORIGIN=http://localhost:18095

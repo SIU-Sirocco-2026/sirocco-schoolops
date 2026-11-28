@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      upload_artifacts:
+        description: Lưu gói và báo cáo vào GitHub Actions
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -23,7 +28,12 @@ jobs:
       - name: Verify and install the pinned Core dependency
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/prepare-core-dependency.mjs ../sirocco-core
+        run: |
+          if ! node scripts/prepare-core-dependency.mjs ../sirocco-core; then
+            mkdir -p .local/core-assets
+            gh release download core-integration-0.2.1 --repo SIU-Sirocco-2026/sirocco-schoolops --pattern "sirocco-core-*" --dir .local/core-assets
+            node scripts/prepare-core-dependency.mjs ../sirocco-core --assets-dir .local/core-assets
+          fi
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir ../sirocco-core install --frozen-lockfile
       - run: pnpm --dir ../sirocco-core build
@@ -33,10 +43,11 @@ jobs:
       - name: Run notification, room and operations integrations without skips
         run: pnpm test:integration:features
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.upload_artifacts }}
         with:
           name: schoolops-feature-integration-results
           path: test-results/rooms/
+          retention-days: 3
   foundation:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -56,7 +67,12 @@ jobs:
       - name: Verify and install the pinned Core dependency
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/prepare-core-dependency.mjs
+        run: |
+          if ! node scripts/prepare-core-dependency.mjs; then
+            mkdir -p .local/core-assets
+            gh release download core-integration-0.2.1 --repo SIU-Sirocco-2026/sirocco-schoolops --pattern "sirocco-core-*" --dir .local/core-assets
+            node scripts/prepare-core-dependency.mjs --assets-dir .local/core-assets
+          fi
       - run: pnpm install --frozen-lockfile
       - run: pnpm security:audit
       - run: pnpm typecheck && pnpm test && pnpm build
@@ -94,11 +110,13 @@ jobs:
       - run: pnpm legal:audit
       - run: pnpm release:prepare
       - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_artifacts }}
         with:
           name: schoolops-release-candidate
           path: test-results/release/
+          retention-days: 3
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.upload_artifacts }}
         with:
           name: schoolops-test-results
           # Trace trình duyệt có thể chứa yêu cầu đăng nhập và dữ liệu phiên.
@@ -107,6 +125,7 @@ jobs:
             test-results/legal/
             test-results/*.png
             test-results/browser/**/*.png
+          retention-days: 3
       - name: Service diagnostics on failure
         if: failure()
         run: docker compose ps && docker compose logs --tail 80 api gateway flowable keycloak worker clamav seaweedfs workflow-guard

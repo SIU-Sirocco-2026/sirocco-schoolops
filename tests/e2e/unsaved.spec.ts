@@ -45,12 +45,14 @@ test("unsaved creation survives rejected workspace and Back navigation, and a su
   await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("g01");
   await expect(page.getByLabel("Tiêu đề sự cố", { exact: true })).toHaveValue(title);
   const beforeCreate = dialogs.length;
-  await expect(page.getByLabel("Thiết bị", { exact: true })).toHaveValue("");
   const posts: unknown[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST" && request.url().endsWith("/api/g01/cases"))
       posts.push(request.postDataJSON());
   });
+  await page.getByLabel("Campus", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("Tầng", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("Phòng", { exact: true }).selectOption({ index: 1 });
   await page.getByRole("button", { name: "Gửi báo sự cố", exact: true }).click();
   await expect(page.locator(".case-code")).toHaveText(/^G01-/);
   expect(posts).toHaveLength(1);
@@ -102,7 +104,7 @@ test("unsaved work and a selected file can cancel case exit or revision refresh,
   await login(page, "technician");
   await page.getByLabel("Tìm hồ sơ", { exact: true }).fill(row.code);
   await page.getByRole("button", { name: "Tìm kiếm", exact: true }).click();
-  await page.getByRole("button").filter({ hasText: row.code }).click();
+  await page.locator("button.task-row").filter({ hasText: row.code }).click();
   const draft = "Biện pháp giả lập chưa lưu trên giao diện.";
   await page.getByLabel("Biện pháp xử lý", { exact: true }).fill(draft);
   await page.getByLabel("Kết quả xử lý", { exact: true }).fill("Kết quả giả lập chưa lưu trên giao diện.");
