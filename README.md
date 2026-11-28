@@ -1,32 +1,147 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-# Sirocco SchoolOps
 
-SchoolOps theo dõi sự cố trong trường từ lúc tiếp nhận đến khi nghiệm thu. Người báo, điều phối viên, kỹ thuật viên và người nghiệm thu cùng làm việc trên một hồ sơ. Đây là ứng dụng minh họa của đội SIU Sirocco tại OLP Phần mềm nguồn mở 2026.
+<div align="center">
 
-- **G01 · Cơ sở vật chất** — Báo sự cố, giao việc, xử lý và nghiệm thu kèm tệp minh chứng.
-- **G03 · An toàn** — Tiếp nhận và xử lý hồ sơ với quyền truy cập giới hạn.
-- **Danh mục cơ sở** — Tra cứu tòa nhà, phòng và thiết bị trong môi trường demo SIU.
+<img src="docs/media/sirocco-schoolops-v0.2.0-banner.png" alt="Sirocco SchoolOps v0.2.0 Banner" width="100%" />
 
-![Sơ đồ kết nối giữa SchoolOps và Sirocco Core](docs/media/connected-architecture.svg)
+<h3>Ứng dụng vận hành sự cố cơ sở vật chất (G01), hồ sơ an toàn hạn chế (G03) và danh mục cơ sở trường học trên nền tảng Sirocco Core.</h3>
 
-SchoolOps giữ giao diện và dữ liệu nghiệp vụ. [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core) cung cấp đăng nhập, workflow và lưu trữ tệp có kiểm dịch qua HTTP. [Kiến trúc](docs/ARCHITECTURE.md) · [Kịch bản demo](docs/DEMO-SCRIPT.md)
+<p>
+  <a href="https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/Release-v0.2.0-6A142D?style=flat-square" alt="Release v0.2.0" /></a>
+  <a href="https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.1"><img src="https://img.shields.io/badge/Sirocco_Core-v0.2.1-0B556B?style=flat-square" alt="Sirocco Core v0.2.1" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-1F6FEB?style=flat-square" alt="Apache-2.0" /></a>
+  <img src="https://img.shields.io/badge/Playwright_E2E-55%2F55_passed-1F883D?style=flat-square" alt="Playwright E2E 55/55" />
+  <img src="https://img.shields.io/badge/Stack-React_19_%2B_Express_%2B_PostgreSQL-334155?style=flat-square" alt="Stack" />
+</p>
+
+<p>
+  <a href="#trình-diễn-sản-phẩm">Trình diễn GIF &amp; Giao diện</a> ·
+  <a href="#phân-hệ-nghiệp-vụ">Phân hệ nghiệp vụ</a> ·
+  <a href="#kiến-trúc-hai-repo">Kiến trúc</a> ·
+  <a href="#vai-trò-trong-demo">Vai trò</a> ·
+  <a href="#chạy-siu-schoolops">Cài đặt &amp; Chạy</a> ·
+  <a href="#tài-liệu">Tài liệu</a>
+</p>
+
+</div>
+
+---
+
+**Sirocco SchoolOps** là ứng dụng minh họa của đội **SIU Sirocco** cho **OLP Phần mềm nguồn mở 2026**. SchoolOps quản lý toàn bộ giao diện, luật nghiệp vụ và dữ liệu cơ sở trường học, đồng thời tách riêng phần xác thực, thực thi quy trình BPMN và lưu trữ tệp kiểm dịch sang [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core) qua giao thức HTTP.
+
+## Trình diễn sản phẩm
+
+<div align="center">
+  <img src="docs/media/schoolops-walkthrough.gif" alt="Walkthrough các phân hệ G01, G03 và Quản trị trên Sirocco SchoolOps" width="96%" />
+</div>
+
+<details open>
+<summary>Tổng hợp màn hình vận hành thực tế trên Desktop &amp; Mobile (390×844)</summary>
+
+<div align="center">
+  <img src="docs/media/sirocco-schoolops-v0.2.0-showcase.png" alt="Giao diện G01, G03, Quản trị danh mục và Mobile 390x844 của SchoolOps v0.2.0" width="100%" />
+</div>
+
+</details>
+
+## Phân hệ nghiệp vụ
+
+| Phân hệ | Mô tả luồng xử lý | Điểm nhấn kỹ thuật |
+| --- | --- | --- |
+| **G01 · Cơ sở vật chất** | Ghi nhận sự cố từ danh mục hoặc QR phòng học (`/?view=g01&room=<id>`), xác minh/bổ sung, giao kỹ thuật viên, nộp minh chứng và nghiệm thu 6 bước. | Hỗ trợ nhánh trả bổ sung &amp; trả xử lý; bắt buộc tệp qua ClamAV trạng thái `Đã quét sạch` trước nghiệm thu; bảo lưu phiên bản gói quy trình (`G01 v4`) trên hồ sơ cũ. |
+| **G03 · An toàn hạn chế** | Tiếp nhận và xử lý tình huống nhạy cảm với quyền truy cập giới hạn theo từng hồ sơ. | Cô lập ACL theo trường hợp cụ thể (tài khoản G01 hoặc `admin` biết mã ID vẫn bị chặn); ghi nhận `access log` mọi lượt xem và tải tệp. |
+| **Quản trị &amp; Danh mục SIU** | Theo dõi tổng quan vận hành, quản lý tài khoản/vai trò qua Keycloak, cấu hình SLA/tuyến xử lý và nhập danh mục phòng/thiết bị. | Bộ dữ liệu mẫu **1 cụm cơ sở · 5 tòa nhà · 129 phòng · 537 thiết bị**, hộp thư SMTP local kiểm tra thông báo email và cơ chế gửi lại thư lỗi có kiểm soát. |
+
+Xem chi tiết: [Kiến trúc hệ thống](docs/ARCHITECTURE.md) · [Quy trình G01 v4 &amp; QR/SMTP](docs/G01-V4.md) · [Kịch bản demo](docs/DEMO-SCRIPT.md).
+
+## Kiến trúc hai repo
+
+<div align="center">
+  <img src="docs/media/schoolops-architecture-v2.png" alt="Kiến trúc tách lớp SchoolOps và Sirocco Core cùng vòng đời G01/G03" width="100%" />
+</div>
+
+<details>
+<summary>Xem mã nguồn sơ đồ Mermaid (`connected-architecture.mmd`)</summary>
+
+```mermaid
+flowchart TB
+    accTitle: Core và SchoolOps độc lập
+    accDescr: SchoolOps có gateway, web, API, worker và database riêng. Trình duyệt đăng nhập qua Identity Core. SchoolOps gọi connector Core cho workflow, tệp và scanner.
+    browser["Trình duyệt theo vai trò"]
+    subgraph schoolops ["Repo và deployment SchoolOps"]
+        app_gateway["Gateway SchoolOps"]
+        web["Web G01 / G03"]
+        app_api["API và worker SchoolOps"]
+        app_db[("Database nghiệp vụ")]
+        app_gateway --> web
+        app_gateway --> app_api
+        app_api --> app_db
+    end
+    subgraph core ["Repo và deployment Core"]
+        identity["Identity Keycloak"]
+        core_gateway["Gateway Core"]
+        foundation["Foundation API / connector"]
+        services["Flowable / S3 / ClamAV"]
+        core_db[("Database Core / Identity / engine")]
+        core_gateway --> foundation
+        foundation --> services
+        foundation --> core_db
+        identity --> core_db
+        services -->|"Flowable"| core_db
+    end
+    browser --> app_gateway
+    browser -->|"Đăng nhập"| identity
+    app_api -->|"Xác thực JWT"| identity
+    app_api -->|"HTTP / credential server"| core_gateway
+```
+
+</details>
+
+## Vai trò trong demo
+
+Tất cả tài khoản dưới đây dùng dữ liệu giả lập với mật khẩu `DEMO_PASSWORD` trong tệp `.env` được tạo khi cài đặt ([chi tiết hướng dẫn vai trò](docs/USER-GUIDE.md)):
+
+| Tài khoản | Vai trò | Nhiệm vụ chính | Ranh giới quyền |
+| --- | --- | --- | --- |
+| `reporter` | Người báo | Tạo G01 theo phòng/QR, bổ sung thông tin, xem kết quả | Không thấy thao tác điều phối hay hồ sơ G03 |
+| `coordinator` | Điều phối viên | Tiếp nhận, trả bổ sung, phân công kỹ thuật viên và hạn xử lý | Chỉ giao đúng vai trò xử lý/nghiệm thu |
+| `technician` | Kỹ thuật viên | Nhận việc, ghi biện pháp/kết quả, tải minh chứng | Chỉ gửi nghiệm thu khi tệp ở trạng thái `Đã quét sạch` |
+| `approver` | Người nghiệm thu | Kiểm tra minh chứng sạch, phê duyệt đóng hoặc trả lại xử lý | Không tự nghiệm thu phần mình đã xử lý |
+| `safety_reporter` | Người báo G03 | Gửi phản ánh an toàn hạn chế | Xem hồ sơ thuộc quyền sở hữu của mình |
+| `safety` | Cán bộ an toàn | Tiếp nhận, giao/xử lý G03, ghi chú nội bộ, xem `access log` | Chỉ đọc hồ sơ G03 được cấp ACL |
+| `safety_reviewer` | Nghiệm thu G03 | Rà soát và đóng hồ sơ an toàn | Bị chặn với các hồ sơ ngoài phạm vi ACL |
+| `admin` | Quản trị kỹ thuật | Quản lý tài khoản, vai trò, gói nghiệp vụ, danh mục phòng/thiết bị | Không mặc định đọc nội dung hồ sơ G01/G03 |
 
 ## Chạy SIU SchoolOps
 
-**Bản dự thi** dùng [SchoolOps `v0.2.0`](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0) với [Core `v0.2.1`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.1). Lấy gói nguồn và làm theo hướng dẫn trên trang release để cài đúng cặp đã kiểm. Với checkout từ nhánh Git, dùng gói Core chỉ định trong [manifest của checkout](infra/core-dependency.json).
+**Bản dự thi chính thức** sử dụng cặp [SchoolOps `v0.2.0`](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0) kết nối với [Sirocco Core `v0.2.1`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.1) theo manifest [`infra/core-dependency.json`](infra/core-dependency.json).
 
-Cần Node.js 22.16.0, pnpm 11.25.0, Git, tar và Docker Compose chạy Linux containers. Trong thư mục SchoolOps, chạy lệnh sau với đường dẫn tới thư mục chứa hai tệp Core đã tải.
+**Yêu cầu môi trường:** `Node.js 22.16.0`, `pnpm 11.25.0`, `Git`, `tar` và `Docker Compose` chạy Linux containers.
+
+1. Tải gói nguồn `sirocco-schoolops-0.2.0-source.tar.gz` từ release SchoolOps cùng 2 tệp của Core (`sirocco-core-0.2.1-source.tar.gz` và `sirocco-core-0.2.1.tgz`), đối chiếu `SHA256SUMS`.
+2. Giải nén SchoolOps và đặt 2 tệp Core vào thư mục `/path/to/core-assets`, sau đó chạy từ thư mục SchoolOps:
 
 ```bash
 pnpm siu:setup --assets-dir /path/to/core-assets
 ```
 
-Mở [SchoolOps](http://localhost:3001) và đăng nhập bằng `reporter` với `DEMO_PASSWORD` trong tệp `.env` vừa sinh. Dùng `pnpm siu:status` để xem phiên bản và `pnpm siu:stop` để dừng demo. [Hướng dẫn cài đầy đủ](docs/INSTALL.md) · [Tài khoản và vai trò](docs/USER-GUIDE.md)
+3. Truy cập `http://localhost:3001` và đăng nhập bằng `reporter` với mật khẩu `DEMO_PASSWORD` trong `.env`.
+
+| Lệnh vận hành | Chức năng |
+| --- | --- |
+| `pnpm siu:status` | Kiểm tra phiên bản đang chạy, `SOURCE-REVISION` và trạng thái container |
+| `pnpm siu:up` | Khởi động lại cặp stack SchoolOps + Core đã cài |
+| `pnpm siu:stop` | Dừng môi trường demo mà vẫn giữ dữ liệu trong volume |
+
+Xem thêm: [Hướng dẫn cài chi tiết](docs/INSTALL.md) · [Kết nối Core nâng cao](docs/CONNECTED-CORE.md) · [Sao lưu &amp; Phục hồi](docs/BACKUP-RESTORE.md).
 
 ## Tài liệu
 
-- [Kết nối Core](docs/CONNECTED-CORE.md) · [OpenAPI](docs/openapi.yaml) · [Sao lưu và phục hồi](docs/BACKUP-RESTORE.md)
-- [Bằng chứng kiểm thử](docs/verification/EVIDENCE.md) · [Lịch sử thay đổi](CHANGELOG.md) · [Các bản phát hành](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases)
-- [Đóng góp](CONTRIBUTING.md) · [Báo lỗi](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/issues) · [Báo vấn đề bảo mật](SECURITY.md)
+Tại bản phát hành [v0.2.0](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0) (CI `SchoolOps checks` run `46097383351`): đạt xanh cả hai job `feature-integration` và `foundation` gồm **55/55 ca Playwright E2E** trên Desktop &amp; Mobile `390×844`, `demo:verify:phase7`, `legal:audit` và `release:prepare`.
 
-Mã dự án dùng [Apache-2.0](LICENSE). Xem [NOTICE](NOTICE), [giấy phép phụ thuộc](THIRD_PARTY_NOTICES.md) và [nguồn gốc tư liệu](docs/PROVENANCE.md).
+| Nhóm | Tài liệu |
+| --- | --- |
+| **Kiến trúc &amp; Tích hợp** | [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [CONNECTED-CORE.md](docs/CONNECTED-CORE.md) · [openapi.yaml](docs/openapi.yaml) · [PHASE-2.md](docs/PHASE-2.md) · [PHASE-3.md](docs/PHASE-3.md) |
+| **Vận hành &amp; Quy trình** | [INSTALL.md](docs/INSTALL.md) · [USER-GUIDE.md](docs/USER-GUIDE.md) · [G01-V4.md](docs/G01-V4.md) · [OPERATIONS-V4-QR-SMTP.md](docs/OPERATIONS-V4-QR-SMTP.md) · [BACKUP-RESTORE.md](docs/BACKUP-RESTORE.md) |
+| **Kiểm thử &amp; Phát hành** | [Bằng chứng kiểm thử](docs/verification/EVIDENCE.md) · [CHANGELOG.md](CHANGELOG.md) · [Các bản phát hành](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases) |
+| **Cộng đồng &amp; Giấy phép** | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [Báo lỗi](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/issues) · [LICENSE (Apache-2.0)](LICENSE) · [NOTICE](NOTICE) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [PROVENANCE.md](docs/PROVENANCE.md) |
