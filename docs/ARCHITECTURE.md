@@ -1,6 +1,6 @@
 # Kiến trúc Core và SchoolOps
 
-Ứng viên tách thành hai repo. [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core) sở hữu dịch vụ nền tảng và chạy độc lập. SchoolOps sở hữu nghiệp vụ trường học, giao diện, dữ liệu hồ sơ và worker. Hai deployment liên kết bằng Identity và HTTP connector, theo [hướng dẫn cài đặt](CONNECTED-CORE.md).
+Hệ thống tách thành hai repo. [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core) sở hữu dịch vụ nền tảng và chạy độc lập. SchoolOps sở hữu nghiệp vụ trường học, giao diện, dữ liệu hồ sơ và worker. Hai deployment liên kết bằng Identity và HTTP connector, theo [hướng dẫn cài đặt](CONNECTED-CORE.md).
 
 ## Ranh giới triển khai
 

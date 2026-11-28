@@ -19,6 +19,7 @@
   <a href="#phân-hệ-nghiệp-vụ">Phân hệ nghiệp vụ</a> ·
   <a href="#luồng-vận-hành-g01-và-cô-lập-acl-g03">Luồng G01 &amp; G03</a> ·
   <a href="#kiến-trúc-hai-repo">Kiến trúc hai repo</a> ·
+  <a href="#bảo-đảm-kỹ-thuật-và-kiểm-chứng">Kiểm chứng</a> ·
   <a href="#vai-trò-trong-demo">Vai trò</a> ·
   <a href="#chạy-siu-schoolops">Cài đặt &amp; Chạy</a> ·
   <a href="#tài-liệu">Tài liệu</a>
@@ -28,7 +29,7 @@
 
 ---
 
-**Sirocco SchoolOps** là ứng dụng minh họa của đội **SIU Sirocco** cho **OLP Phần mềm nguồn mở 2026**. SchoolOps quản lý toàn bộ giao diện, luật nghiệp vụ và dữ liệu cơ sở trường học, đồng thời tách riêng phần xác thực, thực thi quy trình BPMN và lưu trữ tệp kiểm dịch sang [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core) qua giao thức HTTP.
+**Sirocco SchoolOps** là ứng dụng mã nguồn mở vận hành cơ sở trường học do đội **SIU Sirocco** phát triển. SchoolOps quản lý toàn bộ giao diện, luật nghiệp vụ và dữ liệu cơ sở trường học, đồng thời tách riêng phần xác thực, thực thi quy trình BPMN và lưu trữ tệp kiểm dịch sang [Sirocco Core](https://github.com/SIU-Sirocco-2026/sirocco-core) qua giao thức HTTP.
 
 ## Trình diễn sản phẩm
 
@@ -104,9 +105,9 @@ flowchart TB
 
 </details>
 
-## Đối chiếu tiêu chí OLP PMNM 2026
+## Bảo đảm kỹ thuật và Kiểm chứng
 
-| Khía cạnh chấm điểm | Hiện thực trên SchoolOps | Nơi kiểm chứng |
+| Tiêu chí kỹ thuật | Hiện thực trên SchoolOps | Nơi kiểm chứng |
 | --- | --- | --- |
 | **Tách lớp Core — App** | Giữ UI React 19, Express API và PostgreSQL riêng; ghim Core `v0.2.1` qua checksum trong `infra/core-dependency.json` | [CONNECTED-CORE.md](docs/CONNECTED-CORE.md) · [`infra/core-dependency.json`](infra/core-dependency.json) |
 | **Quy trình & Kiểm dịch** | G01 6 bước (có trả bổ sung / trả xử lý), khóa `X-Task-Id` theo vòng và chặn nghiệm thu khi chưa qua ClamAV | [G01-V4.md](docs/G01-V4.md) · [OPERATIONS-V4-QR-SMTP.md](docs/OPERATIONS-V4-QR-SMTP.md) |
@@ -130,7 +131,7 @@ Tất cả tài khoản dưới đây dùng dữ liệu giả lập với mật 
 
 ## Chạy SIU SchoolOps
 
-**Bản dự thi chính thức** sử dụng cặp [SchoolOps `v0.2.0`](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0) kết nối với [Sirocco Core `v0.2.1`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.1) theo manifest [`infra/core-dependency.json`](infra/core-dependency.json).
+**Bản phát hành chính thức** sử dụng cặp [SchoolOps `v0.2.0`](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0) kết nối với [Sirocco Core `v0.2.1`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.1) theo manifest [`infra/core-dependency.json`](infra/core-dependency.json).
 
 **Yêu cầu môi trường:** `Node.js 22.16.0`, `pnpm 11.25.0`, `Git`, `tar` và `Docker Compose` chạy Linux containers.
 

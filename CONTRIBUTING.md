@@ -50,7 +50,7 @@ Khi dùng `git commit -m`, tự viết nội dung theo cùng quy ước.
 
 Chạy phép kiểm tra phù hợp với thay đổi. Mã TypeScript dùng `pnpm typecheck`, `pnpm test`, `pnpm build`; thay đổi luồng tích hợp chạy thêm các bộ liên quan:
 
-Ứng viên hai repo cần chuẩn bị Core trước install theo [INSTALL](docs/INSTALL.md), rồi khởi động cặp deployment theo [CONNECTED-CORE](docs/CONNECTED-CORE.md). Thay thư viện Core cần commit/phát hành asset ở repo Core, cập nhật manifest/lock SchoolOps và kiểm lại cặp phiên bản. Không đặt source Core trở lại cây source SchoolOps để bỏ qua bước này.
+Triển khai hai repo cần chuẩn bị Core trước install theo [INSTALL](docs/INSTALL.md), rồi khởi động cặp deployment theo [CONNECTED-CORE](docs/CONNECTED-CORE.md). Thay thư viện Core cần commit/phát hành asset ở repo Core, cập nhật manifest/lock SchoolOps và kiểm lại cặp phiên bản. Không đặt source Core trở lại cây source SchoolOps để bỏ qua bước này.
 
 ```powershell
 pnpm demo:up:connected
