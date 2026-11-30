@@ -51,6 +51,8 @@ pnpm siu:status
 
 Mở [SIU SchoolOps](http://localhost:3001), đăng nhập bằng `reporter` và dùng giá trị `DEMO_PASSWORD` trong file `.env` của SchoolOps. Dùng các tài khoản trong [hướng dẫn vai trò](docs/USER-GUIDE.md) để kiểm tra bàn giao hồ sơ. Admin xem **Tổng quan → Phiên bản hệ thống** để biết phiên bản Core do dịch vụ đang kết nối trả về và phiên bản SchoolOps riêng biệt.
 
+Giao diện quản trị chính thức ở [`/admin.html`](http://localhost:3001/admin.html). Tài khoản có vai trò `admin` đăng nhập từ trang chủ sẽ tự mở **Tổng quan** quản trị. Các liên kết quản trị cũ `?view=operations`, `?view=packs`, `?view=campus` chuyển sang mục tương ứng trong giao diện mới. Tạo tài khoản tại **Tài khoản & phân quyền → Tạo tài khoản**. Người có vai trò tác nghiệp vẫn mở được liên kết hồ sơ trực tiếp; mục **Không gian tác nghiệp** mở công cụ nhiệm vụ nền tảng.
+
 | Lệnh trong thư mục SchoolOps | Khi dùng |
 | --- | --- |
 | `pnpm siu:setup` | Cài lần đầu hoặc tiếp tục lần cài bị gián đoạn |
