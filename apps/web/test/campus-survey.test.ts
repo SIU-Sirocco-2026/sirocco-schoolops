@@ -41,13 +41,15 @@ test("missing counts and unlisted floors stay unknown rather than becoming inven
   assert.equal(surveyFloorLabel("Trệt"), "Tầng trệt");
 });
 
-test("current building and floor views follow room.txt including basement, unnamed rooms and uncoded venues", async () => {
+test("current building and floor views follow the completed 67-room source", async () => {
   const { campusSurveys: current, surveyFor: sourceFor } = await import("../src/campus-survey.js");
   assert.equal(current.length, 6);
-  assert.equal(sourceFor("SIU-FLE")!.floors.find(f=>f.level.toLowerCase()==="hầm")!.rooms, 2);
+  assert.equal(sourceFor("SIU-FLE")!.floors.some(f=>f.level.toLowerCase()==="hầm"), false);
   assert.equal(sourceFor("SIU-MCC")!.floors.find(f=>f.level==="4")!.rooms, 3);
-  assert.match(sourceFor("SIU-MCC")!.floors.find(f=>f.level==="1")!.use, /MCC101/);
-  assert.equal(sourceFor("SIU-DOA")!.floors.find(f=>f.level==="4")!.rooms, 6);
-  assert.match(sourceFor("SIU-DOA")!.floors.find(f=>f.level.toLowerCase()==="trệt")!.use, /Diên Hồng/);
-  assert.equal(current.flatMap(c=>c.floors).reduce((n,f)=>n+(f.rooms||0),0), 78);
+  assert.match(sourceFor("SIU-MCC")!.floors.find(f=>f.level==="1")!.use, /MCC101 · Moot Courtroom/);
+  assert.equal(sourceFor("SIU-DOA")!.floors.find(f=>f.level==="4")!.rooms, 5);
+  assert.match(sourceFor("SIU-DOA")!.floors.find(f=>f.level.toLowerCase()==="trệt")!.use, /Dien Hong Theater \(G-M\)/);
+  assert.match(sourceFor("SIU-ELI")!.floors.find(f=>f.level==="1")!.use, /ELI102 · Grace Hopper/);
+  assert.match(sourceFor("SIU-ELI")!.floors.find(f=>f.level==="2")!.use, /ELI201 · The Tim Berners Lee/);
+  assert.equal(current.flatMap(c=>c.floors).reduce((n,f)=>n+(f.rooms||0),0), 67);
 });

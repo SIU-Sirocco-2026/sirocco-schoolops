@@ -51,6 +51,12 @@ export async function syncSiuRooms(pool: pg.Pool) {
       await db.query("COMMIT");
       return;
     }
+    // Retain removed rooms for history, but keep them out of the source-only UI.
+    await db.query(
+      `UPDATE room_details SET provenance=provenance || '{"source":"room.txt:archived"}'::jsonb
+       WHERE provenance->>'source'='room.txt' AND NOT (code=ANY($1::text[]))`,
+      [sourceRooms.map((row) => row.roomId)],
+    );
     for (const building of new Set(sourceRooms.map((r) => r.building))) {
       const rows = sourceRooms.filter((r) => r.building === building);
       const id = "SIU-" + rows[0]!.roomId.slice(0, 3);

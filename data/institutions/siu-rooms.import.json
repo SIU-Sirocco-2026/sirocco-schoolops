@@ -2,148 +2,141 @@
   "rows": [
     {
       "building": "Lewis Campus",
-      "roomId": "LEWG01",
-      "roomName": "Sảnh 8C",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "Lewis Campus",
       "roomId": "LEW101",
-      "roomName": "The Armstrong Center",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "Lewis Campus",
-      "roomId": "LEW102",
       "roomName": "The E-Library of Melvil Dewey",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
+      "roomId": "LEW102",
+      "roomName": "Armstrong center",
+      "assetId": null,
+      "assetName": null
+    },
+    {
+      "building": "Lewis Campus",
       "roomId": "LEW201",
-      "roomName": "Phòng y tế",
+      "roomName": "Office of Testing & Quality Assurance",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW202",
-      "roomName": "Phòng đào tạo",
+      "roomName": "Health",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW203",
-      "roomName": "Phòng đào tạo",
+      "roomName": "Bering",
+      "assetId": null,
+      "assetName": null
+    },
+    {
+      "building": "Lewis Campus",
+      "roomId": "LEW204",
+      "roomName": "Academic Office",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW301",
-      "roomName": "Chancellor",
+      "roomName": "Albert Einstein Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW302",
-      "roomName": "Albert Einstein",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "Lewis Campus",
-      "roomId": "LEW303",
-      "roomName": "STEM Center",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "Lewis Campus",
-      "roomId": "LEW304",
       "roomName": "Federal Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
+      "roomId": "LEW303",
+      "roomName": "Stem Center",
+      "assetId": null,
+      "assetName": null
+    },
+    {
+      "building": "Lewis Campus",
       "roomId": "LEW401",
-      "roomName": "Counselling office",
+      "roomName": "Counseling Office",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW402",
-      "roomName": "Pascal",
+      "roomName": "Earle Raymond Hedrick Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW403",
-      "roomName": "James Tobin",
+      "roomName": "James Tobin Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW404",
-      "roomName": "Paul a Samuelson",
+      "roomName": "Paul A Samuelson Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW405",
-      "roomName": "Earle Raymond Hedrick",
+      "roomName": "Pascal Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW501",
-      "roomName": "Office of Research & Intl Relations",
+      "roomName": "Scientific Research",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW502",
-      "roomName": "Marie Curie",
+      "roomName": "Conference Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW503",
-      "roomName": "Galileo",
+      "roomName": "Aristotle Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW504",
-      "roomName": "Aristotle",
+      "roomName": "Galileo Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW505",
-      "roomName": "Conference",
+      "roomName": "Marie Curie Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Lewis Campus",
       "roomId": "LEW601",
-      "roomName": "Phòng nấu ăn + Khu ăn uống",
+      "roomName": "Bếp Á - Âu",
       "assetId": null,
       "assetName": null
     },
@@ -156,43 +149,22 @@
     },
     {
       "building": "McCarthy Campus",
-      "roomId": "MCCG02",
-      "roomName": "Phòng thuyết trình",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "McCarthy Campus",
       "roomId": "MCC101",
-      "roomName": "MCC101",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "McCarthy Campus",
-      "roomId": "MCC102",
-      "roomName": "MCC102",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "McCarthy Campus",
-      "roomId": "MCC103",
-      "roomName": "MCC103",
+      "roomName": "Moot Courtroom",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "McCarthy Campus",
       "roomId": "MCC201",
-      "roomName": "MCC201",
+      "roomName": "B.F.Skinner",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "McCarthy Campus",
       "roomId": "MCC202",
-      "roomName": "MCC202",
+      "roomName": "Hans Kelsen",
       "assetId": null,
       "assetName": null
     },
@@ -205,22 +177,29 @@
     },
     {
       "building": "McCarthy Campus",
+      "roomId": "MCC204",
+      "roomName": "Ronald Dworkin",
+      "assetId": null,
+      "assetName": null
+    },
+    {
+      "building": "McCarthy Campus",
+      "roomId": "MCC205",
+      "roomName": "Amartya Sen",
+      "assetId": null,
+      "assetName": null
+    },
+    {
+      "building": "McCarthy Campus",
       "roomId": "MCC301",
-      "roomName": "MCC301",
+      "roomName": "John Bardeen Lab",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "McCarthy Campus",
       "roomId": "MCC302",
-      "roomName": "MCC302",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "McCarthy Campus",
-      "roomId": "MCC303",
-      "roomName": "John Bardeen Lab",
+      "roomName": "Geoffrey Hinton Center",
       "assetId": null,
       "assetName": null
     },
@@ -241,168 +220,126 @@
     {
       "building": "McCarthy Campus",
       "roomId": "MCC403",
-      "roomName": "SIU AI LAB",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "Fleming Campus",
-      "roomId": "FLEB01",
-      "roomName": "FLEB01",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "Fleming Campus",
-      "roomId": "FLEB02",
-      "roomName": "Roger Kornberg Lab",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "Fleming Campus",
-      "roomId": "FLEG01",
-      "roomName": "Charles Hickcox Pool",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "Fleming Campus",
-      "roomId": "FLEG02",
-      "roomName": "Althea Gibson Sports Centre",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "Fleming Campus",
-      "roomId": "FLEG03",
-      "roomName": "Phòng quản lý",
+      "roomName": "Robert Noyce",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE101",
-      "roomName": "Thư viện Alexandria",
+      "roomName": "The Library of Alexandria",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE201",
-      "roomName": "Isaac Newton",
+      "roomName": "Isaac Newton Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE202",
-      "roomName": "Irwin Rose",
+      "roomName": "Irwin Rose Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE203",
-      "roomName": "Frederick Douglass",
+      "roomName": "Frederick Douglass Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE204",
-      "roomName": "Max Born",
+      "roomName": "Max Born Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE301",
-      "roomName": "Joseph Murray",
+      "roomName": "Joseph Murray Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE302",
-      "roomName": "Gary Becker",
+      "roomName": "Gary Becker Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE303",
-      "roomName": "Robert Lefkowitz",
+      "roomName": "Robert Lefkowitz Hall",
+      "assetId": null,
+      "assetName": null
+    },
+    {
+      "building": "Fleming Campus",
+      "roomId": "FLE304",
+      "roomName": "Thực hành Khách sạn",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE401",
-      "roomName": "Robert Solow",
+      "roomName": "Robert Solow Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE402",
-      "roomName": "Ragnar Frisch",
+      "roomName": "Ragnar Frisch Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE403",
-      "roomName": "Ernest Rutherford",
+      "roomName": "Ernest Rutherford Hall",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE501",
-      "roomName": "Conference",
+      "roomName": "Phim trường",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE502",
-      "roomName": "Media",
+      "roomName": "Shakespeare House",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Fleming Campus",
       "roomId": "FLE601",
-      "roomName": "Quầy bar + khu ăn uống",
+      "roomName": "Thực hành Nhà hàng & Quầy Bar",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Đông A Campus",
       "roomId": "DOAG01",
-      "roomName": "Nhà hát Diên Hồng",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "Đông A Campus",
-      "roomId": "DOAM01",
-      "roomName": "Phòng âm thanh",
+      "roomName": "Dien Hong Theater (G-M)",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Đông A Campus",
       "roomId": "DOA101",
-      "roomName": "Thư viện Trần Nhân Tông",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "Đông A Campus",
-      "roomId": "DOA201",
-      "roomName": "Khu ăn uống + nghỉ ngơi",
+      "roomName": "Tran Nhan Tong Library (1-2)",
       "assetId": null,
       "assetName": null
     },
@@ -416,14 +353,14 @@
     {
       "building": "Đông A Campus",
       "roomId": "DOA302",
-      "roomName": "Herbert A.Simon",
+      "roomName": "Herbert A. Simon",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Đông A Campus",
       "roomId": "DOA303",
-      "roomName": "DOA303",
+      "roomName": "Elias Canetti",
       "assetId": null,
       "assetName": null
     },
@@ -437,56 +374,49 @@
     {
       "building": "Đông A Campus",
       "roomId": "DOA305",
-      "roomName": "Robert C.Merton",
+      "roomName": "Robert C. Merton",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Đông A Campus",
       "roomId": "DOA306",
-      "roomName": "DOA306",
+      "roomName": "George Akerlof",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Đông A Campus",
       "roomId": "DOA401",
-      "roomName": "DOA401",
+      "roomName": "Start up SIU",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Đông A Campus",
       "roomId": "DOA402",
-      "roomName": "DOA402",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "Đông A Campus",
-      "roomId": "DOA403",
       "roomName": "Pierre-Gilles de Gennes",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Đông A Campus",
-      "roomId": "DOA404",
-      "roomName": "DOA404",
+      "roomId": "DOA403",
+      "roomName": "Kenneth Arrow",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Đông A Campus",
-      "roomId": "DOA405",
+      "roomId": "DOA404",
       "roomName": "Milton Friedman",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Đông A Campus",
-      "roomId": "DOA406",
-      "roomName": "Steven P.Jobs",
+      "roomId": "DOA405",
+      "roomName": "Steven P. Jobs",
       "assetId": null,
       "assetName": null
     },
@@ -494,13 +424,6 @@
       "building": "Đông A Campus",
       "roomId": "DOA501",
       "roomName": "Alan Turing Lab",
-      "assetId": null,
-      "assetName": null
-    },
-    {
-      "building": "Đông A Campus",
-      "roomId": "DOA502",
-      "roomName": "Phòng đào tạo",
       "assetId": null,
       "assetName": null
     },
@@ -528,14 +451,14 @@
     {
       "building": "Eliot Campus",
       "roomId": "ELI102",
-      "roomName": "Tim Berners-Lee",
+      "roomName": "Grace Hopper",
       "assetId": null,
       "assetName": null
     },
     {
       "building": "Eliot Campus",
       "roomId": "ELI201",
-      "roomName": "Grace Hopper",
+      "roomName": "The Tim Berners Lee",
       "assetId": null,
       "assetName": null
     },

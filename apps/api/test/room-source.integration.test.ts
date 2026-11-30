@@ -17,7 +17,7 @@ import { installPack, activatePack, readPack } from "../src/packs.js";
 
 const url = process.env.ROOM_TEST_DATABASE_URL;
 test(
-  "room.txt: PostgreSQL import, history, missing names and concurrent HTTP reporters",
+  "room.txt: PostgreSQL import, archived rooms, history and concurrent HTTP reporters",
   { skip: !url },
   async (t) => {
     assert.equal(process.env.DATABASE_URL, url);
@@ -45,18 +45,24 @@ test(
     );
     const historyBefore = (await pool.query("SELECT * FROM assets ORDER BY id"))
       .rows;
+    await syncSiuRooms(pool);
+    await pool.query("INSERT INTO rooms(id,name,building) VALUES('LEW999','Historical room','Lewis Campus')");
+    await pool.query(`INSERT INTO room_details(room_id,building_id,code,provenance) SELECT 'LEW999',id,'LEW999','{"source":"room.txt"}'::jsonb FROM campus_buildings ORDER BY id LIMIT 1`);
+    await pool.query("DELETE FROM room_source_versions WHERE source='room.txt'");
     await Promise.all(Array.from({ length: 8 }, () => syncSiuRooms(pool)));
+    assert.equal((await pool.query("SELECT provenance->>'source' AS source FROM room_details WHERE room_id='LEW999'")).rows[0].source, "room.txt:archived");
+    assert.equal((await pool.query("SELECT name FROM rooms WHERE id='LEW999'")).rows[0].name, "Historical room");
     const actual = (
       await pool.query(
         "SELECT r.*,d.floor_label,d.floor,d.code,d.capacity,d.accessible FROM rooms r JOIN room_details d ON d.room_id=r.id WHERE d.provenance->>'source'='room.txt'",
       )
     ).rows;
     assert.equal(actual.length, sourceRooms.length);
-    assert.equal(actual.find((r) => r.code === "MCC101").name, "MCC101");
+    assert.equal(actual.find((r) => r.code === "MCC101").name, "Moot Courtroom");
   assert.equal(actual.find((r) => r.code === "MCC101").capacity, null);
   assert.equal(actual.find((r) => r.code === "MCC101").accessible, null);
     assert.equal(actual.find((r) => r.code === "LEW101").id, "A101");
-    assert.equal(actual.find((r) => r.code === "FLEB01").floor, -1);
+    assert.equal(actual.find((r) => r.code === "FLE101").floor, 1);
     assert.equal(actual.find((r) => r.code === "ELIM01").floor_label, "M");
     assert.equal(actual.find((r) => r.code === "DOA501").floor_label, "thượng");
     assert.deepEqual(
@@ -330,7 +336,7 @@ test(
       ).status,
       200,
     );
-    // Force a source refresh; a code-only row still preserves the completed name.
+    // Explicit official names are restored on source refresh.
     await pool.query(
       "DELETE FROM room_source_versions WHERE source='room.txt'",
     );
@@ -338,7 +344,7 @@ test(
     assert.equal(
       (await pool.query("SELECT name FROM rooms WHERE id='MCC101'")).rows[0]
         .name,
-      "New room name",
+      "Moot Courtroom",
     );
     assert.equal(
       (await pool.query("SELECT count(*)::int AS n FROM cases")).rows[0].n,
@@ -348,7 +354,7 @@ test(
       (await pool.query("SELECT * FROM assets ORDER BY id")).rows,
       historyBefore,
     );
-    assert.equal(sourceRooms.length, 78);
+    assert.equal(sourceRooms.length, 67);
     durations.sort((a, b) => a - b);
     t.diagnostic(
       JSON.stringify({

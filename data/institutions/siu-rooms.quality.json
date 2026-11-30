@@ -1,7 +1,7 @@
 {
   "basis": "user-supplied; not independently verified",
-  "minimumCodedRooms": 71,
-  "maximumUnnamedRooms": 13,
-  "maximumUncodedVenues": 7,
+  "minimumCodedRooms": 67,
+  "maximumUnnamedRooms": 0,
+  "maximumUncodedVenues": 0,
   "allowGeneratedAssets": false
 }
