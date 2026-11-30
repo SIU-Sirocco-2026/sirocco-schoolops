@@ -23,17 +23,17 @@ test("supplied room list retains actual codes, names and unmapped venues without
   );
   assert.ok(
     catalog.rows.some(
-      (row) => row.roomId === "FLEB02" && row.roomName === "Roger Kornberg Lab",
+      (row) => row.roomId === "FLE304" && row.roomName === "Thực hành Khách sạn",
     ),
   );
   assert.ok(catalog.rows.some((row) => row.roomId === "ELIM01"));
-  assert.ok(catalog.rows.some((row) => row.roomId === "DOAG01" && row.roomName === "Nhà hát Diên Hồng"));
+  assert.ok(catalog.rows.some((row) => row.roomId === "DOAG01" && row.roomName === "Dien Hong Theater (G-M)"));
   assert.ok(
     catalog.rows.every((row) => row.assetId === null && row.assetName === null),
   );
   assert.equal(
     catalog.rows.find((row) => row.roomId === "LEW101").roomName,
-    "The Armstrong Center",
+    "The E-Library of Melvil Dewey",
   );
 });
 test("room parsing rejects duplicates, bad codes, wrong campuses and missing context", () => {

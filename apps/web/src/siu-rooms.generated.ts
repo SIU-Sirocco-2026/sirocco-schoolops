@@ -3,17 +3,17 @@
 export const sourceRooms = [
   {
     "building": "Lewis Campus",
-    "roomId": "LEWG01",
-    "roomName": "Sảnh 8C",
+    "roomId": "LEW101",
+    "roomName": "The E-Library of Melvil Dewey",
     "assetId": null,
     "assetName": null,
-    "floor": "Trệt",
+    "floor": "1",
     "sourceLine": 2
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW101",
-    "roomName": "The Armstrong Center",
+    "roomId": "LEW102",
+    "roomName": "Armstrong center",
     "assetId": null,
     "assetName": null,
     "floor": "1",
@@ -21,17 +21,17 @@ export const sourceRooms = [
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW102",
-    "roomName": "The E-Library of Melvil Dewey",
+    "roomId": "LEW201",
+    "roomName": "Office of Testing & Quality Assurance",
     "assetId": null,
     "assetName": null,
-    "floor": "1",
+    "floor": "2",
     "sourceLine": 4
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW201",
-    "roomName": "Phòng y tế",
+    "roomId": "LEW202",
+    "roomName": "Health",
     "assetId": null,
     "assetName": null,
     "floor": "2",
@@ -39,8 +39,8 @@ export const sourceRooms = [
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW202",
-    "roomName": "Phòng đào tạo",
+    "roomId": "LEW203",
+    "roomName": "Bering",
     "assetId": null,
     "assetName": null,
     "floor": "2",
@@ -48,8 +48,8 @@ export const sourceRooms = [
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW203",
-    "roomName": "Phòng đào tạo",
+    "roomId": "LEW204",
+    "roomName": "Academic Office",
     "assetId": null,
     "assetName": null,
     "floor": "2",
@@ -58,7 +58,7 @@ export const sourceRooms = [
   {
     "building": "Lewis Campus",
     "roomId": "LEW301",
-    "roomName": "Chancellor",
+    "roomName": "Albert Einstein Hall",
     "assetId": null,
     "assetName": null,
     "floor": "3",
@@ -67,7 +67,7 @@ export const sourceRooms = [
   {
     "building": "Lewis Campus",
     "roomId": "LEW302",
-    "roomName": "Albert Einstein",
+    "roomName": "Federal Hall",
     "assetId": null,
     "assetName": null,
     "floor": "3",
@@ -76,7 +76,7 @@ export const sourceRooms = [
   {
     "building": "Lewis Campus",
     "roomId": "LEW303",
-    "roomName": "STEM Center",
+    "roomName": "Stem Center",
     "assetId": null,
     "assetName": null,
     "floor": "3",
@@ -84,17 +84,17 @@ export const sourceRooms = [
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW304",
-    "roomName": "Federal Hall",
+    "roomId": "LEW401",
+    "roomName": "Counseling Office",
     "assetId": null,
     "assetName": null,
-    "floor": "3",
+    "floor": "4",
     "sourceLine": 11
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW401",
-    "roomName": "Counselling office",
+    "roomId": "LEW402",
+    "roomName": "Earle Raymond Hedrick Hall",
     "assetId": null,
     "assetName": null,
     "floor": "4",
@@ -102,8 +102,8 @@ export const sourceRooms = [
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW402",
-    "roomName": "Pascal",
+    "roomId": "LEW403",
+    "roomName": "James Tobin Hall",
     "assetId": null,
     "assetName": null,
     "floor": "4",
@@ -111,8 +111,8 @@ export const sourceRooms = [
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW403",
-    "roomName": "James Tobin",
+    "roomId": "LEW404",
+    "roomName": "Paul A Samuelson Hall",
     "assetId": null,
     "assetName": null,
     "floor": "4",
@@ -120,8 +120,8 @@ export const sourceRooms = [
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW404",
-    "roomName": "Paul a Samuelson",
+    "roomId": "LEW405",
+    "roomName": "Pascal Hall",
     "assetId": null,
     "assetName": null,
     "floor": "4",
@@ -129,17 +129,17 @@ export const sourceRooms = [
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW405",
-    "roomName": "Earle Raymond Hedrick",
+    "roomId": "LEW501",
+    "roomName": "Scientific Research",
     "assetId": null,
     "assetName": null,
-    "floor": "4",
+    "floor": "5",
     "sourceLine": 16
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW501",
-    "roomName": "Office of Research & Intl Relations",
+    "roomId": "LEW502",
+    "roomName": "Conference Hall",
     "assetId": null,
     "assetName": null,
     "floor": "5",
@@ -147,8 +147,8 @@ export const sourceRooms = [
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW502",
-    "roomName": "Marie Curie",
+    "roomId": "LEW503",
+    "roomName": "Aristotle Hall",
     "assetId": null,
     "assetName": null,
     "floor": "5",
@@ -156,8 +156,8 @@ export const sourceRooms = [
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW503",
-    "roomName": "Galileo",
+    "roomId": "LEW504",
+    "roomName": "Galileo Hall",
     "assetId": null,
     "assetName": null,
     "floor": "5",
@@ -165,8 +165,8 @@ export const sourceRooms = [
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW504",
-    "roomName": "Aristotle",
+    "roomId": "LEW505",
+    "roomName": "Marie Curie Hall",
     "assetId": null,
     "assetName": null,
     "floor": "5",
@@ -174,21 +174,12 @@ export const sourceRooms = [
   },
   {
     "building": "Lewis Campus",
-    "roomId": "LEW505",
-    "roomName": "Conference",
-    "assetId": null,
-    "assetName": null,
-    "floor": "5",
-    "sourceLine": 21
-  },
-  {
-    "building": "Lewis Campus",
     "roomId": "LEW601",
-    "roomName": "Phòng nấu ăn + Khu ăn uống",
+    "roomName": "Bếp Á - Âu",
     "assetId": null,
     "assetName": null,
     "floor": "thượng",
-    "sourceLine": 22
+    "sourceLine": 21
   },
   {
     "building": "McCarthy Campus",
@@ -197,61 +188,34 @@ export const sourceRooms = [
     "assetId": null,
     "assetName": null,
     "floor": "trệt",
-    "sourceLine": 25
-  },
-  {
-    "building": "McCarthy Campus",
-    "roomId": "MCCG02",
-    "roomName": "Phòng thuyết trình",
-    "assetId": null,
-    "assetName": null,
-    "floor": "trệt",
-    "sourceLine": 26
+    "sourceLine": 24
   },
   {
     "building": "McCarthy Campus",
     "roomId": "MCC101",
-    "roomName": "MCC101",
+    "roomName": "Moot Courtroom",
     "assetId": null,
     "assetName": null,
     "floor": "1",
-    "sourceLine": 27
-  },
-  {
-    "building": "McCarthy Campus",
-    "roomId": "MCC102",
-    "roomName": "MCC102",
-    "assetId": null,
-    "assetName": null,
-    "floor": "1",
-    "sourceLine": 28
-  },
-  {
-    "building": "McCarthy Campus",
-    "roomId": "MCC103",
-    "roomName": "MCC103",
-    "assetId": null,
-    "assetName": null,
-    "floor": "1",
-    "sourceLine": 29
+    "sourceLine": 25
   },
   {
     "building": "McCarthy Campus",
     "roomId": "MCC201",
-    "roomName": "MCC201",
+    "roomName": "B.F.Skinner",
     "assetId": null,
     "assetName": null,
     "floor": "2",
-    "sourceLine": 30
+    "sourceLine": 26
   },
   {
     "building": "McCarthy Campus",
     "roomId": "MCC202",
-    "roomName": "MCC202",
+    "roomName": "Hans Kelsen",
     "assetId": null,
     "assetName": null,
     "floor": "2",
-    "sourceLine": 31
+    "sourceLine": 27
   },
   {
     "building": "McCarthy Campus",
@@ -260,34 +224,43 @@ export const sourceRooms = [
     "assetId": null,
     "assetName": null,
     "floor": "2",
-    "sourceLine": 32
+    "sourceLine": 28
+  },
+  {
+    "building": "McCarthy Campus",
+    "roomId": "MCC204",
+    "roomName": "Ronald Dworkin",
+    "assetId": null,
+    "assetName": null,
+    "floor": "2",
+    "sourceLine": 29
+  },
+  {
+    "building": "McCarthy Campus",
+    "roomId": "MCC205",
+    "roomName": "Amartya Sen",
+    "assetId": null,
+    "assetName": null,
+    "floor": "2",
+    "sourceLine": 30
   },
   {
     "building": "McCarthy Campus",
     "roomId": "MCC301",
-    "roomName": "MCC301",
-    "assetId": null,
-    "assetName": null,
-    "floor": "3",
-    "sourceLine": 33
-  },
-  {
-    "building": "McCarthy Campus",
-    "roomId": "MCC302",
-    "roomName": "MCC302",
-    "assetId": null,
-    "assetName": null,
-    "floor": "3",
-    "sourceLine": 34
-  },
-  {
-    "building": "McCarthy Campus",
-    "roomId": "MCC303",
     "roomName": "John Bardeen Lab",
     "assetId": null,
     "assetName": null,
     "floor": "3",
-    "sourceLine": 35
+    "sourceLine": 31
+  },
+  {
+    "building": "McCarthy Campus",
+    "roomId": "MCC302",
+    "roomName": "Geoffrey Hinton Center",
+    "assetId": null,
+    "assetName": null,
+    "floor": "3",
+    "sourceLine": 32
   },
   {
     "building": "McCarthy Campus",
@@ -296,7 +269,7 @@ export const sourceRooms = [
     "assetId": null,
     "assetName": null,
     "floor": "4",
-    "sourceLine": 36
+    "sourceLine": 33
   },
   {
     "building": "McCarthy Campus",
@@ -305,223 +278,169 @@ export const sourceRooms = [
     "assetId": null,
     "assetName": null,
     "floor": "4",
-    "sourceLine": 37
+    "sourceLine": 34
   },
   {
     "building": "McCarthy Campus",
     "roomId": "MCC403",
-    "roomName": "SIU AI LAB",
+    "roomName": "Robert Noyce",
     "assetId": null,
     "assetName": null,
     "floor": "4",
-    "sourceLine": 38
-  },
-  {
-    "building": "Fleming Campus",
-    "roomId": "FLEB01",
-    "roomName": "FLEB01",
-    "assetId": null,
-    "assetName": null,
-    "floor": "hầm",
-    "sourceLine": 41
-  },
-  {
-    "building": "Fleming Campus",
-    "roomId": "FLEB02",
-    "roomName": "Roger Kornberg Lab",
-    "assetId": null,
-    "assetName": null,
-    "floor": "hầm",
-    "sourceLine": 42
-  },
-  {
-    "building": "Fleming Campus",
-    "roomId": "FLEG01",
-    "roomName": "Charles Hickcox Pool",
-    "assetId": null,
-    "assetName": null,
-    "floor": "trệt",
-    "sourceLine": 43
-  },
-  {
-    "building": "Fleming Campus",
-    "roomId": "FLEG02",
-    "roomName": "Althea Gibson Sports Centre",
-    "assetId": null,
-    "assetName": null,
-    "floor": "trệt",
-    "sourceLine": 44
-  },
-  {
-    "building": "Fleming Campus",
-    "roomId": "FLEG03",
-    "roomName": "Phòng quản lý",
-    "assetId": null,
-    "assetName": null,
-    "floor": "trệt",
-    "sourceLine": 45
+    "sourceLine": 35
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE101",
-    "roomName": "Thư viện Alexandria",
+    "roomName": "The Library of Alexandria",
     "assetId": null,
     "assetName": null,
     "floor": "1",
-    "sourceLine": 46
+    "sourceLine": 38
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE201",
-    "roomName": "Isaac Newton",
+    "roomName": "Isaac Newton Hall",
     "assetId": null,
     "assetName": null,
     "floor": "2",
-    "sourceLine": 47
+    "sourceLine": 39
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE202",
-    "roomName": "Irwin Rose",
+    "roomName": "Irwin Rose Hall",
     "assetId": null,
     "assetName": null,
     "floor": "2",
-    "sourceLine": 48
+    "sourceLine": 40
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE203",
-    "roomName": "Frederick Douglass",
+    "roomName": "Frederick Douglass Hall",
     "assetId": null,
     "assetName": null,
     "floor": "2",
-    "sourceLine": 49
+    "sourceLine": 41
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE204",
-    "roomName": "Max Born",
+    "roomName": "Max Born Hall",
     "assetId": null,
     "assetName": null,
     "floor": "2",
-    "sourceLine": 50
+    "sourceLine": 42
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE301",
-    "roomName": "Joseph Murray",
+    "roomName": "Joseph Murray Hall",
     "assetId": null,
     "assetName": null,
     "floor": "3",
-    "sourceLine": 51
+    "sourceLine": 43
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE302",
-    "roomName": "Gary Becker",
+    "roomName": "Gary Becker Hall",
     "assetId": null,
     "assetName": null,
     "floor": "3",
-    "sourceLine": 52
+    "sourceLine": 44
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE303",
-    "roomName": "Robert Lefkowitz",
+    "roomName": "Robert Lefkowitz Hall",
     "assetId": null,
     "assetName": null,
     "floor": "3",
-    "sourceLine": 53
+    "sourceLine": 45
+  },
+  {
+    "building": "Fleming Campus",
+    "roomId": "FLE304",
+    "roomName": "Thực hành Khách sạn",
+    "assetId": null,
+    "assetName": null,
+    "floor": "3",
+    "sourceLine": 46
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE401",
-    "roomName": "Robert Solow",
+    "roomName": "Robert Solow Hall",
     "assetId": null,
     "assetName": null,
     "floor": "4",
-    "sourceLine": 54
+    "sourceLine": 47
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE402",
-    "roomName": "Ragnar Frisch",
+    "roomName": "Ragnar Frisch Hall",
     "assetId": null,
     "assetName": null,
     "floor": "4",
-    "sourceLine": 55
+    "sourceLine": 48
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE403",
-    "roomName": "Ernest Rutherford",
+    "roomName": "Ernest Rutherford Hall",
     "assetId": null,
     "assetName": null,
     "floor": "4",
-    "sourceLine": 56
+    "sourceLine": 49
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE501",
-    "roomName": "Conference",
+    "roomName": "Phim trường",
     "assetId": null,
     "assetName": null,
     "floor": "5",
-    "sourceLine": 57
+    "sourceLine": 50
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE502",
-    "roomName": "Media",
+    "roomName": "Shakespeare House",
     "assetId": null,
     "assetName": null,
     "floor": "5",
-    "sourceLine": 58
+    "sourceLine": 51
   },
   {
     "building": "Fleming Campus",
     "roomId": "FLE601",
-    "roomName": "Quầy bar + khu ăn uống",
+    "roomName": "Thực hành Nhà hàng & Quầy Bar",
     "assetId": null,
     "assetName": null,
     "floor": "thượng",
-    "sourceLine": 59
+    "sourceLine": 52
   },
   {
     "building": "Đông A Campus",
     "roomId": "DOAG01",
-    "roomName": "Nhà hát Diên Hồng",
+    "roomName": "Dien Hong Theater (G-M)",
     "assetId": null,
     "assetName": null,
-    "floor": "Trệt",
-    "sourceLine": 62
-  },
-  {
-    "building": "Đông A Campus",
-    "roomId": "DOAM01",
-    "roomName": "Phòng âm thanh",
-    "assetId": null,
-    "assetName": null,
-    "floor": "M",
-    "sourceLine": 63
+    "floor": "trệt",
+    "sourceLine": 55
   },
   {
     "building": "Đông A Campus",
     "roomId": "DOA101",
-    "roomName": "Thư viện Trần Nhân Tông",
+    "roomName": "Tran Nhan Tong Library (1-2)",
     "assetId": null,
     "assetName": null,
     "floor": "1",
-    "sourceLine": 64
-  },
-  {
-    "building": "Đông A Campus",
-    "roomId": "DOA201",
-    "roomName": "Khu ăn uống + nghỉ ngơi",
-    "assetId": null,
-    "assetName": null,
-    "floor": "2",
-    "sourceLine": 65
+    "sourceLine": 56
   },
   {
     "building": "Đông A Campus",
@@ -530,25 +449,25 @@ export const sourceRooms = [
     "assetId": null,
     "assetName": null,
     "floor": "3",
-    "sourceLine": 66
+    "sourceLine": 57
   },
   {
     "building": "Đông A Campus",
     "roomId": "DOA302",
-    "roomName": "Herbert A.Simon",
+    "roomName": "Herbert A. Simon",
     "assetId": null,
     "assetName": null,
     "floor": "3",
-    "sourceLine": 67
+    "sourceLine": 58
   },
   {
     "building": "Đông A Campus",
     "roomId": "DOA303",
-    "roomName": "DOA303",
+    "roomName": "Elias Canetti",
     "assetId": null,
     "assetName": null,
     "floor": "3",
-    "sourceLine": 68
+    "sourceLine": 59
   },
   {
     "building": "Đông A Campus",
@@ -557,79 +476,70 @@ export const sourceRooms = [
     "assetId": null,
     "assetName": null,
     "floor": "3",
-    "sourceLine": 69
+    "sourceLine": 60
   },
   {
     "building": "Đông A Campus",
     "roomId": "DOA305",
-    "roomName": "Robert C.Merton",
+    "roomName": "Robert C. Merton",
     "assetId": null,
     "assetName": null,
     "floor": "3",
-    "sourceLine": 70
+    "sourceLine": 61
   },
   {
     "building": "Đông A Campus",
     "roomId": "DOA306",
-    "roomName": "DOA306",
+    "roomName": "George Akerlof",
     "assetId": null,
     "assetName": null,
     "floor": "3",
-    "sourceLine": 71
+    "sourceLine": 62
   },
   {
     "building": "Đông A Campus",
     "roomId": "DOA401",
-    "roomName": "DOA401",
+    "roomName": "Start up SIU",
     "assetId": null,
     "assetName": null,
     "floor": "4",
-    "sourceLine": 72
+    "sourceLine": 63
   },
   {
     "building": "Đông A Campus",
     "roomId": "DOA402",
-    "roomName": "DOA402",
-    "assetId": null,
-    "assetName": null,
-    "floor": "4",
-    "sourceLine": 73
-  },
-  {
-    "building": "Đông A Campus",
-    "roomId": "DOA403",
     "roomName": "Pierre-Gilles de Gennes",
     "assetId": null,
     "assetName": null,
     "floor": "4",
-    "sourceLine": 74
+    "sourceLine": 64
+  },
+  {
+    "building": "Đông A Campus",
+    "roomId": "DOA403",
+    "roomName": "Kenneth Arrow",
+    "assetId": null,
+    "assetName": null,
+    "floor": "4",
+    "sourceLine": 65
   },
   {
     "building": "Đông A Campus",
     "roomId": "DOA404",
-    "roomName": "DOA404",
-    "assetId": null,
-    "assetName": null,
-    "floor": "4",
-    "sourceLine": 75
-  },
-  {
-    "building": "Đông A Campus",
-    "roomId": "DOA405",
     "roomName": "Milton Friedman",
     "assetId": null,
     "assetName": null,
     "floor": "4",
-    "sourceLine": 76
+    "sourceLine": 66
   },
   {
     "building": "Đông A Campus",
-    "roomId": "DOA406",
-    "roomName": "Steven P.Jobs",
+    "roomId": "DOA405",
+    "roomName": "Steven P. Jobs",
     "assetId": null,
     "assetName": null,
     "floor": "4",
-    "sourceLine": 77
+    "sourceLine": 67
   },
   {
     "building": "Đông A Campus",
@@ -638,16 +548,7 @@ export const sourceRooms = [
     "assetId": null,
     "assetName": null,
     "floor": "thượng",
-    "sourceLine": 78
-  },
-  {
-    "building": "Đông A Campus",
-    "roomId": "DOA502",
-    "roomName": "Phòng đào tạo",
-    "assetId": null,
-    "assetName": null,
-    "floor": "thượng",
-    "sourceLine": 79
+    "sourceLine": 68
   },
   {
     "building": "Eliot Campus",
@@ -656,7 +557,7 @@ export const sourceRooms = [
     "assetId": null,
     "assetName": null,
     "floor": "trệt",
-    "sourceLine": 82
+    "sourceLine": 71
   },
   {
     "building": "Eliot Campus",
@@ -665,7 +566,7 @@ export const sourceRooms = [
     "assetId": null,
     "assetName": null,
     "floor": "M",
-    "sourceLine": 83
+    "sourceLine": 72
   },
   {
     "building": "Eliot Campus",
@@ -674,25 +575,25 @@ export const sourceRooms = [
     "assetId": null,
     "assetName": null,
     "floor": "1",
-    "sourceLine": 84
+    "sourceLine": 73
   },
   {
     "building": "Eliot Campus",
     "roomId": "ELI102",
-    "roomName": "Tim Berners-Lee",
+    "roomName": "Grace Hopper",
     "assetId": null,
     "assetName": null,
     "floor": "1",
-    "sourceLine": 85
+    "sourceLine": 74
   },
   {
     "building": "Eliot Campus",
     "roomId": "ELI201",
-    "roomName": "Grace Hopper",
+    "roomName": "The Tim Berners Lee",
     "assetId": null,
     "assetName": null,
     "floor": "2",
-    "sourceLine": 86
+    "sourceLine": 75
   },
   {
     "building": "Eliot Campus",
@@ -701,7 +602,7 @@ export const sourceRooms = [
     "assetId": null,
     "assetName": null,
     "floor": "2",
-    "sourceLine": 87
+    "sourceLine": 76
   }
 ];
 export const sourceVenues: { building: string; floor: string; name: string; sourceLine: number }[] = [];

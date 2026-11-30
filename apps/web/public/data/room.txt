@@ -1,87 +1,76 @@
 Lewis Campus
-Tầng Trệt:      LEWG01 - Sảnh 8C
-Tầng 1:         LEW101 - The Armstrong Center
-                LEW102 - The E-Library of Melvil Dewey
-Tầng 2:         LEW201 - Phòng y tế
-                LEW202 - Phòng đào tạo
-                LEW203 - Phòng đào tạo
-Tầng 3:         LEW301 - Chancellor
-                LEW302 - Albert Einstein
-                LEW303 - STEM Center
-                LEW304 - Federal Hall
-Tầng 4:         LEW401 - Counselling office
-                LEW402 - Pascal
-                LEW403 - James Tobin
-                LEW404 - Paul a Samuelson
-                LEW405 - Earle Raymond Hedrick
-Tầng 5:         LEW501 - Office of Research & Intl Relations
-                LEW502 - Marie Curie
-                LEW503 - Galileo
-                LEW504 - Aristotle
-                LEW505 - Conference
-Tầng thượng:    LEW601 - Phòng nấu ăn + Khu ăn uống
+Tầng 1:         LEW101 - The E-Library of Melvil Dewey
+                LEW102 - Armstrong center
+Tầng 2:         LEW201 - Office of Testing & Quality Assurance
+                LEW202 - Health
+                LEW203 - Bering
+                LEW204 - Academic Office
+Tầng 3:         LEW301 - Albert Einstein Hall
+                LEW302 - Federal Hall
+                LEW303 - Stem Center
+Tầng 4:         LEW401 - Counseling Office
+                LEW402 - Earle Raymond Hedrick Hall
+                LEW403 - James Tobin Hall
+                LEW404 - Paul A Samuelson Hall
+                LEW405 - Pascal Hall
+Tầng 5:         LEW501 - Scientific Research
+                LEW502 - Conference Hall
+                LEW503 - Aristotle Hall
+                LEW504 - Galileo Hall
+                LEW505 - Marie Curie Hall
+Tầng thượng:    LEW601 - Bếp Á - Âu
 
 McCarthy Campus
 Tầng trệt:      MCCG01 - Jack Kilby Lab
-                MCCG02 - Phòng thuyết trình
-Tầng 1:         MCC101
-                MCC102
-                MCC103
-Tầng 2:         MCC201
-                MCC202
+Tầng 1:         MCC101 - Moot Courtroom
+Tầng 2:         MCC201 - B.F.Skinner
+                MCC202 - Hans Kelsen
                 MCC203 - Carl Jung
-Tầng 3:         MCC301
-                MCC302
-                MCC303 - John Bardeen Lab
+                MCC204 - Ronald Dworkin
+                MCC205 - Amartya Sen
+Tầng 3:         MCC301 - John Bardeen Lab
+                MCC302 - Geoffrey Hinton Center
 Tầng 4:         MCC401 - Steve Furber
                 MCC402 - Clifford Geertz
-                MCC403 - SIU AI LAB 
+                MCC403 - Robert Noyce
 
 Fleming Campus
-Tầng hầm:       FLEB01
-                FLEB02 - Roger Kornberg Lab 
-Tầng trệt:      FLEG01 - Charles Hickcox Pool
-                FLEG02 - Althea Gibson Sports Centre
-                FLEG03 - Phòng quản lý
-Tầng 1:         FLE101 - Thư viện Alexandria
-Tầng 2:         FLE201 - Isaac Newton
-                FLE202 - Irwin Rose 
-                FLE203 - Frederick Douglass
-                FLE204 - Max Born
-Tầng 3:         FLE301 - Joseph Murray
-                FLE302 - Gary Becker
-                FLE303 - Robert Lefkowitz
-Tầng 4:         FLE401 - Robert Solow
-                FLE402 - Ragnar Frisch
-                FLE403 - Ernest Rutherford
-Tầng 5:         FLE501 - Conference
-                FLE502 - Media
-Tầng thượng:    FLE601 - Quầy bar + khu ăn uống
+Tầng 1:         FLE101 - The Library of Alexandria
+Tầng 2:         FLE201 - Isaac Newton Hall
+                FLE202 - Irwin Rose Hall
+                FLE203 - Frederick Douglass Hall
+                FLE204 - Max Born Hall
+Tầng 3:         FLE301 - Joseph Murray Hall
+                FLE302 - Gary Becker Hall
+                FLE303 - Robert Lefkowitz Hall
+                FLE304 - Thực hành Khách sạn
+Tầng 4:         FLE401 - Robert Solow Hall
+                FLE402 - Ragnar Frisch Hall
+                FLE403 - Ernest Rutherford Hall
+Tầng 5:         FLE501 - Phim trường
+                FLE502 - Shakespeare House
+Tầng thượng:    FLE601 - Thực hành Nhà hàng & Quầy Bar
 
 Đông A Campus
-Tầng Trệt:      DOAG01 - Nhà hát Diên Hồng
-Tầng M:         DOAM01 - Phòng âm thanh
-Tầng 1:         DOA101 - Thư viện Trần Nhân Tông
-Tầng 2:         DOA201 - Khu ăn uống + nghỉ ngơi
+Tầng trệt:      DOAG01 - Dien Hong Theater (G-M)
+Tầng 1:         DOA101 - Tran Nhan Tong Library (1-2)
 Tầng 3:         DOA301 - Philippe Kahn
-                DOA302 - Herbert A.Simon
-                DOA303
+                DOA302 - Herbert A. Simon
+                DOA303 - Elias Canetti
                 DOA304 - Lawrence Klein
-                DOA305 - Robert C.Merton
-                DOA306
-Tầng 4:         DOA401
-                DOA402
-                DOA403 - Pierre-Gilles de Gennes
-                DOA404
-                DOA405 - Milton Friedman
-                DOA406 - Steven P.Jobs
+                DOA305 - Robert C. Merton
+                DOA306 - George Akerlof
+Tầng 4:         DOA401 - Start up SIU
+                DOA402 - Pierre-Gilles de Gennes
+                DOA403 - Kenneth Arrow
+                DOA404 - Milton Friedman
+                DOA405 - Steven P. Jobs
 Tầng thượng:    DOA501 - Alan Turing Lab
-                DOA502 - Phòng đào tạo
 
 Eliot Campus
 Tầng trệt:      ELIG01 - Jan Tinbergen
 Tầng M:         ELIM01 - John Hicks
 Tầng 1:         ELI101 - Ada Lovelace
-                ELI102 - Tim Berners-Lee
-Tầng 2:         ELI201 - Grace Hopper
+                ELI102 - Grace Hopper
+Tầng 2:         ELI201 - The Tim Berners Lee
                 ELI202 - Donnal Thomas
