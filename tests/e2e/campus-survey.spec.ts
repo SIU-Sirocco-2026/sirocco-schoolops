@@ -17,12 +17,13 @@ test("supplied survey is available on Home and has six campuses with sourced unk
   await expect(survey.getByRole("group", { name: "Chọn cơ sở", exact: true }).getByRole("button")).toHaveCount(6);
   await survey.getByRole("button", { name: "Đông A", exact: true }).click();
   const floors = survey.getByRole("region", { name: "Khảo sát tầng của Đông A Campus", exact: true });
-  await expect(floors.locator(".survey-floor-list > li")).toHaveCount(7);
-  await expect(floors.locator(".survey-floor-list > li").nth(1)).toContainText("1 phòng có mã");
-  await expect(floors.locator(".survey-floor-list > li").nth(5)).toContainText("6 phòng có mã");
+  const floorRows = floors.locator(".survey-floor-list > li");
+  await expect(floorRows).toHaveCount(5);
+  await expect(floorRows.filter({ has: page.getByText("Tầng 1", { exact: true }) })).toContainText("1 phòng có mã");
+  await expect(floorRows.filter({ has: page.getByText("Tầng 4", { exact: true }) })).toContainText("5 phòng có mã");
   await expect(floors).toContainText("Pierre-Gilles de Gennes");
   await floors.getByText("Chi tiết danh sách phòng", { exact: true }).click();
-  await expect(floors).toContainText("DOA403 · Pierre-Gilles de Gennes");
+  await expect(floors).toContainText("DOA402 · Pierre-Gilles de Gennes");
   await survey.getByRole("button", { name: "SIU Graduate School", exact: true }).click();
   await expect(survey).toContainText("room.txt chưa cung cấp");
   await expect(survey.locator(".survey-floor-list")).toHaveCount(0);
@@ -80,7 +81,7 @@ test("survey and demo data remain visually separate without horizontal overflow"
     await page.getByRole("button", { name: "Bản đồ & phòng", exact: true }).click();
     const survey = page.getByRole("region", { name: "Bản đồ và danh sách phòng SIU", exact: true });
     await survey.getByRole("button", { name: "Lewis", exact: true }).click();
-    await expect(survey).toContainText("LEW301 · Chancellor");
+    await expect(survey).toContainText("LEW301 · Albert Einstein Hall");
     await survey.scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(`survey-${width}.png`), fullPage: true });
