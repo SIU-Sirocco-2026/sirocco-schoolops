@@ -18,6 +18,7 @@ import {
   IconClock,
 } from "@tabler/icons-react";
 import { Safety } from "./Safety.js";
+import { EmailPreferences } from "./EmailPreferences.js";
 import { NotificationInbox } from "./NotificationInbox.js";
 import { Packs } from "./Packs.js";
 import { CaseWorkspace } from "./CaseWorkspace.js";
@@ -485,6 +486,7 @@ function App() {
             </span>
           )}
           <div className="topbar-tools">
+            {user && <EmailPreferences key={user.id} request={request} />}
             {user && (
               <span className="topbar-user">
                 <RoleAvatar name={user.name} roles={user.roles} compact />

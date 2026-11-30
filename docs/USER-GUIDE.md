@@ -1,5 +1,13 @@
 # Sử dụng demo theo vai trò
 
+## Tự cài email nhận thông báo
+
+Sau khi đăng nhập, chọn **Email của tôi** trên thanh tài khoản. Nút có ở giao diện tác nghiệp (G01/G03/danh mục/công cụ) và `/admin.html`, cho mọi vai trò đang hoạt động. Nhập email của chính bạn, chọn đồng ý nhận thông báo rồi **Lưu email**. Bỏ chọn đồng ý và lưu để ngừng nhận. Địa chỉ này không thay email đăng nhập và không tự gửi thư xác minh.
+
+Mỗi người chỉ sửa được địa chỉ của mình; admin vẫn có màn quản trị người nhận hiện hữu. Nếu địa chỉ đã bị đổi từ phiên khác, tải lại trước khi lưu. Đóng/Esc khi chưa lưu có xác nhận bỏ thay đổi. Hệ thống lưu lịch sử người thực hiện và revision.
+
+Hiện email nghiệp vụ hỗ trợ G01: người báo nhận mốc tiếp nhận, yêu cầu bổ sung và đóng hồ sơ; kỹ thuật viên nhận giao việc. Các vai trò khác vẫn lưu được địa chỉ nhưng chưa có sự kiện email riêng. Bật đồng ý không tự tạo thông báo cho sự kiện cũ hoặc cấp thêm quyền hồ sơ. Email chỉ gửi khi SMTP bật và quyền hiện tại còn hợp lệ.
+
 Trước đăng nhập, trang chủ giới thiệu ba không gian và sơ đồ phối hợp có thể bấm từng bước. Chọn **Cơ sở vật chất** hoặc **An toàn** để xem tính năng; có thể dùng phím mũi tên để chuyển mục. **Đăng nhập vào SchoolOps** mở hệ thống xác thực và đưa bạn vào không gian theo vai trò. **Kết nối lại** xuất hiện nếu chưa kết nối được dịch vụ. Đây là phần giới thiệu, không hiển thị dữ liệu hồ sơ.
 
 Chuyển trang, mở hồ sơ, biểu đồ và xem ảnh có hiệu ứng ngắn để theo dõi thay đổi. Nếu đã bật **Giảm chuyển động** trong cài đặt trợ năng của thiết bị hoặc trình duyệt, SchoolOps tự tắt animation, kể cả ở trang đăng nhập; thao tác và dữ liệu vẫn giữ nguyên.

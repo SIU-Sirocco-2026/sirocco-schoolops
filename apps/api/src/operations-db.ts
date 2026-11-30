@@ -1,5 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import type pg from "pg";
+export async function emailLifecycleMigration(db: pg.PoolClient) {
+  if ((await db.query("SELECT 1 FROM schema_migrations WHERE version=30")).rowCount) return;
+  await db.query(`
+    ALTER TABLE notification_deliveries DROP CONSTRAINT notification_deliveries_event_type_check;
+    ALTER TABLE notification_deliveries ADD CONSTRAINT notification_deliveries_event_type_check
+      CHECK(event_type='g01.assignment.created' OR (channel='email' AND event_type IN ('g01.case.created','g01.supplement.requested','g01.case.closed')));
+    INSERT INTO schema_migrations(version) VALUES(30);
+  `);
+}
 export async function operationsMigration(db: pg.PoolClient) {
   if (
     (await db.query("SELECT 1 FROM schema_migrations WHERE version=28"))

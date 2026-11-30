@@ -10,6 +10,7 @@ import pg from "pg";
 import { pool, migrate } from "../src/db.js";
 import { seedCampusReference } from "../src/campus-reference.js";
 import { operationsRouter } from "../src/operations.js";
+import { emailPreferencesRouter } from "../src/email-preferences.js";
 import { assetMaintenanceRouter } from "../src/asset-maintenance.js";
 import { notificationOperatorRouter } from "../src/notification-http.js";
 import {
@@ -72,6 +73,7 @@ test(
       next();
     });
     app.use("/ops", operationsRouter(pool));
+    app.use("/me/email-preferences", emailPreferencesRouter(pool));
     app.use("/assets", assetMaintenanceRouter(pool));
     app.use("/notifications", notificationOperatorRouter(pool));
     app.use((e: any, _req: any, res: any, _next: any) =>
@@ -113,6 +115,36 @@ test(
     assert.equal((await call(reporter, "/ops/status")).status, 403);
     assert.equal((await call(reporter, "/ops/metrics")).status, 403);
     assert.equal((await call(tech, "/ops/email-contacts")).status, 403);
+    // Every active persona can manage only their own contact, including roles
+    // which do not currently have email events. These accounts are test-only.
+    for (const role of ["reporter", "coordinator", "technician", "approver", "safety_reporter", "safety_officer", "admin"]) {
+      const id = randomUUID();
+      await pool.query("INSERT INTO memberships(subject_id,username,display_name,roles) VALUES($1,$2,$2,$3)", [id, `email-check-${id}`, [role]]);
+      const path = "/me/email-preferences";
+      const initial = await call(id, path);
+      assert.equal(initial.status, 200);
+      assert.equal(initial.body.email, "");
+      assert.equal(initial.body.emailSupported, ["reporter", "technician"].includes(role));
+      const input = { email: `${role}@local.invalid`, optedIn: true, revision: 0 };
+      assert.equal((await call(id, path, { ...input, subjectId: tech }, "PUT")).status, 400);
+      assert.equal((await call(id, path, { ...input, email: "bad\r\nBcc:attacker@local.invalid" }, "PUT")).status, 400);
+      assert.equal((await call(id, path, input, "PUT")).status, 200);
+      assert.equal((await call(id, path, input, "PUT")).status, 409);
+      assert.equal((await call(id, path)).body.email, input.email);
+      const concurrent = await Promise.all([
+        call(id, path, { ...input, email: "changed@local.invalid", revision: 1 }, "PUT"),
+        call(id, path, { ...input, optedIn: false, revision: 1 }, "PUT"),
+      ]);
+      assert.deepEqual(concurrent.map(r => r.status).sort(), [200, 409]);
+      const current = (await call(id, path)).body;
+      assert.equal((await call(id, path, { email: current.email, optedIn: false, revision: 2 }, "PUT")).status, 200);
+      assert.equal((await call(id, path)).body.optedIn, false);
+      assert.equal((await pool.query("SELECT count(*)::int AS n FROM campus_events WHERE entity_type='notification_contact' AND entity_id=$1::text AND actor_id=$1::uuid", [id])).rows[0].n, 3);
+      assert.equal((await pool.query("SELECT count(*)::int AS n FROM notification_email_contacts WHERE subject_id=$1", [tech])).rows[0].n, 0);
+      await pool.query("UPDATE memberships SET enabled=false WHERE subject_id=$1", [id]);
+      assert.equal((await call(id, path)).status, 403);
+      assert.equal((await call(id, path, { ...input, revision: 3 }, "PUT")).status, 403);
+    }
     const contact = {
       email: "technician@local.invalid",
       optedIn: true,

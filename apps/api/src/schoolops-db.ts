@@ -2,7 +2,7 @@
 // See LICENSE and NOTICE in the repository root.
 import type pg from "pg";
 import { accountAdminMigration } from "./account-admin.js";
-import { operationsMigration } from "./operations-db.js";
+import { operationsMigration, emailLifecycleMigration } from "./operations-db.js";
 import { roomSourceMigration } from "./room-source.js";
 import { notificationMigration } from "./notification-db.js";
 import { retireMonitoringMigration } from "./pack-retirement-db.js";
@@ -133,4 +133,5 @@ export async function migrateSchoolOps(client: pg.PoolClient) {
   await roomSourceMigration(client);
   await operationsMigration(client);
   await accountAdminMigration(client);
+  await emailLifecycleMigration(client);
 }

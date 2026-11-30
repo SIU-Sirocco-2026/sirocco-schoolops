@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Router } from "express";
 import type pg from "pg";
-import { z } from "zod";
 import { HttpError } from "./errors.js";
 import type { Principal } from "./auth.js";
+import { saveEmailContact } from "./email-preferences.js";
 import { runtimeVersion } from "./runtime-version.js";
 
 export async function operationsStatus(pool: pg.Pool) {
@@ -133,77 +133,7 @@ export function operationsRouter(pool: pg.Pool) {
     }),
   );
   router.put("/email-contacts/:id", async (req, res) => {
-    const identity = z.uuid().safeParse(req.params.id);
-    const parsed = z
-      .object({
-        email: z
-          .email()
-          .max(254)
-          .refine((v) => !/[\r\n]/.test(v)),
-        optedIn: z.boolean(),
-        revision: z.number().int().nonnegative(),
-      })
-      .strict()
-      .safeParse(req.body);
-    if (!identity.success || !parsed.success)
-      throw new HttpError(
-        400,
-        "INVALID_EMAIL_CONTACT",
-        "Kiểm tra địa chỉ email, lựa chọn nhận thư và phiên bản.",
-      );
-    const id = identity.data,
-      input = parsed.data;
-    const db = await pool.connect();
-    try {
-      await db.query("BEGIN");
-      const member = await db.query(
-        "SELECT 1 FROM memberships WHERE subject_id=$1 AND enabled AND roles && ARRAY['reporter','technician']::text[] FOR UPDATE",
-        [id],
-      );
-      if (!member.rowCount)
-        throw new HttpError(
-          404,
-          "RECIPIENT_NOT_FOUND",
-          "Người nhận không còn là người báo hoặc kỹ thuật viên đang hoạt động.",
-        );
-      const old = (
-        await db.query(
-          "SELECT * FROM notification_email_contacts WHERE subject_id=$1 FOR UPDATE",
-          [id],
-        )
-      ).rows[0];
-      if ((old?.revision ?? 0) !== input.revision)
-        throw new HttpError(
-          409,
-          "STALE_REVISION",
-          "Địa chỉ đã thay đổi. Tải lại trước khi lưu.",
-        );
-      const actor = (res.locals.principal as Principal).id;
-      const row = (
-        await db.query(
-          `INSERT INTO notification_email_contacts(subject_id,email,opted_in,revision,updated_by) VALUES($1,$2,$3,1,$4)
-        ON CONFLICT(subject_id) DO UPDATE SET email=excluded.email,opted_in=excluded.opted_in,revision=notification_email_contacts.revision+1,updated_by=excluded.updated_by,updated_at=now() RETURNING revision`,
-          [id, input.email, input.optedIn, actor],
-        )
-      ).rows[0];
-      await db.query(
-        "INSERT INTO campus_events(actor_id,entity_type,entity_id,previous_value,next_value,reason) VALUES($1,'notification_contact',$2,$3,$4,$5)",
-        [
-          actor,
-          id,
-          JSON.stringify(old ?? {}),
-          JSON.stringify(input),
-          "Cập nhật địa chỉ đã xác nhận và lựa chọn nhận email",
-        ],
-      );
-      await db.query("COMMIT");
-      res.json(row);
-    } catch (e) {
-      await db.query("ROLLBACK");
-      throw e;
-    } finally {
-      db.release();
-    }
+    res.json(await saveEmailContact(pool, req.params.id as string, (res.locals.principal as Principal).id, req.body));
   });
   return router;
 }
