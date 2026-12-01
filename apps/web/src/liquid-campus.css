@@ -442,6 +442,12 @@
   gap: 28px;
   margin: 0;
 }
+.campus-overview dl > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+}
 .campus-overview dt {
   font-size: 12px;
   font-weight: 400;
@@ -529,11 +535,11 @@
   pointer-events: none;
   color: #66758a;
 }
-.workspace-modern .campus-search input {
+:is(.workspace-modern, .admin-app) .campus-search input {
   padding-left: 38px;
 }
-.workspace-modern .campus-filters :is(input, select),
-.workspace-modern .campus-filters .button[type="submit"] {
+:is(.workspace-modern, .admin-app) .campus-filters :is(input, select),
+:is(.workspace-modern, .admin-app) .campus-filters .button[type="submit"] {
   min-height: 44px;
   margin: 0;
 }
@@ -928,8 +934,8 @@
     gap: 20px;
   }
   .campus-overview dl {
-    gap: 10px;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .campus-overview dd {
     font-size: 24px;

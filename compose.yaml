@@ -215,8 +215,8 @@ services:
       - ./infra/apisix/apisix.yaml:/usr/local/apisix/conf/apisix.yaml:ro
     ports: ["127.0.0.1:${SIROCCO_WEB_PORT:-8088}:9080"]
     depends_on:
-      api: { condition: service_healthy }
-      web: { condition: service_started }
+      api: { condition: service_healthy, restart: true }
+      web: { condition: service_started, restart: true }
     healthcheck:
       test:
         - CMD

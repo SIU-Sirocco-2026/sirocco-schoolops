@@ -514,42 +514,42 @@ function App() {
           </div>
         </header>
         <div className="page" ref={pageSurface}>
-          <div className="page-heading" hidden={!user}>
-            {user && <ModuleEmblem view={mode} />}
-            <div>
-              <div className="workspace-title">
-                <h1 ref={heading} tabIndex={-1}>
-                  {views[mode].title}
-                </h1>
-                {views[mode].code && <span>{views[mode].code}</span>}
-              </div>
-              <p className="intro">
-                {user
-                  ? mode === "campus"
+          {user && (
+            <div className="page-heading">
+              <ModuleEmblem view={mode} />
+              <div>
+                <div className="workspace-title">
+                  <h1 ref={heading} tabIndex={-1}>
+                    {views[mode].title}
+                  </h1>
+                  {views[mode].code && <span>{views[mode].code}</span>}
+                </div>
+                <p className="intro">
+                  {mode === "campus"
                     ? "Tra cứu phòng, thiết bị và lịch bảo trì."
                     : mode === "operations"
                       ? "Theo dõi dịch vụ, hàng đợi và thông báo giao việc."
-                    : mode === "g01"
-                      ? user.roles.includes("technician")
-                        ? "Xử lý việc được giao và gửi nghiệm thu."
-                        : user.roles.includes("approver")
-                          ? "Kiểm tra kết quả và bằng chứng."
-                          : user.roles.includes("coordinator")
-                            ? "Xác minh, giao việc và theo dõi thời hạn."
-                            : user.roles.includes("admin")
-                              ? "Tài khoản quản trị quản lý gói nghiệp vụ và không có quyền đọc nội dung hồ sơ."
-                              : "Báo sự cố và theo dõi tiến độ."
-                      : mode === "safety"
-                        ? "Hồ sơ chỉ hiển thị theo quyền truy cập."
-                        : mode === "retired"
-                          ? "Liên kết này thuộc chức năng đã ngừng hoạt động."
-                          : mode === "packs"
-                            ? "Xem phiên bản đang dùng và cấu hình tiếp nhận."
-                            : "Tạo hoặc chọn nhiệm vụ để kiểm tra bước hiện tại và thao tác theo quyền."
-                  : "Báo sự cố, phối hợp xử lý và kiểm tra kết quả trong trường học."}
-              </p>
+                      : mode === "g01"
+                        ? user.roles.includes("technician")
+                          ? "Xử lý việc được giao và gửi nghiệm thu."
+                          : user.roles.includes("approver")
+                            ? "Kiểm tra kết quả và bằng chứng."
+                            : user.roles.includes("coordinator")
+                              ? "Xác minh, giao việc và theo dõi thời hạn."
+                              : user.roles.includes("admin")
+                                ? "Tài khoản quản trị quản lý gói nghiệp vụ và không có quyền đọc nội dung hồ sơ."
+                                : "Báo sự cố và theo dõi tiến độ."
+                        : mode === "safety"
+                          ? "Hồ sơ chỉ hiển thị theo quyền truy cập."
+                          : mode === "retired"
+                            ? "Liên kết này thuộc chức năng đã ngừng hoạt động."
+                            : mode === "packs"
+                              ? "Xem phiên bản đang dùng và cấu hình tiếp nhận."
+                              : "Tạo hoặc chọn nhiệm vụ để kiểm tra bước hiện tại và thao tác theo quyền."}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
           {error && (
             <div className="message error" role="alert">
               {error}

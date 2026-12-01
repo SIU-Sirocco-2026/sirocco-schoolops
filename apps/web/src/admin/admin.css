@@ -132,7 +132,7 @@
 .adm-toolbar { display: flex; gap: 14px; justify-content: space-between; margin: 22px 0; align-items: center; }
 .adm-search { display: flex; gap: 10px; align-items: center; background: white; border: 1px solid var(--ops-line); border-radius: 8px; padding: 0 13px; width: min(430px, 60%); color: #696270; }
 .admin-app .adm-search input { border: 0; outline-offset: -3px; min-width: 0; width: 100%; padding: 11px 0; box-shadow: none; background: transparent; font-size: .9375rem; }
-.adm-filter { display: flex; gap: 10px; align-items: center; font-size: .875rem; color: var(--ops-muted); }
+.adm-filter { display: flex; gap: 10px; align-items: center; font-size: .875rem; color: var(--ops-muted); white-space: nowrap; flex-shrink: 0; }
 .admin-app select { padding: 10px 32px 10px 12px; border: 1px solid var(--ops-line); border-radius: 8px; background: white; color: var(--ops-ink); max-width: 100%; }
 .adm-role-badges { display: inline-flex; flex-wrap: wrap; gap: 5px; }
 .adm-drawer, .adm-confirm { color: var(--ops-ink); background: white; border: 0; box-shadow: 0 10px 60px #25132330; }
@@ -169,6 +169,12 @@
 .adm-confirm > p { margin-top: 16px; color: var(--ops-muted); }
 .adm-campus { min-width: 0; }
 .adm-campus .campus-workspace { min-width: 0; }
+.admin-app .adm-campus .campus-overview { background: linear-gradient(120deg, #78132e, #a82d4c); box-shadow: 0 14px 35px #71102b19; }
+.admin-app .adm-campus .campus-overview :is(p, dt) { color: #ffebf1; }
+.admin-app .adm-campus .button.primary { background: var(--ops-brand); border-color: var(--ops-brand); color: #fff; }
+.admin-app .adm-campus .button.primary:hover:not(:disabled) { background: var(--ops-brand-deep); border-color: var(--ops-brand-deep); }
+.admin-app .adm-campus .campus-filters label { flex: 1 1 170px; }
+.admin-app .adm-campus .campus-filters select { padding: 10px 26px 10px 10px; }
 .admin-app .adm-intake > .adm-panel-heading { padding-bottom: 18px; border-bottom: 1px solid var(--ops-line); }
 .admin-app .adm-intake h2 { font-size: 1.25rem; }
 .admin-app .adm-intake .facility-settings > summary { font-size: 1.125rem; font-weight: 600; padding: 8px 0; cursor: pointer; }

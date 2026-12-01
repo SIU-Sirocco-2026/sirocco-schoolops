@@ -94,8 +94,6 @@ export function Home({
   const stageCopy = useRef<HTMLDivElement>(null);
   useSceneMotion(stageCopy, stage);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const active = spaces[space]!;
-  const ModuleIcon = active.icon;
   return (
     <div className="home">
       <section className="welcome home-hero" aria-labelledby="home-title">
@@ -297,7 +295,9 @@ export function Home({
             );
           })}
         </div>
-        {spaces.map((item, index) => (
+        {spaces.map((item, index) => {
+          const ItemIcon = item.icon;
+          return (
           <div
             role="tabpanel"
             tabIndex={0}
@@ -309,7 +309,7 @@ export function Home({
           >
             <div className="home-space-copy">
               <span className="home-module-icon">
-                <ModuleIcon size={32} aria-hidden="true" />
+                <ItemIcon size={32} aria-hidden="true" />
               </span>
               <h3>{item.title}</h3>
               <p>{item.description}</p>
@@ -324,7 +324,8 @@ export function Home({
               ))}
             </ol>
           </div>
-        ))}
+          );
+        })}
       </section>
 
       <section className="home-principles" aria-label="Theo dõi công việc">

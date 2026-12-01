@@ -51,3 +51,9 @@ console.log(
     },
   ),
 );
+const readiness = await fetch(`${local.webOrigin}/api/health/ready`, {
+  redirect: "manual",
+  signal: AbortSignal.timeout(10000),
+});
+if (readiness.status !== 200)
+  throw new Error(`SchoolOps gateway chưa sẵn sàng (HTTP ${readiness.status}).`);

@@ -187,11 +187,14 @@ export function FacilityActions({
           </label>
           {reason}
         </>,
-        (data) => ({
-          ...withReason(data),
-          blocker: data.get("blocker"),
-          reviewAt: new Date(String(data.get("reviewAt"))).toISOString(),
-        }),
+        (data) => {
+          const parsed = new Date(String(data.get("reviewAt") || ""));
+          return {
+            ...withReason(data),
+            blocker: data.get("blocker"),
+            reviewAt: Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString(),
+          };
+        },
       )}
       {form("resume_work", "Tiếp tục xử lý", reason, withReason, true)}
       {form(

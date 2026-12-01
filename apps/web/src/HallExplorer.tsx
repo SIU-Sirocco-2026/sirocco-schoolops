@@ -9,7 +9,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import type { Institution } from "./Campus.js";
-import { surveyFor } from "./campus-survey.js";
+import { surveyFloorLabel, surveyFor } from "./campus-survey.js";
 import { SurveyFloors } from "./SurveyFloors.js";
 import {
   siuBrochureUrl,
@@ -80,6 +80,9 @@ export function HallExplorer({
   const images = siuHallMedia[hall.id] || [];
   const current = images[view] || images[0];
   const survey = surveyFor(hall.id);
+  const verifiedRoomCount = survey
+    ? survey.floors.reduce((sum, floor) => sum + (floor.rooms || 0), 0)
+    : null;
   useEffect(() => {
     const node = dialog.current;
     if (node && !node.open) node.showModal();
@@ -192,17 +195,36 @@ export function HallExplorer({
                 {hall.provenance.floorLabel || `${hall.floors} tầng`}
               </strong>
             </div>
+            {verifiedRoomCount !== null && (
+              <div>
+                <span>Phòng có mã đối chiếu</span>
+                <strong>{verifiedRoomCount}</strong>
+              </div>
+            )}
             <div>
               <span>Phòng trong danh mục</span>
               <strong>{hall.roomCount}</strong>
             </div>
           </div>
           {survey && <SurveyFloors survey={survey} />}
-          {survey && <div className="hall-floor-stack">
-            {survey.floors.map(floor => <button type="button" key={floor.level} onClick={() => openRooms(floor.level)}>
-              <strong>Tầng {floor.level}</strong><span>{floor.rooms === null ? "Khu vực chưa có mã phòng" : `${floor.rooms} phòng có mã`}</span>
-            </button>)}
-          </div>}
+          {survey && choose && (
+            <div className="hall-floor-stack">
+              {survey.floors.map((floor) => (
+                <button
+                  type="button"
+                  key={floor.level}
+                  onClick={() => openRooms(floor.level)}
+                >
+                  <strong>{surveyFloorLabel(floor.level)}</strong>
+                  <span>
+                    {floor.rooms === null
+                      ? "Khu vực chưa có mã phòng"
+                      : `${floor.rooms} phòng có mã`}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
 
           {choose ? (
             <button

@@ -18,6 +18,7 @@ export function EmailContacts({ request, revision, actor }: { request: Workspace
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
   const [receipt, setReceipt] = useState("");
+  const [receiptId, setReceiptId] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const dirty = !!selected && (selected.email !== email || selected.optedIn !== optedIn);
@@ -55,6 +56,7 @@ export function EmailContacts({ request, revision, actor }: { request: Workspace
       const result = await request<{ revision: number }>(`/api/operations/email-contacts/${encodeURIComponent(selected.id)}`, { method: "PUT", body: JSON.stringify({ email, optedIn, revision: selected.revision }) });
       const updated = { ...selected, email, optedIn, revision: result.revision };
       clearDirty(); setSelected(updated); resource.setData(data => data && ({ items: data.items.map(c => c.id === updated.id ? updated : c) }));
+      setReceiptId(selected.id);
       setReceipt(`${actor} đã lưu người nhận ${selected.name} lúc ${dateTime(new Date().toISOString())} · phiên bản ${result.revision}. Thay đổi được ghi nhận trong nhật ký hệ thống.`);
     } catch (e) {
       if (isVerifiedAccessDenial(e)) { clearDirty(); setSelected(null); resource.setData(null); }
@@ -79,7 +81,7 @@ export function EmailContacts({ request, revision, actor }: { request: Workspace
           {dirty && <p className="adm-dirty" role="status">Có thay đổi chưa lưu.</p>}
           {error && <div className="adm-error" role="alert"><div><strong>{conflict ? "Dữ liệu đã thay đổi ở phiên khác" : "Chưa lưu được người nhận"}</strong><p>{error}</p></div></div>}
           <div className="adm-drawer-actions"><button type="submit" className="adm-button adm-primary" disabled={busy || !dirty || conflict}>{busy ? "Đang lưu…" : "Lưu người nhận"}</button><button type="button" className="adm-button adm-secondary" disabled={busy} onClick={() => void reloadContact()}>Tải lại địa chỉ</button></div>
-          {receipt && <p role="status" className="adm-success">{receipt}</p>}
+          {receipt && receiptId === selected.id && <p role="status" className="adm-success">{receipt}</p>}
         </form></>}
     </dialog>
   </>;

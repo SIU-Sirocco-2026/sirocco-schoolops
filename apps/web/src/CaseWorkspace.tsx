@@ -2679,11 +2679,14 @@ function Actions({
           onSubmit={(e) => {
             e.preventDefault();
             const [kind, id] = assignment.split(":");
+            const parsedDue = new Date(due);
             void act("assign", {
               technicianId: kind === "person" ? id : null,
               teamId: kind === "team" ? id : null,
               approverId: approver,
-              dueAt: new Date(due).toISOString(),
+              dueAt: Number.isNaN(parsedDue.getTime())
+                ? ""
+                : parsedDue.toISOString(),
               ...(university ? { repairMode: mode } : {}),
             });
           }}
