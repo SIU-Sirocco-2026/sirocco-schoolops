@@ -7,6 +7,11 @@
 <h3>Ứng dụng vận hành sự cố cơ sở vật chất (G01), hồ sơ an toàn hạn chế (G03) và danh mục cơ sở trường học trên nền tảng Sirocco Core.</h3>
 
 <p>
+  <strong>Tiếng Việt</strong> · <a href="README.en.md">English</a>
+</p>
+
+<p>
+  <a href="https://schoolops.salgo.io.vn"><img src="https://img.shields.io/badge/Live_Demo-schoolops.salgo.io.vn-8A1538?style=flat-square" alt="Live Demo" /></a>
   <a href="https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/Release-v0.2.0-6A142D?style=flat-square" alt="Release v0.2.0" /></a>
   <a href="https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.1"><img src="https://img.shields.io/badge/Sirocco_Core-v0.2.1-0B556B?style=flat-square" alt="Sirocco Core v0.2.1" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-1F6FEB?style=flat-square" alt="Apache-2.0" /></a>
@@ -15,12 +20,13 @@
 </p>
 
 <p>
-  <a href="#trình-diễn-sản-phẩm">Trình diễn GIF &amp; Giao diện</a> ·
+  <a href="https://schoolops.salgo.io.vn">Bản thử trực tuyến</a> ·
+  <a href="https://ecotrack.salgo.io.vn">Eco-Track cùng Core</a> ·
+  <a href="#trình-diễn-sản-phẩm">Trình diễn GIF</a> ·
   <a href="#phân-hệ-nghiệp-vụ">Phân hệ nghiệp vụ</a> ·
   <a href="#luồng-vận-hành-g01-và-cô-lập-acl-g03">Luồng G01 &amp; G03</a> ·
   <a href="#kiến-trúc-hai-repo">Kiến trúc hai repo</a> ·
   <a href="#bảo-đảm-kỹ-thuật-và-kiểm-chứng">Kiểm chứng</a> ·
-  <a href="#vai-trò-trong-demo">Vai trò</a> ·
   <a href="#chạy-siu-schoolops">Cài đặt &amp; Chạy</a> ·
   <a href="#tài-liệu">Tài liệu</a>
 </p>
@@ -52,7 +58,7 @@
 | --- | --- | --- |
 | **G01 · Cơ sở vật chất** | Ghi nhận sự cố từ danh mục hoặc QR phòng học (`/?view=g01&room=<id>`), xác minh/bổ sung, giao kỹ thuật viên, nộp minh chứng và nghiệm thu 6 bước. | Hỗ trợ nhánh trả bổ sung &amp; trả xử lý; bắt buộc tệp qua ClamAV trạng thái `Đã quét sạch` trước nghiệm thu; bảo lưu phiên bản gói quy trình (`G01 v4`) trên hồ sơ cũ. |
 | **G03 · An toàn hạn chế** | Tiếp nhận và xử lý tình huống nhạy cảm với quyền truy cập giới hạn theo từng hồ sơ. | Cô lập ACL theo trường hợp cụ thể (tài khoản G01 hoặc `admin` biết mã ID vẫn bị chặn); ghi nhận `access log` mọi lượt xem và tải tệp. |
-| **Quản trị &amp; Danh mục SIU** | Theo dõi tổng quan vận hành, quản lý tài khoản/vai trò qua Keycloak, cấu hình SLA/tuyến xử lý và nhập danh mục phòng/thiết bị. | Bộ dữ liệu mẫu **1 cụm cơ sở · 5 tòa nhà · 129 phòng · 537 thiết bị**, hộp thư SMTP local kiểm tra thông báo email và cơ chế gửi lại thư lỗi có kiểm soát. |
+| **Quản trị &amp; Danh mục SIU** | Theo dõi tổng quan vận hành, quản lý tài khoản/vai trò qua Keycloak, cấu hình SLA/tuyến xử lý và nhập danh mục phòng/thiết bị. | Bộ dữ liệu tham chiếu **1 cụm cơ sở · 5 tòa nhà · 67 phòng SIU đối chiếu (tổng 130 bản ghi phòng gồm lưu trữ/demo) · 536 thiết bị mô phỏng**, hộp thư SMTP local kiểm tra thông báo email và cơ chế gửi lại thư lỗi có kiểm soát. |
 
 Xem chi tiết: [Kiến trúc hệ thống](docs/ARCHITECTURE.md) · [Quy trình G01 v4 &amp; QR/SMTP](docs/G01-V4.md) · [Kịch bản demo](docs/DEMO-SCRIPT.md).
 

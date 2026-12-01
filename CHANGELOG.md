@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Bổ sung `README.en.md` song ngữ Anh–Việt và gắn liên kết bản chạy thử trực tuyến (`https://schoolops.salgo.io.vn`).
+- Kiểm tra sẵn sàng `/api/health/ready` trong `scripts/up.mjs` và tự khởi động lại APISIX (`restart: true`) khi `api` hoặc `web` khởi động lại trong `compose.yaml`.
+
+### Fixed
+
+- Chặn lỗi `RangeError: Invalid time value` khi trường ngày hạn xử lý hoặc lịch rà soát không hợp lệ trước khi gọi `.toISOString()` trong `CaseWorkspace` và `FacilityActions`.
+- Gắn phạm vi thông báo lưu thành công theo đúng mã liên hệ (`receiptId === selected.id`) trong `EmailContacts`, sửa nhãn phụ thanh bên quản trị thành `Cổng quản trị`, tinh chỉnh bộ lọc và lưới 2 cột di động trong `admin.css` và `liquid-campus.css`.
+- Loại bỏ thẻ `<h1>` ẩn trùng lặp trên trang chủ khi chưa đăng nhập (`main.tsx`).
+- Trong `HallExplorer`, chỉ hiển thị nút lọc tầng khi có ngữ cảnh danh mục phòng, chuẩn hóa nhãn tầng bằng `surveyFloorLabel()` và hiển thị tách bạch số phòng có mã đối chiếu với tổng bản ghi danh mục.
+- Đồng bộ số liệu danh mục phòng (`67` phòng đối chiếu, `130` bản ghi phòng gồm lưu trữ/demo, `536` thiết bị mô phỏng) trong `README.md` và `docs/SIU-REFERENCE.md`.
+
 ## [v0.2.0](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0) - 2026-11-28
 
 ### Fixed

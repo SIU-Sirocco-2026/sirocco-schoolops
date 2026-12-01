@@ -21,6 +21,8 @@ Nguồn chính:
 
 Mỗi tầng mô hình bố trí luân phiên 3 và 4 phòng, tổng cộng **107 phòng**; đây không phải bản sao mặt bằng thật. Mã LEW/ELI/MCC/FLE/DOA và số tầng của phòng được tạo để thử luồng định vị. Kể cả khi số tầng tòa đã xác minh, bố trí phòng theo từng tầng vẫn là giả định. Cấu hình và nguồn từng trường dữ liệu nằm trong [siu.json](../data/institutions/siu.json).
 
+> **Cập nhật 30/11/2026:** Danh mục phòng hiển thị mặc định đã chuyển sang **67 phòng SIU đối chiếu** theo `room.txt` và Sổ giáo vụ 2026–2027; các phòng mẫu trước đó được giữ ở trạng thái lưu trữ để bảo toàn lịch sử hồ sơ và tài sản (tổng 130 bản ghi phòng và 536 thiết bị mô phỏng). Xem chi tiết tại [siu-rooms.README.md](../data/institutions/siu-rooms.README.md).
+
 ## Nhận diện và giao diện
 
 Logo chữ, dấu SIU và ảnh Lewis lấy nguyên bản từ website SIU, lưu local để tránh phụ thuộc hotlink. Xem [nguồn và quyền sở hữu tài nguyên](../apps/web/public/brand/SIU-ASSETS.md). Không tự vẽ lại hoặc đổi màu logo. Chất liệu kính giữ theo giao diện hiện hữu; màu nhận diện trường dùng cho banner và thao tác chính. Màu trạng thái nghiệp vụ giữ ý nghĩa riêng.
