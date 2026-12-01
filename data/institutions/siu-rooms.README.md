@@ -5,7 +5,7 @@ Nguồn: [room.txt](../surveys/room.txt), gồm 67 phòng có mã, tất cả đ
 
 ## Đối chiếu sổ giáo vụ 2026–2027
 
-Ngày 30/11/2026, người dùng hoàn tất tên, mã và tầng trong [room.txt](../surveys/room.txt) sau khi đối chiếu [SO GIAO VU 26-27.doc](../surveys/SO%20GIAO%20VU%2026-27.doc). Bản room.txt mới là nguồn áp dụng, thay thế các ánh xạ tạm trước đó; không còn tên chờ xác nhận. Giữ nguyên cách viết của người dùng, gồm `Armstrong center`, `B.F.Skinner`, `Dien Hong Theater (G-M)` và `Tran Nhan Tong Library (1-2)`.
+Ngày 30/11/2026, người dùng hoàn tất tên, mã và tầng trong [room.txt](../surveys/room.txt) sau khi đối chiếu sổ giáo vụ năm học 2026–2027 (bản nhị phân `.doc` đã được lược bỏ khỏi kho nguồn để tránh lộ metadata cá nhân). Bản room.txt mới là nguồn áp dụng, thay thế các ánh xạ tạm trước đó; không còn tên chờ xác nhận. Giữ nguyên cách viết của người dùng, gồm `Armstrong center`, `B.F.Skinner`, `Dien Hong Theater (G-M)` và `Tran Nhan Tong Library (1-2)`.
 
 Grace Hopper là ELI102 tầng 1; The Tim Berners Lee là ELI201 tầng 2. CSV/JSON và module API/web được sinh trực tiếp từ nguồn mới. Ngưỡng kiểm tra chất lượng là tối thiểu 67 phòng, không cho phép phòng thiếu tên hoặc khu vực thiếu mã.
 
