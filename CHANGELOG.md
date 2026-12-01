@@ -1,11 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [v0.2.1](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.1) - 2026-12-01
 
 ### Added
 
 - Bổ sung `README.en.md` song ngữ Anh–Việt và gắn liên kết bản chạy thử trực tuyến (`https://schoolops.salgo.io.vn`).
 - Kiểm tra sẵn sàng `/api/health/ready` trong `scripts/up.mjs` và tự khởi động lại APISIX (`restart: true`) khi `api` hoặc `web` khởi động lại trong `compose.yaml`.
+- Đồng bộ gói phụ thuộc [Sirocco Core v0.2.2](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.2) và gỡ tệp nhị phân `SO GIAO VU 26-27.doc` khỏi kho nguồn (giữ bản thuần văn bản `data/surveys/room.txt`).
 
 ### Fixed
 

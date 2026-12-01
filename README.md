@@ -12,8 +12,8 @@
 
 <p>
   <a href="https://schoolops.salgo.io.vn"><img src="https://img.shields.io/badge/Live_Demo-schoolops.salgo.io.vn-8A1538?style=flat-square" alt="Live Demo" /></a>
-  <a href="https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/Release-v0.2.0-6A142D?style=flat-square" alt="Release v0.2.0" /></a>
-  <a href="https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.1"><img src="https://img.shields.io/badge/Sirocco_Core-v0.2.1-0B556B?style=flat-square" alt="Sirocco Core v0.2.1" /></a>
+  <a href="https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.1"><img src="https://img.shields.io/badge/Release-v0.2.1-6A142D?style=flat-square" alt="Release v0.2.1" /></a>
+  <a href="https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.2"><img src="https://img.shields.io/badge/Sirocco_Core-v0.2.2-0B556B?style=flat-square" alt="Sirocco Core v0.2.2" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-1F6FEB?style=flat-square" alt="Apache-2.0" /></a>
   <img src="https://img.shields.io/badge/Playwright_E2E-55%2F55_passed-1F883D?style=flat-square" alt="Playwright E2E 55/55" />
   <img src="https://img.shields.io/badge/Stack-React_19_%2B_Express_%2B_PostgreSQL-334155?style=flat-square" alt="Stack" />
