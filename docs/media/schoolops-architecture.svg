@@ -1057,9 +1057,9 @@ opened. The complete license is preserved in
         <rect width="100%" height="100%" fill="url(#grid)"/>
 
         <!-- Boundaries (behind everything) -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="Repo sirocco-schoolops (v0.2.0)" x="55.60000000000002" y="188" width="913" height="446" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="Repo sirocco-schoolops (v0.2.1)" x="55.60000000000002" y="188" width="913" height="446" rx="12" class="c-region" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="security-group" data-composition-frame-id="1" data-composition-frame-label="Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)" x="48" y="662" width="928.2" height="416" rx="8" class="c-security-group" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="security-group" data-composition-frame-id="1" data-composition-frame-label="Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)" x="48" y="662" width="928.2" height="416" rx="8" class="c-security-group" stroke-width="1"/>
 
         <!-- Connection paths (before components for correct z-order) -->
         <g data-graph-role="automatic-crossover" style="--step:0">
@@ -1121,8 +1121,8 @@ opened. The complete license is preserved in
         <text x="512.1" y="112" class="t-external" font-size="7" text-anchor="middle">Playwright 55/55</text>
         </g>
 
-        <g id="node-so_gw" data-node-id="so_gw" data-node-label="Gateway SchoolOps" tabindex="0" role="button" aria-label="Focus Gateway SchoolOps, Cổng :3001 · Phân tuyến Web &amp; API, Repo sirocco-schoolops (v0.2.0)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Cổng :3001 · Phân tuyến Web &amp; API" data-node-context="Repo sirocco-schoolops (v0.2.0)">
-          <title>Gateway SchoolOps · Cổng :3001 · Phân tuyến Web &amp; API · Repo sirocco-schoolops (v0.2.0)</title>
+        <g id="node-so_gw" data-node-id="so_gw" data-node-label="Gateway SchoolOps" tabindex="0" role="button" aria-label="Focus Gateway SchoolOps, Cổng :3001 · Phân tuyến Web &amp; API, Repo sirocco-schoolops (v0.2.1)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Cổng :3001 · Phân tuyến Web &amp; API" data-node-context="Repo sirocco-schoolops (v0.2.1)">
+          <title>Gateway SchoolOps · Cổng :3001 · Phân tuyến Web &amp; API · Repo sirocco-schoolops (v0.2.1)</title>
           <rect x="85.60000000000002" y="392" width="187" height="60" rx="8" class="c-mask"/>
           <rect x="85.60000000000002" y="392" width="187" height="60" rx="8" class="c-backend" data-animate="node" style="--step: 1; --flow-node-name: archify-relay-node-1;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(91.60000000000002 398) scale(0.6875)">
@@ -1132,8 +1132,8 @@ opened. The complete license is preserved in
         <text x="179.10000000000002" y="436" class="t-muted" font-size="9" text-anchor="middle">Cổng :3001 · Phân tuyến Web &amp; API</text>
         </g>
 
-        <g id="node-so_web" data-node-id="so_web" data-node-label="Web UI React 19 + Vite" tabindex="0" role="button" aria-label="Focus Web UI React 19 + Vite, G01 Cơ sở vật chất · G03 An toàn · Quản trị, Repo sirocco-schoolops (v0.2.0)" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="G01 Cơ sở vật chất · G03 An toàn · Quản trị" data-node-tag="Deep link QR" data-node-context="Repo sirocco-schoolops (v0.2.0)">
-          <title>Web UI React 19 + Vite · G01 Cơ sở vật chất · G03 An toàn · Quản trị · Repo sirocco-schoolops (v0.2.0) · Deep link QR</title>
+        <g id="node-so_web" data-node-id="so_web" data-node-label="Web UI React 19 + Vite" tabindex="0" role="button" aria-label="Focus Web UI React 19 + Vite, G01 Cơ sở vật chất · G03 An toàn · Quản trị, Repo sirocco-schoolops (v0.2.1)" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="G01 Cơ sở vật chất · G03 An toàn · Quản trị" data-node-tag="Deep link QR" data-node-context="Repo sirocco-schoolops (v0.2.1)">
+          <title>Web UI React 19 + Vite · G01 Cơ sở vật chất · G03 An toàn · Quản trị · Repo sirocco-schoolops (v0.2.1) · Deep link QR</title>
           <rect x="364.6" y="218" width="241" height="72" rx="8" class="c-mask"/>
           <rect x="364.6" y="218" width="241" height="72" rx="8" class="c-frontend" data-animate="node" style="--step: 3; --flow-node-name: archify-relay-node-3;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(370.6 224) scale(0.6875)">
@@ -1147,8 +1147,8 @@ opened. The complete license is preserved in
         <text x="485.1" y="282" class="t-frontend" font-size="7" text-anchor="middle">Deep link QR</text>
         </g>
 
-        <g id="node-so_api" data-node-id="so_api" data-node-label="SchoolOps API &amp; Worker" tabindex="0" role="button" aria-label="Focus SchoolOps API &amp; Worker, Express · TypeScript · Gói quy trình v4, Repo sirocco-schoolops (v0.2.0)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Express · TypeScript · Gói quy trình v4" data-node-tag="Hộp thư SMTP" data-node-context="Repo sirocco-schoolops (v0.2.0)">
-          <title>SchoolOps API &amp; Worker · Express · TypeScript · Gói quy trình v4 · Repo sirocco-schoolops (v0.2.0) · Hộp thư SMTP</title>
+        <g id="node-so_api" data-node-id="so_api" data-node-label="SchoolOps API &amp; Worker" tabindex="0" role="button" aria-label="Focus SchoolOps API &amp; Worker, Express · TypeScript · Gói quy trình v4, Repo sirocco-schoolops (v0.2.1)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Express · TypeScript · Gói quy trình v4" data-node-tag="Hộp thư SMTP" data-node-context="Repo sirocco-schoolops (v0.2.1)">
+          <title>SchoolOps API &amp; Worker · Express · TypeScript · Gói quy trình v4 · Repo sirocco-schoolops (v0.2.1) · Hộp thư SMTP</title>
           <rect x="375.6" y="386" width="219" height="72" rx="8" class="c-mask"/>
           <rect x="375.6" y="386" width="219" height="72" rx="8" class="c-backend" data-animate="node" style="--step: 4; --flow-node-name: archify-relay-node-4;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(381.6 392) scale(0.6875)">
@@ -1159,8 +1159,8 @@ opened. The complete license is preserved in
         <text x="485.1" y="450" class="t-backend" font-size="7" text-anchor="middle">Hộp thư SMTP</text>
         </g>
 
-        <g id="node-so_db" data-node-id="so_db" data-node-label="PostgreSQL Nghiệp vụ" tabindex="0" role="button" aria-label="Focus PostgreSQL Nghiệp vụ, 129 phòng · 537 thiết bị · ACL &amp; Access Log, Repo sirocco-schoolops (v0.2.0)" aria-pressed="false" data-node-kind="database" data-node-sublabel="129 phòng · 537 thiết bị · ACL &amp; Access Log" data-node-tag="DB riêng" data-node-context="Repo sirocco-schoolops (v0.2.0)">
-          <title>PostgreSQL Nghiệp vụ · 129 phòng · 537 thiết bị · ACL &amp; Access Log · Repo sirocco-schoolops (v0.2.0) · DB riêng</title>
+        <g id="node-so_db" data-node-id="so_db" data-node-label="PostgreSQL Nghiệp vụ" tabindex="0" role="button" aria-label="Focus PostgreSQL Nghiệp vụ, 67 phòng SIU · 536 thiết bị · ACL &amp; Access Log, Repo sirocco-schoolops (v0.2.1)" aria-pressed="false" data-node-kind="database" data-node-sublabel="67 phòng SIU · 536 thiết bị · ACL &amp; Access Log" data-node-tag="DB riêng" data-node-context="Repo sirocco-schoolops (v0.2.1)">
+          <title>PostgreSQL Nghiệp vụ · 67 phòng SIU · 536 thiết bị · ACL &amp; Access Log · Repo sirocco-schoolops (v0.2.1) · DB riêng</title>
           <rect x="697.6" y="386" width="241" height="72" rx="8" class="c-mask"/>
           <rect x="697.6" y="386" width="241" height="72" rx="8" class="c-database" data-animate="node" style="--step: 5; --flow-node-name: archify-relay-node-5;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(703.6 392) scale(0.6875)">
@@ -1168,12 +1168,12 @@ opened. The complete license is preserved in
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
           <text data-node-label="" x="818.1" y="420" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">PostgreSQL Nghiệp vụ</text>
-        <text x="818.1" y="436" class="t-muted" font-size="9" text-anchor="middle">129 phòng · 537 thiết bị · ACL &amp; Access Log</text>
+        <text x="818.1" y="436" class="t-muted" font-size="9" text-anchor="middle">67 phòng SIU · 536 thiết bị · ACL &amp; Access Log</text>
         <text x="818.1" y="450" class="t-database" font-size="7" text-anchor="middle">DB riêng</text>
         </g>
 
-        <g id="node-smtp" data-node-id="smtp" data-node-label="Hộp thư SMTP Local" tabindex="0" role="button" aria-label="Focus Hộp thư SMTP Local, Thông báo email · Dead-letter &amp; Redrive, Repo sirocco-schoolops (v0.2.0)" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="Thông báo email · Dead-letter &amp; Redrive" data-node-context="Repo sirocco-schoolops (v0.2.0)">
-          <title>Hộp thư SMTP Local · Thông báo email · Dead-letter &amp; Redrive · Repo sirocco-schoolops (v0.2.0)</title>
+        <g id="node-smtp" data-node-id="smtp" data-node-label="Hộp thư SMTP Local" tabindex="0" role="button" aria-label="Focus Hộp thư SMTP Local, Thông báo email · Dead-letter &amp; Redrive, Repo sirocco-schoolops (v0.2.1)" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="Thông báo email · Dead-letter &amp; Redrive" data-node-context="Repo sirocco-schoolops (v0.2.1)">
+          <title>Hộp thư SMTP Local · Thông báo email · Dead-letter &amp; Redrive · Repo sirocco-schoolops (v0.2.1)</title>
           <rect x="708.6" y="554" width="219" height="60" rx="8" class="c-mask"/>
           <rect x="708.6" y="554" width="219" height="60" rx="8" class="c-messagebus" data-animate="node" style="--step: 6; --flow-node-name: archify-relay-node-6;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(714.6 560) scale(0.6875)">
@@ -1186,8 +1186,8 @@ opened. The complete license is preserved in
         <text x="818.1" y="598" class="t-muted" font-size="9" text-anchor="middle">Thông báo email · Dead-letter &amp; Redrive</text>
         </g>
 
-        <g id="node-keycloak" data-node-id="keycloak" data-node-label="Keycloak Identity" tabindex="0" role="button" aria-label="Focus Keycloak Identity, OIDC PKCE · Quản trị tài khoản/vai trò, Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)" aria-pressed="false" data-node-kind="security" data-node-sublabel="OIDC PKCE · Quản trị tài khoản/vai trò" data-node-tag="SSO Core" data-node-context="Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)">
-          <title>Keycloak Identity · OIDC PKCE · Quản trị tài khoản/vai trò · Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json) · SSO Core</title>
+        <g id="node-keycloak" data-node-id="keycloak" data-node-label="Keycloak Identity" tabindex="0" role="button" aria-label="Focus Keycloak Identity, OIDC PKCE · Quản trị tài khoản/vai trò, Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)" aria-pressed="false" data-node-kind="security" data-node-sublabel="OIDC PKCE · Quản trị tài khoản/vai trò" data-node-tag="SSO Core" data-node-context="Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)">
+          <title>Keycloak Identity · OIDC PKCE · Quản trị tài khoản/vai trò · Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json) · SSO Core</title>
           <rect x="78" y="842" width="214" height="72" rx="8" class="c-mask"/>
           <rect x="78" y="842" width="214" height="72" rx="8" class="c-security" data-animate="node" style="--step: 2; --flow-node-name: archify-relay-node-2;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(84 848) scale(0.6875)">
@@ -1199,8 +1199,8 @@ opened. The complete license is preserved in
         <text x="185" y="906" class="t-security" font-size="7" text-anchor="middle">SSO Core</text>
         </g>
 
-        <g id="node-core_gw" data-node-id="core_gw" data-node-label="APISIX Gateway Core" tabindex="0" role="button" aria-label="Focus APISIX Gateway Core, Connector v2 · Credential backend, Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Connector v2 · Credential backend" data-node-tag="HTTP Boundary" data-node-context="Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)">
-          <title>APISIX Gateway Core · Connector v2 · Credential backend · Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json) · HTTP Boundary</title>
+        <g id="node-core_gw" data-node-id="core_gw" data-node-label="APISIX Gateway Core" tabindex="0" role="button" aria-label="Focus APISIX Gateway Core, Connector v2 · Credential backend, Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Connector v2 · Credential backend" data-node-tag="HTTP Boundary" data-node-context="Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)">
+          <title>APISIX Gateway Core · Connector v2 · Credential backend · Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json) · HTTP Boundary</title>
           <rect x="78" y="986" width="216" height="72" rx="8" class="c-mask"/>
           <rect x="78" y="986" width="216" height="72" rx="8" class="c-backend" data-animate="node" style="--step: 8; --flow-node-name: archify-relay-node-7;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(84 992) scale(0.6875)">
@@ -1211,8 +1211,8 @@ opened. The complete license is preserved in
         <text x="186" y="1050" class="t-backend" font-size="7" text-anchor="middle">HTTP Boundary</text>
         </g>
 
-        <g id="node-core_svc" data-node-id="core_svc" data-node-label="Core API &amp; Flowable" tabindex="0" role="button" aria-label="Focus Core API &amp; Flowable, BPMN theo revision · Bản ghi phê duyệt, Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="BPMN theo revision · Bản ghi phê duyệt" data-node-tag="v0.2.1" data-node-context="Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)">
-          <title>Core API &amp; Flowable · BPMN theo revision · Bản ghi phê duyệt · Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json) · v0.2.1</title>
+        <g id="node-core_svc" data-node-id="core_svc" data-node-label="Core API &amp; Flowable" tabindex="0" role="button" aria-label="Focus Core API &amp; Flowable, BPMN theo revision · Bản ghi phê duyệt, Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="BPMN theo revision · Bản ghi phê duyệt" data-node-tag="v0.2.2" data-node-context="Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)">
+          <title>Core API &amp; Flowable · BPMN theo revision · Bản ghi phê duyệt · Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json) · v0.2.2</title>
           <rect x="386" y="842" width="214" height="72" rx="8" class="c-mask"/>
           <rect x="386" y="842" width="214" height="72" rx="8" class="c-messagebus" data-animate="node" style="--step: 9; --flow-node-name: archify-relay-node-8;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(392 848) scale(0.6875)">
@@ -1223,11 +1223,11 @@ opened. The complete license is preserved in
           </g>
           <text data-node-label="" x="493" y="876" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Core API &amp; Flowable</text>
         <text x="493" y="892" class="t-muted" font-size="9" text-anchor="middle">BPMN theo revision · Bản ghi phê duyệt</text>
-        <text x="493" y="906" class="t-messagebus" font-size="7" text-anchor="middle">v0.2.1</text>
+        <text x="493" y="906" class="t-messagebus" font-size="7" text-anchor="middle">v0.2.2</text>
         </g>
 
-        <g id="node-core_fs" data-node-id="core_fs" data-node-label="SeaweedFS &amp; ClamAV" tabindex="0" role="button" aria-label="Focus SeaweedFS &amp; ClamAV, Quét mã độc · VerifiedScanReceipt · SHA-256, Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)" aria-pressed="false" data-node-kind="security" data-node-sublabel="Quét mã độc · VerifiedScanReceipt · SHA-256" data-node-context="Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)">
-          <title>SeaweedFS &amp; ClamAV · Quét mã độc · VerifiedScanReceipt · SHA-256 · Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)</title>
+        <g id="node-core_fs" data-node-id="core_fs" data-node-label="SeaweedFS &amp; ClamAV" tabindex="0" role="button" aria-label="Focus SeaweedFS &amp; ClamAV, Quét mã độc · VerifiedScanReceipt · SHA-256, Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)" aria-pressed="false" data-node-kind="security" data-node-sublabel="Quét mã độc · VerifiedScanReceipt · SHA-256" data-node-context="Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)">
+          <title>SeaweedFS &amp; ClamAV · Quét mã độc · VerifiedScanReceipt · SHA-256 · Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)</title>
           <rect x="705.2" y="692" width="241" height="60" rx="8" class="c-mask"/>
           <rect x="705.2" y="692" width="241" height="60" rx="8" class="c-security" data-animate="node" style="--step: 10; --flow-node-name: archify-relay-node-9;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(711.2 698) scale(0.6875)">
@@ -1238,8 +1238,8 @@ opened. The complete license is preserved in
         <text x="825.7" y="736" class="t-muted" font-size="9" text-anchor="middle">Quét mã độc · VerifiedScanReceipt · SHA-256</text>
         </g>
 
-        <g id="node-core_db" data-node-id="core_db" data-node-label="PostgreSQL Core" tabindex="0" role="button" aria-label="Focus PostgreSQL Core, Identity · Engine Flowable · Journal, Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)" aria-pressed="false" data-node-kind="database" data-node-sublabel="Identity · Engine Flowable · Journal" data-node-context="Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)">
-          <title>PostgreSQL Core · Identity · Engine Flowable · Journal · Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)</title>
+        <g id="node-core_db" data-node-id="core_db" data-node-label="PostgreSQL Core" tabindex="0" role="button" aria-label="Focus PostgreSQL Core, Identity · Engine Flowable · Journal, Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)" aria-pressed="false" data-node-kind="database" data-node-sublabel="Identity · Engine Flowable · Journal" data-node-context="Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)">
+          <title>PostgreSQL Core · Identity · Engine Flowable · Journal · Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)</title>
           <rect x="708.2" y="848" width="235" height="60" rx="8" class="c-mask"/>
           <rect x="708.2" y="848" width="235" height="60" rx="8" class="c-database" data-animate="node" style="--step: 11; --flow-node-name: archify-relay-node-10;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(714.2 854) scale(0.6875)">
@@ -1297,14 +1297,14 @@ opened. The complete license is preserved in
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="Repo sirocco-schoolops (v0.2.0)">
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="Repo sirocco-schoolops (v0.2.1)">
           <rect data-graph-role="structural-frame-label-mask" x="187.10000000000002" y="198" width="177.4" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="191.10000000000002" y="211" class="t-cloud" font-size="9" font-weight="600">Repo sirocco-schoolops (v0.2.0)</text>
+          <text data-boundary-label="" x="191.10000000000002" y="211" class="t-cloud" font-size="9" font-weight="600">Repo sirocco-schoolops (v0.2.1)</text>
         </g>
 
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="security-group" data-composition-frame-label="Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)">
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="security-group" data-composition-frame-label="Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)">
           <rect data-graph-role="structural-frame-label-mask" x="500.1" y="672" width="355.59999999999997" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="504.1" y="685" class="t-security" font-size="9" font-weight="600">Repo sirocco-core (v0.2.1 · manifest infra/core-dependency.json)</text>
+          <text data-boundary-label="" x="504.1" y="685" class="t-security" font-size="9" font-weight="600">Repo sirocco-core (v0.2.2 · manifest infra/core-dependency.json)</text>
         </g>
 
         <!-- Legend -->

@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="docs/media/sirocco-schoolops-v0.2.0-banner.png" alt="Sirocco SchoolOps v0.2.0 Banner" width="100%" />
+<img src="docs/media/sirocco-schoolops-v0.2.1-banner.png" alt="Sirocco SchoolOps v0.2.1 Banner" width="100%" />
 
 <h3>Campus facility operations (G01), ACL-isolated safety case handling (G03), and SIU campus catalog built on Sirocco Core.</h3>
 
@@ -30,6 +30,21 @@
 - SchoolOps Admin Portal: [schoolops.salgo.io.vn/admin.html](https://schoolops.salgo.io.vn/admin.html)
 - Companion App sharing the same Core ([Eco-Track](https://github.com/SIU-Sirocco-2025/Eco-Track)): [ecotrack.salgo.io.vn](https://ecotrack.salgo.io.vn)
 
+## Product Walkthrough
+
+<div align="center">
+  <img src="docs/media/schoolops-walkthrough.gif" alt="Walkthrough of G01, G03, and Administration views in Sirocco SchoolOps" width="96%" />
+</div>
+
+<details open>
+<summary>Desktop &amp; Mobile (390×844) operational UI showcase</summary>
+
+<div align="center">
+  <img src="docs/media/sirocco-schoolops-v0.2.1-showcase.png" alt="Sirocco SchoolOps v0.2.1 Desktop and Mobile 390x844 showcase" width="100%" />
+</div>
+
+</details>
+
 ## Functional Modules
 
 | Module | Workflow Scope | Technical Guarantees |
@@ -38,19 +53,25 @@
 | **G03 · Restricted Safety** | Intake and handling of sensitive safety reports with per-case ACL isolation. | Explicit per-case ACL blocks G01 users and `admin` even with a direct case ID; logs every view and file download in `access log`. |
 | **Admin & SIU Catalog** | Operations dashboard, Keycloak user/role lifecycle, SLA & team routing, room/equipment CSV import. | **1 campus cluster · 5 halls · 67 verified SIU rooms (130 total catalog records including archived/demo) · 536 simulated assets**, plus SMTP delivery tracking and controlled redrive. |
 
-## Two-Repository Architecture
-
-SchoolOps pins `Sirocco Core v0.2.1` by SHA-256 digest in [`infra/core-dependency.json`](infra/core-dependency.json) rather than bundling Core source code. Both repositories can be built, audited, backed up (AES-256-GCM pair backup), and upgraded independently.
+## G01 Workflow & G03 ACL Isolation
 
 <div align="center">
-  <img src="docs/media/schoolops-architecture.svg" alt="Two-repository architecture separating SchoolOps v0.2.0 and Sirocco Core v0.2.1" width="100%" />
+  <img src="docs/media/schoolops-g01-g03-workflow.svg" alt="G01 6-step workflow with ClamAV quarantine and G03 per-case ACL isolation" width="100%" />
+</div>
+
+## Two-Repository Architecture
+
+SchoolOps pins `Sirocco Core v0.2.2` by SHA-256 digest in [`infra/core-dependency.json`](infra/core-dependency.json) rather than bundling Core source code. Both repositories can be built, audited, backed up (AES-256-GCM pair backup), and upgraded independently.
+
+<div align="center">
+  <img src="docs/media/schoolops-architecture.svg" alt="Two-repository architecture separating SchoolOps v0.2.1 and Sirocco Core v0.2.2" width="100%" />
 </div>
 
 ## Build & Run From Source
 
 Requires **Node.js 22.16.0**, **pnpm 11.25.0**, **Git**, **tar**, and **Docker Compose** (Linux containers).
 
-1. Download `sirocco-schoolops-0.2.0-source.tar.gz` from SchoolOps releases together with `sirocco-core-0.2.1-source.tar.gz` and `sirocco-core-0.2.1.tgz` from Core releases, and verify `SHA256SUMS`.
+1. Download `sirocco-schoolops-0.2.1-source.tar.gz` from SchoolOps releases together with `sirocco-core-0.2.2-source.tar.gz` and `sirocco-core-0.2.2.tgz` from Core releases, and verify `SHA256SUMS`.
 2. Extract SchoolOps, place the two Core release files in `/path/to/core-assets`, and run:
 
 ```bash

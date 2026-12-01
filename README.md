@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="docs/media/sirocco-schoolops-v0.2.0-banner.png" alt="Sirocco SchoolOps v0.2.0 Banner" width="100%" />
+<img src="docs/media/sirocco-schoolops-v0.2.1-banner.png" alt="Sirocco SchoolOps v0.2.1 Banner" width="100%" />
 
 <h3>Ứng dụng vận hành sự cố cơ sở vật chất (G01), hồ sơ an toàn hạn chế (G03) và danh mục cơ sở trường học trên nền tảng Sirocco Core.</h3>
 
@@ -47,7 +47,7 @@
 <summary>Tổng hợp màn hình vận hành thực tế trên Desktop &amp; Mobile (390×844)</summary>
 
 <div align="center">
-  <img src="docs/media/sirocco-schoolops-v0.2.0-showcase.png" alt="Giao diện G01, G03, Quản trị danh mục và Mobile 390x844 của SchoolOps v0.2.0" width="100%" />
+  <img src="docs/media/sirocco-schoolops-v0.2.1-showcase.png" alt="Giao diện G01, G03, danh mục 67 phòng SIU và Mobile 390x844 của SchoolOps v0.2.1" width="100%" />
 </div>
 
 </details>
@@ -71,7 +71,7 @@ Xem chi tiết: [Kiến trúc hệ thống](docs/ARCHITECTURE.md) · [Quy trình
 ## Kiến trúc hai repo
 
 <div align="center">
-  <img src="docs/media/schoolops-architecture.svg" alt="Kiến trúc tách lớp hai kho SchoolOps v0.2.0 và Sirocco Core v0.2.1" width="100%" />
+  <img src="docs/media/schoolops-architecture.svg" alt="Kiến trúc tách lớp hai kho SchoolOps v0.2.1 và Sirocco Core v0.2.2" width="100%" />
 </div>
 
 <details>
@@ -115,7 +115,7 @@ flowchart TB
 
 | Tiêu chí kỹ thuật | Hiện thực trên SchoolOps | Nơi kiểm chứng |
 | --- | --- | --- |
-| **Tách lớp Core — App** | Giữ UI React 19, Express API và PostgreSQL riêng; ghim Core `v0.2.1` qua checksum trong `infra/core-dependency.json` | [CONNECTED-CORE.md](docs/CONNECTED-CORE.md) · [`infra/core-dependency.json`](infra/core-dependency.json) |
+| **Tách lớp Core — App** | Giữ UI React 19, Express API và PostgreSQL riêng; ghim Core `v0.2.2` qua checksum trong `infra/core-dependency.json` | [CONNECTED-CORE.md](docs/CONNECTED-CORE.md) · [`infra/core-dependency.json`](infra/core-dependency.json) |
 | **Quy trình & Kiểm dịch** | G01 6 bước (có trả bổ sung / trả xử lý), khóa `X-Task-Id` theo vòng và chặn nghiệm thu khi chưa qua ClamAV | [G01-V4.md](docs/G01-V4.md) · [OPERATIONS-V4-QR-SMTP.md](docs/OPERATIONS-V4-QR-SMTP.md) |
 | **An toàn dữ liệu & ACL** | G03 cô lập từng hồ sơ khỏi cả G01 lẫn `admin`, ghi nhật ký truy cập `access log` | [ACCESS-MATRIX.md](docs/verification/ACCESS-MATRIX.md) · [`tests/e2e/safety.spec.ts`](tests/e2e/safety.spec.ts) |
 | **Tái lập & Phục hồi** | Kiểm tra `pnpm source:verify` (liên kết, OpenAPI 3.1, SPDX, image digest), Playwright 55/55 và backup cặp mã hóa AES-256-GCM | [EVIDENCE.md](docs/verification/EVIDENCE.md) · [RELEASE-PAIR.md](docs/RELEASE-PAIR.md) |
@@ -137,11 +137,11 @@ Tất cả tài khoản dưới đây dùng dữ liệu giả lập với mật 
 
 ## Chạy SIU SchoolOps
 
-**Bản phát hành chính thức** sử dụng cặp [SchoolOps `v0.2.0`](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0) kết nối với [Sirocco Core `v0.2.1`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.1) theo manifest [`infra/core-dependency.json`](infra/core-dependency.json).
+**Bản phát hành chính thức** sử dụng cặp [SchoolOps `v0.2.1`](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.1) kết nối với [Sirocco Core `v0.2.2`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.2) theo manifest [`infra/core-dependency.json`](infra/core-dependency.json).
 
 **Yêu cầu môi trường:** `Node.js 22.16.0`, `pnpm 11.25.0`, `Git`, `tar` và `Docker Compose` chạy Linux containers.
 
-1. Tải gói nguồn `sirocco-schoolops-0.2.0-source.tar.gz` từ release SchoolOps cùng 2 tệp của Core (`sirocco-core-0.2.1-source.tar.gz` và `sirocco-core-0.2.1.tgz`), đối chiếu `SHA256SUMS`.
+1. Tải gói nguồn `sirocco-schoolops-0.2.1-source.tar.gz` từ release SchoolOps cùng 2 tệp của Core (`sirocco-core-0.2.2-source.tar.gz` và `sirocco-core-0.2.2.tgz`), đối chiếu `SHA256SUMS`.
 2. Giải nén SchoolOps và đặt 2 tệp Core vào thư mục `/path/to/core-assets`, sau đó chạy từ thư mục SchoolOps:
 
 ```bash
@@ -160,7 +160,7 @@ Xem thêm: [Hướng dẫn cài chi tiết](docs/INSTALL.md) · [Kết nối Cor
 
 ## Tài liệu
 
-Tại bản phát hành [v0.2.0](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.0) (CI `SchoolOps checks` run `46097383351`): đạt xanh cả hai job `feature-integration` và `foundation` gồm **55/55 ca Playwright E2E** trên Desktop &amp; Mobile `390×844`, `demo:verify:phase7`, `legal:audit` và `release:prepare`.
+Tại bản phát hành [v0.2.1](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.1) (CI `SchoolOps checks` run [`46606025193`](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/actions/runs/46606025193)): đạt xanh cả hai job `feature-integration` và `foundation` gồm **55/55 ca Playwright E2E** trên Desktop &amp; Mobile `390×844`, `demo:verify:phase7`, `legal:audit` và `release:prepare`.
 
 | Nhóm | Tài liệu |
 | --- | --- |
