@@ -47,7 +47,10 @@ jobs:
           pnpm demo:init
           pnpm demo:core:link:init
           pnpm demo:up
+          node scripts/configure-identity-admin.mjs
+          pnpm demo:up
           pnpm demo:core:link:register
+          node scripts/register-core-link.mjs --grant identity.manage
           pnpm demo:verify
       - name: Audit Core dependencies with the same release tooling
         run: |
