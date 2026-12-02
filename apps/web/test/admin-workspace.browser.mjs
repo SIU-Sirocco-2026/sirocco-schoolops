@@ -15,6 +15,7 @@ let contacts = [{ id: "11111111-1111-4111-8111-111111111111", name: "Nguyễn An
 const packs = { items: [{ id: "g01-current", packId: "g01", version: "4.0.0", active: true, checksum: "test-checksum", definitionId: "test-definition" }, { id: "g01-old", packId: "g01", version: "3.0.0", active: false, checksum: "test-old-checksum", definitionId: "test-old-definition" }, { id: "g03-current", packId: "g03", version: "3.0.0", active: true, checksum: "test-safety-checksum", definitionId: "test-safety-definition" }], events: [{ id: "1", packId: "g01", version: "4.0.0", action: "activated", errors: [], createdAt: status.asOf }] };
 const accountData = { items: [], existingMembers: [], pending: [], events: [], roles: ["reporter", "coordinator", "technician", "approver", "admin", "safety_reporter", "safety_officer"], teams: [{ id: "facilities", name: "Tổ cơ sở vật chất" }], connection: { provider: "sirocco-core", issuer: "http://identity.test/realms/sirocco", verified: true } };
 let deny = false, offline = false, stale = false, empty = false, coreOffline = false;
+let coreAccountDenied = false;
 const writes = [], calls = [], errors = [], checks = [];
 const page = await browser.newPage({ viewport: { width: 1440, height: 1050 } });
 page.on("pageerror", e => errors.push(e.message));
@@ -25,6 +26,9 @@ await page.route("**/api/**", async route => {
   if (deny) return json({ error: { message: "Quyền quản trị đã bị thu hồi" } }, 403);
   if (path === "/api/operations/runtime") return json({ schoolops: { version: "0.2.0-rc.7", sourceRevision: "schoolops-sha" }, core: coreOffline ? { status: "unavailable" } : { status: "connected", version: "0.1.0-rc.99", sourceRevision: "core-sha" } });
   if (path === "/api/admin/accounts") {
+    if (coreAccountDenied) {
+      return json({ error: { code: "IDENTITY_ADMIN_REQUIRED", message: "Mục này cần quyền quản trị Core. Hãy liên hệ người vận hành để được cấp quyền Core, sau đó thử lại." } }, 503);
+    }
     if (req.method() === "GET") return json(accountData);
     const body = req.postDataJSON(); writes.push({ path, body });
     const account = { ...body, id: body.accountId || body.requestId, subjectId: "99999999-9999-4999-8999-999999999999", issuer: accountData.connection.issuer, revision: (body.revision || 0) + 1, linked: true, syncState: "ready" };
@@ -125,6 +129,21 @@ try {
   assert.equal(await editAccount.locator('input[type="password"]').count(), 0);
   await page.keyboard.press("Escape"); await editAccount.waitFor({ state: "hidden" });
   checks.push("Account creation requires team assignment, protects unsaved credentials, works at 360px and edits roles without exposing passwords");
+  coreAccountDenied = true;
+  await page.getByRole("button", { name: "Làm mới dữ liệu" }).click();
+  await expect(page.getByRole("alert")).toContainText("Mục này cần quyền quản trị Core");
+  await expect(page.getByRole("button", { name: "Tạo tài khoản", exact: true })).toHaveCount(0);
+  await expect(page.getByText("new-ui-user", { exact: true })).toHaveCount(0);
+  await fits();
+  await page.screenshot({ path: fileURLToPath(new URL("accounts-core-permission-mobile.png", output)), fullPage: true });
+  await nav("Vận hành");
+  await expect(page.getByRole("heading", { name: "Vận hành", exact: true })).toBeVisible();
+  await nav("Tài khoản & phân quyền");
+  await expect(page.getByRole("alert")).toContainText("Mục này cần quyền quản trị Core");
+  coreAccountDenied = false;
+  await page.getByRole("button", { name: "Thử lại" }).click();
+  await expect(page.getByRole("button", { name: "Tạo tài khoản", exact: true })).toBeVisible();
+  checks.push("Core account denial hides the account list and leaves the rest of the admin portal accessible");
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.setViewportSize({ width: 360, height: 800 });
   for (const label of ["Tổng quan", "Vận hành", "Người nhận email", "Gói nghiệp vụ", "Cơ sở & danh mục"]) {

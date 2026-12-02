@@ -72,6 +72,35 @@ test("account provisioning: signed JWTs, Core and SchoolOps databases, idempoten
     assert.equal((await database.query("SELECT * FROM identity_bindings WHERE subject_id=$1 AND issuer=$2 AND member_id=$1", [account.subjectId, issuer])).rowCount, 1);
   }
   assert.equal((await call(undefined, initial)).status, 200); assert.equal(createCount, 1);
+  // Vai trò admin SchoolOps và quyền quản trị Core được cấp riêng.
+  const promotedInput = create("new-admin");
+  const promotedReporter = await call(undefined, promotedInput);
+  assert.equal(promotedReporter.status, 200);
+  const promotion = { ...promotedInput, password: undefined, requestId: randomUUID(), accountId: promotedReporter.data.id, revision: 1, roles: ["admin"] };
+  const promoted = await call(undefined, promotion);
+  assert.equal(promoted.status, 200, JSON.stringify(promoted.data));
+  const promotedToken = await jwt(promoted.data.subjectId);
+  const directAdmin = await call(undefined, { ...create("direct-admin"), roles: ["admin"] });
+  assert.equal(directAdmin.status, 200);
+  const directAdminAccounts = await call(undefined, undefined, await jwt(directAdmin.data.subjectId));
+  assert.equal(directAdminAccounts.status, 503);
+  assert.equal(directAdminAccounts.data.error.code, "IDENTITY_ADMIN_REQUIRED");
+  const unsynced = await call(undefined, undefined, promotedToken);
+  assert.equal(unsynced.status, 503);
+  assert.equal(unsynced.data.error.code, "IDENTITY_ADMIN_REQUIRED");
+  const appSession = await call("/me", undefined, promotedToken);
+  assert.equal(appSession.status, 200);
+  assert.deepEqual(appSession.data.user.roles, ["admin"]);
+  const blockedWrite = await call(undefined, create("unsynced-admin-denied"), promotedToken);
+  assert.equal(blockedWrite.status, 503);
+  assert.equal(blockedWrite.data.error.code, "IDENTITY_ADMIN_REQUIRED");
+  assert.equal(await provider.find("unsynced-admin-denied"), undefined);
+  await coreDb.pool.query("UPDATE memberships SET roles=ARRAY['admin'] WHERE subject_id=$1", [promoted.data.subjectId]);
+  assert.equal((await call(undefined, undefined, promotedToken)).status, 200);
+  assert.equal((await call(undefined, create("admin-created-reporter"), promotedToken)).status, 200);
+  await coreDb.pool.query("UPDATE memberships SET roles='{}' WHERE subject_id=$1", [promoted.data.subjectId]);
+  assert.equal((await call(undefined, undefined, promotedToken)).status, 503);
+  assert.equal((await call("/me", undefined, promotedToken)).status, 200);
   assert.equal((await call(undefined, { ...initial, displayName: "Different request" })).status, 409);
   assert.equal((await call(undefined, create("new-reporter"))).status, 409);
   assert.equal((await call(undefined, { ...create("invalid-role"), roles: ["realm-admin"] })).status, 400);

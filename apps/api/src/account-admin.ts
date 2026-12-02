@@ -29,14 +29,15 @@ export class AccountCoreClient implements AccountCore {
       const messages: Record<string, string> = {
         IDENTITY_NOT_CONFIGURED: "Core chưa được cấu hình dịch vụ quản lý danh tính.",
         CONNECTOR_SCOPE_DENIED: "Kết nối SchoolOps chưa được Core cấp quyền quản lý tài khoản.",
-        IDENTITY_ADMIN_REQUIRED: "Tài khoản quản trị hiện tại chưa có quyền quản trị tương ứng tại Core.",
+        IDENTITY_ADMIN_REQUIRED: "Mục này cần quyền quản trị Core. Hãy liên hệ người vận hành để được cấp quyền Core, sau đó thử lại.",
         IDENTITY_USERNAME_EXISTS: "Tên đăng nhập hoặc email đã tồn tại tại Core. Không tự liên kết vào tài khoản có sẵn.",
         INITIAL_PASSWORD_REQUIRED: "Danh tính chưa được tạo. Nhập mật khẩu ban đầu để đồng bộ tiếp.",
         STALE_ACCOUNT: "Tài khoản đã thay đổi hoặc đang đồng bộ. Tải lại trước khi lưu.",
         IDENTITY_BINDING_CONFLICT: "Không xác minh được liên kết danh tính. Tài khoản được giữ khóa để kiểm tra.",
         IDENTITY_INPUT_REJECTED: "Core từ chối dữ liệu. Kiểm tra thông tin và chính sách mật khẩu.",
       };
-      const status = error.code === "CONNECTOR_SCOPE_DENIED" || response.status === 404 ? 503 : response.status;
+      // Lỗi xác thực từ Core chỉ áp dụng cho thao tác quản lý tài khoản.
+      const status = [401, 403, 404].includes(response.status) ? 503 : response.status;
       throw new HttpError(status, error.code && /^[A-Z_]{1,80}$/.test(error.code) ? error.code : "ACCOUNT_CORE_ERROR", messages[error.code || ""] || "Core chưa hoàn tất đồng bộ tài khoản. Giữ yêu cầu hiện tại và thử đồng bộ lại.");
     }
     return await response.json() as T;
