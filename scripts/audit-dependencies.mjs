@@ -5,6 +5,7 @@ import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { root as toolRoot, run } from "./ops-lib.mjs";
+import { startupRevision } from "./startup-revision.mjs";
 const projectFlag = process.argv.indexOf("--project");
 if (projectFlag >= 0 && !process.argv[projectFlag + 1])
   throw new Error("--project requires a checkout directory");
@@ -43,15 +44,14 @@ if (
     "Dependency audit failed or returned incomplete vulnerability counts.",
   );
 await mkdir(join(root, "test-results"), { recursive: true });
+const revision = await startupRevision(root);
 await writeFile(
   join(root, "test-results/dependency-audit.json"),
   JSON.stringify(
     {
-      sourceSha: run("git", ["rev-parse", "HEAD"], { cwd: root }).trim(),
+      sourceSha: revision.split("-")[0],
       dependencyResolution: projectFlag < 0 ? "workspace" : "isolated",
-      sourceDirty: Boolean(
-        run("git", ["status", "--porcelain"], { cwd: root }).trim(),
-      ),
+      sourceDirty: revision.endsWith("-dirty"),
       auditToolSourceSha: run("git", ["rev-parse", "HEAD"], {
         cwd: toolRoot,
       }).trim(),

@@ -86,7 +86,6 @@ for (const [view, account, heading] of [
   ["g01", "reporter", "Sự cố cơ sở vật chất"],
   ["foundation", "reporter", "Nhiệm vụ nền tảng"],
   ["safety", "safety_reporter", "An toàn hạn chế"],
-  ["packs", "admin", "Gói nghiệp vụ"],
 ]) {
   test(`${view} shares the modern shell on direct load, reload and responsive widths`, async ({
     page,

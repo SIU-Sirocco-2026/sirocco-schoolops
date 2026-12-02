@@ -13,7 +13,7 @@ const env = Object.fromEntries(
     }),
 );
 async function login(page: Page, username: string) {
-  await page.goto("/");
+  await page.goto(username === "admin" ? "/?view=g01" : "/");
   await page.getByRole("button", { name: /Đăng nhập vào SchoolOps/ }).click();
   await page.getByLabel(/Username|Tên đăng nhập/).fill(username);
   await page
@@ -22,14 +22,6 @@ async function login(page: Page, username: string) {
   await page
     .getByRole("button", { name: /Sign In|Đăng nhập/, exact: true })
     .click();
-  if (username === "admin") {
-    await expect(
-      page.getByRole("heading", { name: "Gói nghiệp vụ", level: 1 }),
-    ).toBeVisible();
-    await page
-      .getByRole("button", { name: "Sự cố cơ sở vật chất", exact: true })
-      .click();
-  }
   await expect(
     page.getByRole("heading", { name: "Sự cố cơ sở vật chất", exact: true }),
   ).toBeVisible();

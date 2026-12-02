@@ -29,34 +29,22 @@ test("admin sees active and installed pack revisions and rejected validation err
     .getByRole("button", { name: /Sign In|Đăng nhập/, exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Gói nghiệp vụ", exact: true })
+    .getByRole("link", { name: /^Gói nghiệp vụ/ })
     .click();
-  const revisions = page.locator(".packs > .pack-register");
-  await expect(
-    revisions.getByRole("heading", { name: /^G01 · / }),
-  ).toBeVisible();
-  await expect(
-    revisions.locator("li").filter({ hasText: /^G01 · / }),
-  ).toContainText("Đang kích hoạt");
-  await expect(page.locator(".packs .timeline")).toContainText(
-    "Kiểm tra chưa đạt",
-  );
-  await page
-    .locator(".packs summary")
-    .filter({ hasText: "Lịch sử kiểm tra và kích hoạt" })
-    .click();
+  const revisions = page.locator(".adm-pack-card");
+  const activated = revisions.filter({ hasText: "Đang kích hoạt" });
+  await expect(activated.filter({ hasText: "G01 · Phiên bản" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Phiên bản đã nạp" })).toBeVisible();
   const invalid = page
-    .locator(".packs .timeline > li")
+    .locator(".adm-timeline > li")
     .filter({ hasText: "Kiểm tra chưa đạt" })
     .first();
-  await expect(invalid.locator(".pack-error-summary")).toBeVisible();
-  await invalid.locator("summary").click();
-  await expect(invalid.locator(".mono").first()).toBeVisible();
+  await expect(invalid.locator(".adm-failed")).toBeVisible();
+  await invalid.getByText(/Chi tiết lỗi/).click();
   const errors = rejected.errors || rejected.error?.details?.errors;
   expect(Array.isArray(errors) && errors.length > 0).toBe(true);
   for (const error of errors)
     await expect(invalid).toContainText(typeof error === "string" ? error : error.message);
-  await expect(page.locator(".packs .timeline .error").first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(

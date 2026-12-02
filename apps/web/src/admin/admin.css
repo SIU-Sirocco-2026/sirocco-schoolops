@@ -252,7 +252,7 @@
   .adm-sidebar-bottom { padding: 0; grid-column: 1/-1; display: none; } .adm-sidebar:has(.adm-nav-open) .adm-sidebar-bottom { display: block; }
   .adm-sidebar .adm-account { padding: 0 10px 7px; }
   .adm-topbar { min-height: 70px; padding: 13px 18px; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
-  .adm-topbar-actions { margin-left: auto; }
+  .adm-topbar-actions { max-width: 100%; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
   .adm-topbar-actions .adm-button { min-height: 34px; padding: 5px 9px; font-size: .8125rem !important; }
   .adm-breadcrumb { font-size: .8125rem; gap: 8px; margin-top: 6px; }
   .adm-content { padding: 25px 18px 16px; } .adm-page-heading { align-items: flex-start; }

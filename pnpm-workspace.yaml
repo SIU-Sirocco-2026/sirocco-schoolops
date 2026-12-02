@@ -4,6 +4,6 @@ packages:
 allowBuilds:
   esbuild: true
 overrides:
-  fast-xml-parser: 5.12.0
+  fast-xml-parser: 5.12.1
 # siu:setup prepares the pinned SDK before installing workspace dependencies.
 verifyDepsBeforeRun: false

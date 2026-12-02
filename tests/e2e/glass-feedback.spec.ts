@@ -223,7 +223,7 @@ test("configuration sections retain the current draft and keyboard selection mov
   test.setTimeout(90000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await login(page, "admin");
+  await login(page, "admin", "/?view=packs");
   await page.locator(".facility-settings > summary").click();
   const navigation = page.getByRole("navigation", {
     name: "Nhóm cấu hình tiếp nhận",

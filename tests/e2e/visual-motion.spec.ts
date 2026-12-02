@@ -94,8 +94,8 @@ for (const [user, view, role] of [["coordinator", "g01", "coordinator"], ["safet
 
 test("Packs has consistent module graphics, icons and configuration transitions without replacing drafts", async ({ page }) => {
   await observe(page); await login(page, "admin"); await page.goto("/?view=packs");
-  await expect(page.locator(".page-heading .module-emblem")).toHaveAttribute("data-module", "packs");
-  const packs = page.locator(".pack-identity .module-emblem");
+  await expect(page.getByRole("heading", { name: "Gói nghiệp vụ", exact: true })).toBeVisible();
+  const packs = page.locator(".adm-pack-grid").first().locator(".module-emblem");
   await expect(packs).toHaveCount(2);
   expect(await packs.evaluateAll(nodes => nodes.map(node => node.getAttribute("data-module")).sort()))
     .toEqual(["g01", "safety"]);

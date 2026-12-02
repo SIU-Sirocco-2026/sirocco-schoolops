@@ -4,6 +4,7 @@ import { readFile, readdir, writeFile, mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { root as toolRoot, run } from "./ops-lib.mjs";
+import { startupRevision } from "./startup-revision.mjs";
 const projectFlag = process.argv.indexOf("--project");
 if (projectFlag >= 0 && !process.argv[projectFlag + 1])
   throw new Error("--project requires a checkout directory");
@@ -130,7 +131,8 @@ for (const entry of entries) {
 components.sort((a, b) =>
   `${a.name}@${a.version}`.localeCompare(`${b.name}@${b.version}`, "en"),
 );
-const source = run("git", ["rev-parse", "HEAD"], { cwd: root }).trim();
+const revision = await startupRevision(root);
+const source = revision.split("-")[0];
 const testedPlatform = `${process.platform}/${process.arch}`;
 const out = resolve(
   root,
@@ -143,9 +145,7 @@ const inventory = {
   schemaVersion: 1,
   dependencyResolution: projectFlag < 0 ? "workspace" : "isolated",
   source,
-  sourceDirty: Boolean(
-    run("git", ["status", "--porcelain"], { cwd: root }).trim(),
-  ),
+  sourceDirty: revision.endsWith("-dirty"),
   auditToolSourceSha: run("git", ["rev-parse", "HEAD"], {
     cwd: toolRoot,
   }).trim(),

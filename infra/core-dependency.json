@@ -1,15 +1,15 @@
 {
   "repository": "SIU-Sirocco-2026/sirocco-core",
-  "source": "c20f4082888ebdff88c9632751c15e2e64bce45d",
+  "source": "75833e62bc46e25a8729e906d3bd49e531bc11bc",
   "releaseRepository": "SIU-Sirocco-2026/sirocco-core",
-  "release": "v0.2.2",
+  "release": "v0.2.3",
   "distribution": "github-release",
   "sourceArchive": {
-    "name": "sirocco-core-0.2.2-source.tar.gz",
-    "sha256": "4c4348fa7894bfe3654b144e49a714a3a6671973af28816f9059405f8a9baf95"
+    "name": "sirocco-core-0.2.3-source.tar.gz",
+    "sha256": "d941abd0b5921b7f2371e9646639d3b2a1fcc19382d0924232caaeccb19bc5bf"
   },
   "package": {
-    "name": "sirocco-core-0.2.2.tgz",
-    "sha256": "b20c7ca65b248cd9653afd6e0ccd25ee0b548ae15ee9a6f59cf32a962c4e32f6"
+    "name": "sirocco-core-0.2.3.tgz",
+    "sha256": "78da43c29b8a6aa18cd15d26185c8494ffa94c0e25a27559367cca4b10f27559"
   }
 }

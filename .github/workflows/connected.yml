@@ -25,26 +25,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22.16.0"
-      - name: Đọc commit Core từ manifest
-        id: core-source
-        run: |
-          node --input-type=module -e '
-            import { readFileSync, appendFileSync } from "node:fs";
-            const { repository, source } = JSON.parse(readFileSync("infra/core-dependency.json", "utf8"));
-            if (repository !== "SIU-Sirocco-2026/sirocco-core" || !/^[a-f0-9]{40}$/.test(source)) throw Error("Invalid Core manifest");
-            appendFileSync(process.env.GITHUB_OUTPUT, "revision=" + source + "\n");
-          '
-      - uses: actions/checkout@v4
-        with:
-          repository: SIU-Sirocco-2026/sirocco-core
-          ref: ${{ steps.core-source.outputs.revision }}
-          path: .local/core-checkout
-          fetch-depth: 0
-          persist-credentials: false
       - name: Kiểm gói nguồn và cài SDK đã ghim
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/prepare-core-dependency.mjs
+        run: |
+          mkdir -p .local/core-assets
+          gh release download core-integration-0.2.3 --pattern "sirocco-core-*" --dir .local/core-assets
+          node scripts/prepare-core-dependency.mjs --assets-dir .local/core-assets
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck && pnpm test && pnpm build
       - run: pnpm source:verify && pnpm security:audit && pnpm legal:audit

@@ -13,7 +13,7 @@
 <p>
   <a href="https://schoolops.salgo.io.vn"><img src="https://img.shields.io/badge/Live_Demo-schoolops.salgo.io.vn-8A1538?style=flat-square" alt="Live Demo" /></a>
   <a href="https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.2"><img src="https://img.shields.io/badge/Release-v0.2.2-6A142D?style=flat-square" alt="Release v0.2.2" /></a>
-  <a href="https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.2"><img src="https://img.shields.io/badge/Sirocco_Core-v0.2.2-0B556B?style=flat-square" alt="Sirocco Core v0.2.2" /></a>
+  <a href="https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.3"><img src="https://img.shields.io/badge/Sirocco_Core-v0.2.3-0B556B?style=flat-square" alt="Sirocco Core v0.2.3" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-1F6FEB?style=flat-square" alt="Apache-2.0" /></a>
   <img src="https://img.shields.io/badge/Playwright_E2E-55%2F55_passed-1F883D?style=flat-square" alt="Playwright E2E 55/55" />
   <img src="https://img.shields.io/badge/Stack-React_19_%2B_Express_%2B_PostgreSQL-334155?style=flat-square" alt="Stack" />
@@ -137,11 +137,11 @@ Tất cả tài khoản dưới đây dùng dữ liệu giả lập với mật 
 
 ## Chạy SIU SchoolOps
 
-**Bản phát hành chính thức** sử dụng cặp [SchoolOps `v0.2.2`](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.2) kết nối với [Sirocco Core `v0.2.2`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.2) theo manifest [`infra/core-dependency.json`](infra/core-dependency.json).
+**Bản phát hành chính thức** sử dụng cặp [SchoolOps `v0.2.2`](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.2) kết nối với [Sirocco Core `v0.2.3`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.3) theo manifest [`infra/core-dependency.json`](infra/core-dependency.json).
 
 **Yêu cầu môi trường:** `Node.js 22.16.0`, `pnpm 11.25.0`, `Git`, `tar` và `Docker Compose` chạy Linux containers.
 
-1. Tải gói nguồn `sirocco-schoolops-0.2.2-source.tar.gz` từ release SchoolOps cùng 2 tệp của Core (`sirocco-core-0.2.2-source.tar.gz` và `sirocco-core-0.2.2.tgz`), đối chiếu `SHA256SUMS`.
+1. Tải gói nguồn `sirocco-schoolops-0.2.2-source.tar.gz` từ release SchoolOps cùng 2 tệp của Core (`sirocco-core-0.2.3-source.tar.gz` và `sirocco-core-0.2.3.tgz`), đối chiếu `SHA256SUMS`.
 2. Giải nén SchoolOps và đặt 2 tệp Core vào thư mục `/path/to/core-assets`, sau đó chạy từ thư mục SchoolOps:
 
 ```bash
