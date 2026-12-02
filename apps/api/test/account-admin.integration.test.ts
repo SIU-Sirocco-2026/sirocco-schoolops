@@ -68,6 +68,29 @@ test("account provisioning: signed JWTs, Core and SchoolOps databases, idempoten
     assert.equal((await database.query("SELECT * FROM identity_bindings WHERE subject_id=$1 AND issuer=$2 AND member_id=$1", [account.subjectId, issuer])).rowCount, 1);
   }
   assert.equal((await call(undefined, initial)).status, 200); assert.equal(createCount, 1);
+  // A newly promoted admin must administer accounts using their own identity.
+  const promotedInput = create("new-admin");
+  const promotedReporter = await call(undefined, promotedInput);
+  assert.equal(promotedReporter.status, 200);
+  const promotion = { ...promotedInput, password: undefined, requestId: randomUUID(), accountId: promotedReporter.data.id, revision: 1, roles: ["admin"] };
+  const promoted = await call(undefined, promotion);
+  assert.equal(promoted.status, 200, JSON.stringify(promoted.data));
+  const promotedToken = await jwt(promoted.data.subjectId);
+  assert.equal((await call(undefined, undefined, promotedToken)).status, 200);
+  assert.equal((await call(undefined, create("admin-created-reporter"), promotedToken)).status, 200);
+  const directAdmin = await call(undefined, { ...create("direct-admin"), roles: ["admin"] });
+  assert.equal(directAdmin.status, 200);
+  assert.equal((await call(undefined, undefined, await jwt(directAdmin.data.subjectId))).status, 200);
+  // Core denial must stay local to account management; it must not revoke the
+  // otherwise valid SchoolOps admin session or permit identity operations.
+  await coreDb.pool.query("UPDATE memberships SET roles=ARRAY['reporter'] WHERE subject_id=$1", [promoted.data.subjectId]);
+  const unsynced = await call(undefined, undefined, promotedToken);
+  assert.equal(unsynced.status, 503);
+  assert.equal(unsynced.data.error.code, "IDENTITY_ADMIN_REQUIRED");
+  assert.equal((await call("/me", undefined, promotedToken)).status, 200);
+  assert.equal((await call(undefined, create("unsynced-admin-denied"), promotedToken)).status, 503);
+  assert.equal(await provider.find("unsynced-admin-denied"), undefined);
+  await coreDb.pool.query("UPDATE memberships SET roles=ARRAY['admin'] WHERE subject_id=$1", [promoted.data.subjectId]);
   assert.equal((await call(undefined, { ...initial, displayName: "Different request" })).status, 409);
   assert.equal((await call(undefined, create("new-reporter"))).status, 409);
   assert.equal((await call(undefined, { ...create("invalid-role"), roles: ["realm-admin"] })).status, 400);
