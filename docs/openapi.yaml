@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Sirocco SchoolOps API
-  version: 0.2.1
+  version: 0.2.2
   description: "Application API for connected SchoolOps: Foundation, G01/G02/G03,
     evidence, versioned packs and scoped reports. Non-public endpoints verify
     JWT and current database membership. Core owns and documents its separate
@@ -13,6 +13,32 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /api/me/email-preferences:
+    get:
+      summary: Current active member reads their own notification email and consent
+      responses:
+        "200": { description: email, optedIn, revision and emailSupported for current roles; never another member's contact }
+        "403": { description: Requires current active membership }
+    put:
+      summary: Current member updates only their own email and notification consent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, optedIn, revision]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                optedIn: { type: boolean }
+                revision: { type: integer, minimum: 0 }
+      responses:
+        "200": { description: New revision; contact and audit saved atomically }
+        "400": { description: Invalid email, revision or extra properties }
+        "403": { description: Requires current active membership }
+        "404": { description: Membership is no longer active }
+        "409": { description: Stale revision; reload before saving }
   /api/operations/runtime:
     get:
       summary: Admin reads SchoolOps build metadata and the connected Core runtime version

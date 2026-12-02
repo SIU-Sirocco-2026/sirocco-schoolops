@@ -18,6 +18,7 @@ import {
   IconClock,
 } from "@tabler/icons-react";
 import { Safety } from "./Safety.js";
+import { EmailPreferences } from "./EmailPreferences.js";
 import { NotificationInbox } from "./NotificationInbox.js";
 import { Packs } from "./Packs.js";
 import { CaseWorkspace } from "./CaseWorkspace.js";
@@ -39,6 +40,7 @@ import "./siu.css";
 import "./operations.css";
 import "./visual-system.css";
 import { authenticatedRequest } from "./http.js";
+import { adminEntryUrl } from "./admin/entry-route.js";
 import {
   defaultView,
   navigate,
@@ -163,7 +165,10 @@ function App() {
   const [operationKey, setOperationKey] = useState(() => crypto.randomUUID());
   const [refreshing, setRefreshing] = useState(false);
   useEffect(() => {
-    if (user && !location.view)
+    if (!user) return;
+    const adminUrl = adminEntryUrl(user.roles, window.location.search);
+    if (adminUrl) window.location.replace(adminUrl);
+    else if (!location.view)
       navigate(defaultView(user.roles, enabledPacks), location.caseId, true);
   }, [user, location.view, enabledPacks]);
   async function refresh() {
@@ -280,7 +285,7 @@ function App() {
     (role) => role === "reporter" || role === "coordinator",
   );
   // Pending identity is not a guest session. Render the real shell only after check-sso.
-  if (loading || !ready)
+  if (loading || !ready || (user && adminEntryUrl(user.roles, window.location.search)))
     return <Startup brand={brand} error={loading ? "" : error} />;
   return (
     <div
@@ -359,7 +364,7 @@ function App() {
             className={mobileNavOpen ? "mobile-open" : ""}
             aria-label="Điều hướng"
           >
-            {user.roles.includes("admin") && <button className={`nav-item ${mode === "operations" ? "active" : ""}`} aria-current={mode === "operations" ? "page" : undefined} onClick={() => setMode("operations")}><IconBuilding size={19} aria-hidden="true" />Giám sát vận hành</button>}
+            {user.roles.includes("admin") && <a className="nav-item" href="/admin.html"><IconShieldCheck size={19} aria-hidden="true" />Quản trị hệ thống</a>}
             {enabledPacks.includes("g01") && (
               <button
                 className={`nav-item ${mode === "g01" ? "active" : ""}`}
@@ -382,21 +387,17 @@ function App() {
               <button
                 className={`nav-item ${mode === "campus" ? "active" : ""}`}
                 aria-current={mode === "campus" ? "page" : undefined}
-                onClick={() => setMode("campus")}
+                onClick={() => user.roles.includes("admin") ? window.location.assign("/admin.html?view=admin-catalog") : setMode("campus")}
               >
                 <IconBuilding size={19} aria-hidden="true" />
                 Cơ sở & thiết bị
               </button>
             )}
             {user?.roles.includes("admin") && (
-              <button
-                className={`nav-item ${mode === "packs" ? "active" : ""}`}
-                aria-current={mode === "packs" ? "page" : undefined}
-                onClick={() => setMode("packs")}
-              >
+              <a className="nav-item" href="/admin.html?view=admin-packs">
                 <IconPackage size={19} aria-hidden="true" />
                 Gói nghiệp vụ
-              </button>
+              </a>
             )}
             {enabledPacks.includes("g03") &&
               user?.roles.some((r) =>
@@ -487,6 +488,7 @@ function App() {
             </span>
           )}
           <div className="topbar-tools">
+            {user && <EmailPreferences key={user.id} request={request} />}
             {user && (
               <span className="topbar-user">
                 <RoleAvatar name={user.name} roles={user.roles} compact />

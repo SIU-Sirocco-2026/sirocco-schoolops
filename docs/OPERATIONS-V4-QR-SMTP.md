@@ -37,6 +37,18 @@ Trong hộp in, đặt **Địa chỉ ứng dụng khi quét** thành URL mà đ
 
 ## SMTP và hộp thư cục bộ
 
+### Bổ sung ngày 30/11/2026: email cá nhân và cấu hình Gmail
+
+Mọi membership đang hoạt động có thể dùng **Email của tôi** ở giao diện tác nghiệp hoặc admin. API `GET/PUT /api/me/email-preferences` lấy subject từ phiên đăng nhập, không nhận ID người khác. Lưu contact/consent và audit trong một transaction, kiểm revision và khóa membership để bảo vệ cập nhật đồng thời. Role chưa có sự kiện email được lưu địa chỉ nhưng UI thông báo chưa có email nghiệp vụ tương ứng. Màn admin chỉnh người nhận G01 được giữ nguyên.
+
+Migration **30** sửa ràng buộc `notification_deliveries_event_type_check` để hỗ trợ ba sự kiện email vòng đời đã có trong worker: `g01.case.created`, `g01.supplement.requested`, `g01.case.closed`. In-app vẫn chỉ chấp nhận sự kiện giao việc theo contract hiện tại; dữ liệu hiện có được giữ.
+
+Để cấu hình Gmail, đặt `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_ALLOW_INSECURE_LOCAL=false`, `SMTP_FROM` và `SMTP_USER` là địa chỉ gửi. Bật Xác minh 2 bước của Google và dùng **App Password** trong `SMTP_PASSWORD`, bỏ khoảng trắng phân nhóm. Không dùng mật khẩu đăng nhập thường và không commit credential. Đặt `APP_PUBLIC_ORIGIN` là URL ứng dụng người nhận truy cập được; kiểm SMTP authentication trước khi bật `SMTP_ENABLED=true`.
+
+Nếu có `.local/compose.override.json` cho Mailpit, đổi các override SMTP của API/worker sang đọc biến `.env` trước khi triển khai; không xóa các cấu hình dịch vụ khác. Mailpit có thể được giữ để xem lịch sử cục bộ nhưng worker cấu hình Gmail sẽ không gửi đến Mailpit. Thông tin Mailpit trong các đoạn bên dưới mô tả deployment ngày 18/11, không tự phản ánh cấu hình sau thay đổi.
+
+Kiểm riêng: `node apps/web/test/email-preferences.browser.mjs` (7 vai trò), `node scripts/test-operations.mjs` (PostgreSQL/SMTP local, contact cá nhân, revision, audit, thu hồi quyền và các luồng email hiện hữu). Không dùng mail thật cho integration fixtures.
+
 SMTP mặc định tắt. G01 tạo email giao việc cho kỹ thuật viên và email vòng đời cho người báo ở ba mốc: tiếp nhận, yêu cầu bổ sung và đóng hồ sơ. Người nhận phải được quản trị ghi địa chỉ đã xác nhận và bật đồng ý nhận thư trong màn giám sát. Địa chỉ/consent có revision và audit; worker kiểm lại vai trò, quyền case, membership và opt-in ngay trước lần gửi. Email chỉ chứa loại cập nhật, mã hồ sơ, thời gian và URL cần đăng nhập; không chứa tiêu đề, mô tả hoặc bằng chứng.
 
 Theo lựa chọn người dùng, SIU local dùng Mailpit, không cấu hình relay ra Internet. Giao diện hộp thư ở http://localhost:18025; cổng SMTP không mở ra host. Mailpit chạy trong network ứng dụng với volume riêng. Overlay tùy chọn nằm ở `compose.smtp-local.yaml`; môi trường SIU hiện dùng bản tương ứng trong `.local/compose.override.json`, nên `pnpm siu:up` giữ chế độ kiểm thử này.

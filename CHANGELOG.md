@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.2.2](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.2) - 2026-12-02
+
+- Tài khoản quản trị vào trang **Tổng quan** sau khi đăng nhập. Các liên kết quản trị cũ mở mục tương ứng trong cổng quản trị. Liên kết hồ sơ vẫn mở không gian tác nghiệp.
+- Nút **Email của tôi** cho phép người dùng lưu địa chỉ nhận thông báo và bật hoặc tắt lựa chọn nhận thư. Mỗi người chỉ chỉnh được địa chỉ của tài khoản đang đăng nhập.
+- Bổ sung hướng dẫn vận hành SMTP và kiểm thử điều hướng, lưu địa chỉ, thu hồi quyền và cập nhật đồng thời.
+
 ## [v0.2.1](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.1) - 2026-12-01
 
 ### Added

@@ -7,8 +7,8 @@ authors:
     affiliation: "Saigon International University (SIU)"
 repository-code: "https://github.com/SIU-Sirocco-2026/sirocco-schoolops"
 license: Apache-2.0
-version: "0.2.1"
-date-released: "2026-12-01"
+version: "0.2.2"
+date-released: "2026-12-02"
 keywords:
   - school-operations
   - facility-management
