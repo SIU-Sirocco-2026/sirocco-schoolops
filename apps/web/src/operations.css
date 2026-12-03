@@ -1,17 +1,18 @@
 /* SPDX-License-Identifier: Apache-2.0
- * Shared SIU operating surfaces. Workspace chrome floats above the register;
- * controls and records use opaque, predictable backgrounds. */
+ * Shared SIU architectural operating surfaces. Frosted navigation chrome with
+ * square geometry, solid warm-stone canvas, hairline rules, and zero gradients. */
 .workspace-modern[data-institution="siu"] {
-  --ops-brand: #831b39;
-  --ops-brand-deep: #651329;
-  --ops-brand-wash: #f7eaf0;
-  --ops-ink: #22242c;
-  --ops-muted: #525968;
-  --ops-line: #dcd9df;
+  --ops-brand: #831837;
+  --ops-brand-deep: #651029;
+  --ops-brand-wash: #f7eef1;
+  --ops-gold: #d69c3c;
+  --ops-ink: #16181f;
+  --ops-muted: #505766;
+  --ops-line: #d6dae0;
   --ops-paper: #fff;
-  --ops-recess: #f8f7f9;
-  --ops-glass: rgb(255 255 255 / 78%);
-  --ops-shadow: 0 12px 32px rgb(72 39 54 / 9%);
+  --ops-recess: #f5f6f8;
+  --ops-glass: rgb(255 255 255 / 88%);
+  --ops-shadow: 0 1px 3px rgb(22 24 31 / 5%);
   --ops-type-caption: 0.8rem;
   --ops-type-label: 0.875rem;
   --ops-type-section: 1.15rem;
@@ -21,20 +22,19 @@
   --ops-space-3: 1rem;
   --ops-space-4: 1.25rem;
   --ops-control: 2.75rem;
-  --ops-control-border: #857c8a;
+  --ops-control-border: #87909c;
   --ops-icon-size: 16px;
-  --ops-focus: #801b3a;
+  --ops-focus: #831837;
   --ink: var(--ops-ink);
   --muted: var(--ops-muted);
   --line: var(--ops-line);
   --green: var(--ops-brand);
   --green-dark: var(--ops-brand-deep);
-  --surface-radius: 16px;
-  --control-radius: 9px;
+  --surface-radius: 0px;
+  --control-radius: 2px;
   --motion-swap: var(--motion-fast);
   --motion-selection: var(--motion-state);
-  background: radial-gradient(ellipse at 0 0, #eee3e5, transparent 38rem)
-    #f6f3ef;
+  background: #f3f5f8;
   color: var(--ink);
   color-scheme: light;
   accent-color: var(--ops-brand);
@@ -53,13 +53,14 @@
 
 .workspace-modern[data-institution="siu"] :is(.sidebar, .topbar) {
   background: var(--ops-glass);
-  border: 1px solid #fff;
-  border-radius: 18px;
-  box-shadow:
-    var(--ops-shadow),
-    inset 0 1px 0 #fff;
-  -webkit-backdrop-filter: blur(16px) saturate(135%);
-  backdrop-filter: blur(16px) saturate(135%);
+  border: 1px solid var(--line);
+  border-radius: var(--surface-radius);
+  box-shadow: var(--ops-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(115%);
+  backdrop-filter: blur(14px) saturate(115%);
+}
+.workspace-modern[data-institution="siu"] .sidebar {
+  border-top: 3px solid var(--ops-brand);
 }
 
 .workspace-modern[data-institution="siu"] .topbar {
@@ -120,16 +121,16 @@
 }
 
 .workspace-modern[data-institution="siu"] .nav-item[aria-current="page"] {
-  background: transparent;
+  background: var(--ops-brand-wash);
+  border: 1px solid #e1c6cf;
   color: var(--ops-brand-deep);
   font-weight: 700;
   box-shadow: none;
 }
 
 .workspace-modern[data-institution="siu"] .nav-item:hover {
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  background: rgb(22 24 31 / 4%);
+  text-decoration: none;
 }
 
 @media (forced-colors: active) {
@@ -142,9 +143,7 @@
   background: var(--ops-brand);
   border-color: var(--ops-brand);
   color: #fff;
-  box-shadow:
-    0 3px 8px #65132924,
-    inset 0 1px 0 #ffffff36;
+  box-shadow: none;
 }
 
 .workspace-modern[data-institution="siu"] .button.primary:hover:not(:disabled) {
@@ -232,7 +231,7 @@
   margin: 0 0 var(--ops-space-3);
   background: var(--ops-paper);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--surface-radius);
   overflow: visible;
 }
 
@@ -249,12 +248,12 @@
 }
 
 .workspace-modern[data-institution="siu"] .queue-pulse button:first-child {
-  border-radius: 11px 0 0 11px;
+  border-radius: 2px 0 0 2px;
 }
 
 .workspace-modern[data-institution="siu"] .queue-pulse button:last-child {
   border-inline-end: 0;
-  border-radius: 0 11px 11px 0;
+  border-radius: 0 2px 2px 0;
 }
 
 .workspace-modern[data-institution="siu"] .queue-pulse button:hover {
@@ -293,7 +292,7 @@
 .workspace-modern[data-institution="siu"] .queue-pulse-icon {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .workspace-modern[data-institution="siu"] .queue-pulse-icon svg {
@@ -344,7 +343,7 @@
   padding: 10px 14px;
   background: var(--ops-paper);
   border-color: var(--line);
-  border-radius: 10px;
+  border-radius: var(--surface-radius);
   box-shadow: none;
 }
 
@@ -421,8 +420,10 @@
 
 .workspace-modern[data-institution="siu"] .siu-wordmark {
   background: var(--ops-brand-deep);
-  padding: 10px 18px;
-  border-radius: 10px;
+  border: 1px solid #4d0a1d;
+  border-top: 3px solid var(--ops-gold);
+  padding: 10px 16px;
+  border-radius: 0;
   width: min(30rem, 100%);
   margin: 0;
 }
@@ -469,11 +470,11 @@
   border: 1px solid var(--line);
   border-radius: var(--surface-radius);
   background: var(--ops-paper);
-  box-shadow: 0 15px 38px rgb(72 39 54 / 12%);
+  box-shadow: var(--ops-shadow);
 }
 
 .workspace-modern[data-institution="siu"] .siu-campus-photo img {
-  border-radius: 15px 15px 0 0;
+  border-radius: 2px 2px 0 0;
 }
 
 .siu-campus-photo figcaption {
@@ -689,10 +690,12 @@
 }
 
 .workspace-modern[data-institution="siu"] .campus-overview {
-  background: var(--ops-brand-deep);
+  background: #6a102a;
+  border: 1px solid #4d0a1d;
+  border-top: 3px solid var(--ops-gold);
   border-radius: var(--surface-radius);
   box-shadow: var(--ops-shadow);
-  padding: clamp(14px, 2vw, 24px);
+  padding: clamp(16px, 2.2vw, 24px);
 }
 
 .workspace-modern[data-institution="siu"] .campus-overview > div {
@@ -704,8 +707,8 @@
 
 .workspace-modern[data-institution="siu"] .campus-institution-seal {
   grid-row: span 2;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   margin: 0;
 }
 
@@ -715,9 +718,61 @@
   margin: 0;
 }
 
+.workspace-modern[data-institution="siu"] .campus-overview dl {
+  gap: 0;
+  border-left: 1px solid rgb(255 255 255 / 18%);
+  padding-left: 16px;
+}
+
+.workspace-modern[data-institution="siu"] .campus-overview dl > div {
+  padding: 4px 16px;
+  border-right: 1px solid rgb(255 255 255 / 14%);
+}
+
+.workspace-modern[data-institution="siu"] .campus-overview dl > div:last-child {
+  border-right: 0;
+  padding-right: 0;
+}
+
+.workspace-modern[data-institution="siu"] .campus-overview dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #f6dde5;
+}
+
 .workspace-modern[data-institution="siu"] .campus-overview dd {
   color: #ffffff;
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1250px) {
+  .workspace-modern[data-institution="siu"] .campus-overview dl {
+    border-left: 0;
+    border-top: 1px solid rgb(255 255 255 / 18%);
+    padding-left: 0;
+    padding-top: 14px;
+  }
+  .workspace-modern[data-institution="siu"] .campus-overview dl > div:first-child {
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace-modern[data-institution="siu"] .campus-overview dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 0;
+  }
+  .workspace-modern[data-institution="siu"] .campus-overview dl > div {
+    padding: 4px 12px;
+  }
+  .workspace-modern[data-institution="siu"] .campus-overview dl > div:nth-child(odd) {
+    padding-left: 0;
+  }
+  .workspace-modern[data-institution="siu"] .campus-overview dl > div:nth-child(even) {
+    border-right: 0;
+  }
 }
 
 .workspace-modern[data-institution="siu"] .campus-overview p {
@@ -809,7 +864,7 @@
 
 .workspace-modern .notification-list > li {
   border: 1px solid var(--tblr-border-color);
-  border-radius: 0.75rem;
+  border-radius: var(--surface-radius, 3px);
   padding: 0.85rem;
 }
 
@@ -1328,8 +1383,9 @@
   margin: 0 0 12px;
   padding: 9px 14px;
   border: 1px solid #d8b679;
-  border-radius: 12px;
-  background: #fff4df;
+  border-left: 3px solid #9e681c;
+  border-radius: var(--surface-radius, 3px);
+  background: #fdf5e4;
   color: var(--response-ink);
   text-align: left;
   transition:
@@ -1339,17 +1395,17 @@
 
 .workspace-modern .response-shortcut:hover,
 .workspace-modern .response-shortcut[aria-pressed="true"] {
-  background: #ffebc5;
+  background: #faeac8;
   border-color: #aa7635;
 }
 
 .response-shortcut-icon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-  background: #f4d79e;
+  width: 34px;
+  height: 34px;
+  border-radius: 2px;
+  background: #f2d59c;
 }
 
 .response-shortcut-copy {
@@ -1451,10 +1507,11 @@
   max-width: min(480px, calc(100vw - 32px));
   padding: 12px 12px 12px 16px;
   border: 1px solid #d9c4cb;
-  border-radius: 12px;
+  border-left: 3px solid #831837;
+  border-radius: 3px;
   background: #fffafc;
-  color: #651329;
-  box-shadow: 0 8px 28px #35232b24;
+  color: #651029;
+  box-shadow: 0 4px 16px rgb(22 24 31 / 12%);
   font-family: inherit;
   font-size: 13px;
 }
@@ -1475,7 +1532,7 @@
   display: grid;
   place-items: center;
   border: 1px solid #dbcbd0;
-  border-radius: 8px;
+  border-radius: 3px;
   background: #fff;
   color: inherit;
 }
@@ -1507,19 +1564,19 @@ body:has(:focus-visible) .handoff-notice {
   place-items: center;
   min-height: 100svh;
   padding: 24px;
-  background: radial-gradient(ellipse at 0 0, #eee3e5, transparent 38rem)
-    #f6f3ef;
-  color: #22242c;
+  background: #f4f2ed;
+  color: #16181f;
 }
 .startup-workspace .startup-card {
   width: min(100%, 440px);
   min-width: 0;
   min-height: 268px;
   padding: 32px;
-  border: 1px solid #ded9df;
-  border-radius: 18px;
+  border: 1px solid #d8d4cd;
+  border-top: 3px solid #831837;
+  border-radius: 3px;
   background: #fff;
-  box-shadow: 0 12px 32px #48273612;
+  box-shadow: 0 2px 6px rgb(22 24 31 / 6%);
 }
 .startup-brand {
   display: flex;
@@ -1592,8 +1649,8 @@ body:has(:focus-visible) .handoff-notice {
   flex: none;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--ops-recess, #f8f7f9);
+  border-radius: 3px;
+  background: var(--ops-recess, #f7f5f0);
   cursor: zoom-in;
   overflow: hidden;
 }

@@ -2,18 +2,16 @@
  * A web interpretation of frosted glass. Content surfaces stay opaque.
  * CSS motion uses Animate UI's swap/reveal curves; icons own their gestures. */
 .workspace-modern {
-  --surface-radius: 14px;
-  --control-radius: 9px;
-  --glass-fill: rgb(255 255 255 / 88%);
-  --glass-border: rgb(255 255 255 / 95%);
-  --glass-shadow: 0 8px 28px #18243309, inset 0 1px 0 #fff;
+  --surface-radius: 0px;
+  --control-radius: 2px;
+  --glass-fill: rgb(255 255 255 / 90%);
+  --glass-border: #d6dae0;
+  --glass-shadow: 0 1px 3px rgb(22 24 31 / 5%);
   --motion-swap: 150ms;
   --motion-selection: 300ms;
   --motion-out: cubic-bezier(0.23, 1, 0.32, 1);
   --motion-soft: cubic-bezier(0.215, 0.61, 0.355, 1);
-  background:
-    radial-gradient(ellipse at 0 0, #e7effc 0, transparent 45%),
-    radial-gradient(ellipse at 100% 25%, #eef3fc 0, transparent 55%), #f6f8fb;
+  background: #f3f5f8;
   font-size: 15px;
 }
 .workspace-modern .sidebar {
@@ -21,24 +19,24 @@
   height: calc(100dvh - 24px);
   top: 12px;
   border: 1px solid var(--glass-border);
-  border-radius: 18px;
+  border-radius: 0;
   background: var(--glass-fill);
   box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(16px) saturate(120%);
-  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(115%);
+  backdrop-filter: blur(14px) saturate(115%);
 }
 .workspace-modern .topbar {
   position: sticky;
   top: 12px;
   z-index: 30;
   margin: 12px 24px 0;
-  min-height: 60px;
+  min-height: 58px;
   border: 1px solid var(--glass-border);
-  border-radius: 16px;
+  border-radius: 0;
   background: var(--glass-fill);
   box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(16px) saturate(120%);
-  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(115%);
+  backdrop-filter: blur(14px) saturate(115%);
 }
 .workspace-modern .panel {
   border-radius: var(--surface-radius);
@@ -87,12 +85,12 @@
   left: 34px;
 }
 .workspace-modern .next-step {
-  border-radius: 14px;
+  border-radius: 3px;
   padding: 18px;
-  background: linear-gradient(110deg, #edf4ff, #f7faff);
+  background: #f7f5f0;
 }
 .workspace-modern .next-step-symbol {
-  border-radius: 12px;
+  border-radius: 3px;
 }
 .workspace-modern .case-workspace-body {
   display: flex;
@@ -112,13 +110,13 @@
 }
 .workspace-modern .case-context-column .work-result {
   margin: 0 0 18px;
-  border-radius: 12px;
+  border-radius: 3px;
 }
 .workspace-modern .case-task-column .action-panel {
   margin: 0;
   padding: 20px;
-  border-radius: 14px;
-  border-color: #c8d9ef;
+  border-radius: 3px;
+  border-color: #d8d4cd;
 }
 .workspace-modern .case-task-column .action-panel > h3 {
   margin-top: 0;
@@ -198,9 +196,9 @@
   isolation: isolate;
   padding: 4px;
   gap: 0;
-  background: #e9eff7;
-  border: 1px solid #dce5ef;
-  border-radius: 12px;
+  background: #edeae3;
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
   width: fit-content;
   min-width: 240px;
 }
@@ -208,9 +206,9 @@
   position: absolute;
   inset: 4px auto 4px 4px;
   width: calc((100% - 8px) / var(--segment-count));
-  border-radius: 8px;
+  border-radius: 2px;
   background: #fff;
-  box-shadow: 0 1px 5px #18243312;
+  box-shadow: 0 1px 2px rgb(22 24 31 / 8%);
   transform: translateX(calc(var(--segment-index) * 100%));
   transition: transform var(--motion-selection) var(--motion-soft);
   pointer-events: none;
@@ -221,13 +219,13 @@
   padding: 9px 14px;
   margin: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 2px;
   min-height: 40px;
   white-space: nowrap;
   font-size: 14px;
   background: transparent;
   animation: none;
-  color: #526174;
+  color: #505766;
 }
 .workspace-modern .workspace-views.motion-segments button[aria-pressed="true"] {
   background: transparent;
@@ -280,9 +278,9 @@
   transform: rotate(180deg);
 }
 .workspace-modern .image-viewer {
-  border-radius: 18px;
-  border-color: #ffffffde;
-  box-shadow: 0 20px 80px #18243340;
+  border-radius: 3px;
+  border-color: #d8d4cd;
+  box-shadow: 0 20px 64px rgb(22 24 31 / 28%);
 }
 .workspace-modern .image-viewer::backdrop {
   background: #18243366;
@@ -301,9 +299,9 @@
 }
 .workspace-modern .settings-section {
   padding: 20px;
-  background: #f8fafd;
+  background: #faf9f6;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 3px;
 }
 .workspace-modern .settings-section > h3 {
   margin: 0 0 12px;
@@ -367,7 +365,7 @@
     z-index: 50;
     margin: 0;
     height: auto;
-    border-radius: 0 0 16px 16px;
+    border-radius: 0 0 3px 3px;
     padding: 12px 16px;
   }
   .workspace-modern .sidebar nav {
@@ -378,16 +376,16 @@
     width: auto;
     margin: 0;
     padding: 10px;
-    border: 1px solid #dce5ef;
-    border-radius: 14px;
-    background: #fffffff5;
-    box-shadow: 0 12px 35px #18243320;
+    border: 1px solid #d8d4cd;
+    border-radius: 3px;
+    background: #ffffff;
+    box-shadow: 0 12px 32px rgb(22 24 31 / 14%);
     transform-origin: top right;
   }
   .workspace-modern .topbar {
     position: static;
     margin: 8px 12px 0;
-    border-radius: 12px;
+    border-radius: 3px;
     min-height: 46px;
     padding: 10px 12px;
     -webkit-backdrop-filter: none;
@@ -553,19 +551,19 @@
   align-items: center;
   gap: 5px;
   margin: 6px 0 6px 12px;
-  padding: 4px 9px;
-  border-radius: 7px;
+  padding: 3px 8px;
+  border-radius: 2px;
   font-size: 12px;
-  color: #526174;
-  background: #eef2f7;
+  color: #505766;
+  background: #f0ede7;
 }
 .workspace-modern .priority-high {
   color: #805211;
-  background: #fff2d8;
+  background: #fdf5e6;
 }
 .workspace-modern .priority-urgent {
-  color: #9d252c;
-  background: #fff0f1;
+  color: #991e33;
+  background: #fcf0f2;
 }
 .workspace-modern .next-step:not([data-sync="ready"]) .next-step-symbol svg {
   animation: schoolops-spin 800ms linear infinite;
@@ -581,9 +579,9 @@
   gap: 12px;
   margin: 0 0 18px;
   padding: 16px;
-  background: #f8fafd;
+  background: #faf9f6;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 3px;
 }
 .workspace-modern .case-context-column .case-facts p {
   margin: 0;
@@ -591,9 +589,11 @@
 .workspace-modern .decision-summary {
   margin: 0 0 20px;
   padding: 16px;
-  border-radius: 12px;
-  background: #edf4ff;
-  color: #18549a;
+  border: 1px solid #d8d4cd;
+  border-left: 3px solid var(--green, #1b5aa6);
+  border-radius: 3px;
+  background: #faf9f6;
+  color: #16181f;
 }
 .workspace-modern .decision-summary > span {
   display: block;

@@ -1,44 +1,38 @@
 /* SPDX-License-Identifier: Apache-2.0
- * Independently authored web approximation of glass materials; no Apple API or
- * Animate UI component code. Glass belongs to navigation; records stay legible. */
+ * Architectural frosted navigation chrome with square geometry and flat reading surfaces. */
 .workspace-modern {
-  --surface-radius: 22px;
-  --control-radius: 12px;
-  --glass-fill: rgb(255 255 255 / 62%);
-  --glass-border: rgb(255 255 255 / 90%);
-  --glass-shadow:
-    0 16px 45px #224a7920, inset 0 1px 0 #fff, inset 0 -1px 0 #ffffff80;
-  background:
-    radial-gradient(ellipse at 6% 8%, #afcff2 0, transparent 37%),
-    radial-gradient(ellipse at 94% 20%, #d5e5fb 0, transparent 42%),
-    radial-gradient(ellipse at 35% 88%, #c6e4e9 0, transparent 46%), #edf3fa;
-  background-attachment: fixed;
+  --surface-radius: 0px;
+  --control-radius: 2px;
+  --glass-fill: rgb(255 255 255 / 88%);
+  --glass-border: #d6dae0;
+  --glass-shadow: 0 1px 3px rgb(22 24 31 / 5%);
+  background: #f3f5f8;
 }
 .workspace-modern .sidebar,
 .workspace-modern .topbar {
-  border-radius: 24px;
-  background: linear-gradient(130deg, #ffffff9e, #ffffff59), var(--glass-fill);
+  border-radius: 0;
+  background: var(--glass-fill);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
-  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(115%);
+  backdrop-filter: blur(14px) saturate(115%);
 }
 .workspace-modern .sidebar {
-  margin: 16px 0 16px 14px;
-  top: 16px;
-  height: calc(100dvh - 32px);
-  padding: 24px 12px 18px;
+  margin: 12px 0 12px 12px;
+  top: 12px;
+  height: calc(100dvh - 24px);
+  padding: 20px 12px 16px;
 }
 .workspace-modern .topbar {
-  top: 16px;
-  margin-top: 16px;
-  min-height: 64px;
+  top: 12px;
+  margin-top: 12px;
+  min-height: 58px;
 }
 .workspace-modern .workspace-label {
-  background: #ffffff70;
-  border: 1px solid #fff;
-  border-radius: 17px;
-  padding: 13px 10px;
+  background: #f7f5f0;
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
+  padding: 12px 10px;
   gap: 9px;
 }
 .workspace-modern .workspace-label > span:last-child {
@@ -51,36 +45,34 @@
   margin-top: 4px;
 }
 .workspace-modern .school-icon {
-  border-radius: 11px;
-  background: #e2edff;
+  border-radius: 2px;
+  background: #e9eff7;
   flex-shrink: 0;
 }
 .workspace-modern .nav-item {
-  margin: 5px 0;
-  border-radius: 14px;
-  min-height: 48px;
+  margin: 3px 0;
+  border-radius: 3px;
+  min-height: 44px;
   font-size: 13px;
 }
 .workspace-modern .nav-item.active {
-  background: linear-gradient(135deg, #206bc4, #1959a7);
+  background: #1b5aa6;
   color: #fff;
-  box-shadow:
-    0 5px 14px #206bc435,
-    inset 0 1px 0 #ffffff70;
+  box-shadow: none;
 }
 .workspace-modern .nav-item.active:hover {
-  background: #18549a;
+  background: #144785;
   color: #fff;
 }
 .workspace-modern .nav-item:active {
-  transform: scale(0.975);
+  transform: none;
 }
 .workspace-modern .env-badge {
-  background: #ffffffa8;
-  border: 1px solid #fff;
-  color: #36506b;
-  border-radius: 30px;
-  padding: 6px 11px;
+  background: #f7f5f0;
+  border: 1px solid #d8d4cd;
+  color: #313642;
+  border-radius: 2px;
+  padding: 5px 10px;
 }
 .workspace-modern .page-heading h1 {
   font-size: clamp(26px, 2.4vw, 36px);
@@ -91,59 +83,55 @@
   color: #365c89;
 }
 .workspace-modern .panel {
-  box-shadow: 0 8px 28px #294d7610;
-  border-color: #ffffffc9;
-  background: #ffffffed;
+  box-shadow: 0 1px 2px rgb(22 24 31 / 4%);
+  border-color: #d8d4cd;
+  background: #ffffff;
   overflow: clip;
 }
 .workspace-modern .panel > .section-heading {
-  padding: 22px 24px;
-  background: #ffffff80;
+  padding: 18px 22px;
+  background: #faf9f6;
 }
 .workspace-modern .button.primary {
-  background: linear-gradient(135deg, #206bc4, #18549a);
-  box-shadow:
-    0 4px 12px #206bc426,
-    inset 0 1px 0 #ffffff50;
+  background: #1b5aa6;
+  box-shadow: none;
 }
 .workspace-modern .button.secondary {
-  background: #ffffffcc;
-  box-shadow: inset 0 1px 0 #fff;
+  background: #ffffff;
+  box-shadow: none;
 }
 .workspace-modern .g01-reports > button {
-  border: 1px solid #ffffffd9;
-  border-radius: 20px;
-  background: linear-gradient(135deg, #ffffffed, #ffffffab);
-  box-shadow:
-    0 8px 22px #224a7910,
-    inset 0 1px 0 #fff;
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(22 24 31 / 4%);
 }
 .workspace-modern .g01-reports > button > span > svg {
-  width: 36px;
-  height: 36px;
-  padding: 8px;
-  background: #e6f0ff;
-  border-radius: 12px;
-  color: #206bc4;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  background: #edf3f9;
+  border-radius: 2px;
+  color: #1b5aa6;
 }
 .workspace-modern .g01-reports > button strong {
-  font-size: 34px;
-  letter-spacing: -1px;
+  font-size: 32px;
+  letter-spacing: -0.03em;
 }
 .workspace-modern .task-list {
   padding: 0 14px 14px;
 }
 .workspace-modern .task-row {
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 3px;
   margin: 4px 0;
-  padding-top: 17px;
-  padding-bottom: 17px;
+  padding-top: 16px;
+  padding-bottom: 16px;
 }
 .workspace-modern .task-row:hover {
-  border-color: #bfd5ee;
-  background: #edf5ff;
-  box-shadow: 0 3px 12px #206bc410;
+  border-color: #c8d2de;
+  background: #f5f8fc;
+  box-shadow: none;
 }
 .workspace-modern .task-copy strong {
   font-size: 15px;
@@ -151,11 +139,11 @@
 }
 .workspace-modern .task-copy > small:first-child {
   font-size: 11px;
-  color: #54718d;
+  color: #546478;
   letter-spacing: 0.1px;
 }
 .workspace-modern .status {
-  border-radius: 30px;
+  border-radius: 2px;
 }
 .workspace-modern .case-detail > h3 {
   font-size: clamp(23px, 2vw, 29px);
@@ -164,42 +152,44 @@
   margin: 16px 0 22px;
 }
 .workspace-modern .next-step {
-  border: 1px solid #c8dbf2;
-  background: linear-gradient(120deg, #e6f1ff, #f5faff);
-  padding: 22px;
-  border-radius: 20px;
+  border: 1px solid #d4d8dd;
+  border-left: 3px solid var(--green, #1b5aa6);
+  background: #f7f5f0;
+  padding: 20px;
+  border-radius: 3px;
   margin-top: 20px;
 }
 .workspace-modern .next-step-symbol {
-  width: 52px;
-  height: 52px;
-  border-radius: 17px;
+  width: 48px;
+  height: 48px;
+  border-radius: 3px;
+  border: 1px solid #d8d4cd;
   background: #fff;
-  box-shadow: 0 5px 15px #206bc418;
+  box-shadow: none;
 }
 .workspace-modern .case-task-column .action-panel {
-  border-radius: 20px;
-  padding: 24px;
-  background: #f5f9ff;
-  box-shadow: inset 0 1px 0 #fff;
+  border-radius: 3px;
+  padding: 22px;
+  background: #faf9f6;
+  box-shadow: none;
 }
 .workspace-modern .case-context-column .evidence-section {
-  border: 1px solid #e0e7ef;
-  border-radius: 20px;
-  padding: 22px;
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
+  padding: 20px;
   background: #fff;
 }
 .workspace-modern .case-facts {
-  border-radius: 18px;
-  background: #f6f8fb;
+  border-radius: 3px;
+  background: #f7f5f0;
   padding: 18px;
 }
 .workflow-journey {
   position: relative;
-  padding: 22px;
-  background: linear-gradient(130deg, #f1f6fe, #fafcff);
-  border: 1px solid #dbe7f5;
-  border-radius: 22px;
+  padding: 20px;
+  background: #faf9f6;
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
   overflow: hidden;
 }
 .journey-heading {
@@ -226,12 +216,12 @@
   gap: 6px;
   align-items: center;
   white-space: nowrap;
-  color: #18549a;
+  color: var(--green-dark, #18549a);
   font-weight: 700;
   background: #fff;
-  border: 1px solid #dce8f7;
-  border-radius: 30px;
-  padding: 7px 12px;
+  border: 1px solid #d8d4cd;
+  border-radius: 2px;
+  padding: 6px 10px;
   font-size: 13px;
 }
 .journey-position > span {
@@ -242,10 +232,10 @@
   position: absolute;
   left: calc(22px + (100% - 44px) / var(--journey-steps) / 2);
   right: calc(22px + (100% - 44px) / var(--journey-steps) / 2);
-  height: 4px;
+  height: 3px;
   top: 112px;
-  border-radius: 8px;
-  background: #dbe5f0;
+  border-radius: 1px;
+  background: #d8d4cd;
   overflow: hidden;
 }
 .journey-track > span {
@@ -253,7 +243,7 @@
   height: 100%;
   width: 100%;
   transform-origin: left;
-  background: linear-gradient(90deg, #206bc4, #5b9eeb);
+  background: var(--green, #1b5aa6);
 }
 .workspace-modern .workflow-journey .case-progress {
   display: grid;
@@ -273,7 +263,7 @@
   gap: 10px;
   min-width: 0;
   font-size: 12px;
-  color: #526174;
+  color: #505766;
   padding: 0;
 }
 .workspace-modern .workflow-journey .case-progress li::after {
@@ -282,29 +272,27 @@
 .workspace-modern .workflow-journey .progress-marker {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 15px;
-  background: #f6f9fd;
-  color: #697d93;
-  border: 1px solid #d0deed;
-  box-shadow: 0 0 0 5px #f4f8fe;
+  width: 40px;
+  height: 40px;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #505766;
+  border: 1px solid #d8d4cd;
+  box-shadow: 0 0 0 4px #faf9f6;
 }
 .workspace-modern .workflow-journey .done .progress-marker {
-  background: #dcecff;
-  color: #18549a;
-  border-color: #b9d6f6;
+  background: #f7eef1;
+  color: #651029;
+  border-color: #d6b6c0;
 }
 .workspace-modern .workflow-journey .current .progress-marker {
-  background: linear-gradient(135deg, #3885de, #1959a7);
+  background: var(--green, #831837);
   color: #fff;
-  border: 1px solid #fff;
-  box-shadow:
-    0 0 0 5px #dbeaff,
-    0 5px 14px #206bc430;
+  border: 1px solid var(--green, #831837);
+  box-shadow: 0 0 0 4px #faf9f6;
 }
 .workspace-modern .workflow-journey .current {
-  color: #18549a;
+  color: var(--green-dark, #651029);
   font-weight: 650;
 }
 .workspace-modern .workflow-journey .case-progress small {
@@ -342,18 +330,16 @@
   }
 }
 .workspace-modern.guest-workspace {
-  background:
-    radial-gradient(ellipse at 12% 18%, #b9d7fa, transparent 46%),
-    radial-gradient(ellipse at 92% 38%, #cbe7ee, transparent 43%), #edf3fa;
+  background: #f3f5f8;
 }
 .workspace-modern.guest-workspace .topbar {
   position: relative;
   margin: 16px auto 0;
   padding: 12px 24px;
   width: min(1208px, calc(100% - 32px));
-  min-height: 68px;
-  border-radius: 24px;
-  background: linear-gradient(135deg, #ffffffb3, #ffffff75);
+  min-height: 64px;
+  border-radius: 0;
+  background: rgb(255 255 255 / 88%);
 }
 .workspace-modern .home {
   padding-top: 24px;
@@ -363,7 +349,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 10px;
-  color: #365574;
+  color: #505766;
   padding: 8px 0 22px;
   font-size: 12px;
 }
@@ -383,31 +369,28 @@
 }
 .workspace-modern .home-flow {
   position: relative;
-  border: 1px solid #ffffffed;
-  background: linear-gradient(145deg, #ffffffbd, #ffffff72);
-  box-shadow:
-    0 25px 65px #315b8529,
-    inset 0 1px 0 #fff;
-  border-radius: 30px;
-  padding: 26px;
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid #d8d4cd;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(22 24 31 / 5%);
+  border-radius: 3px;
+  padding: 24px;
 }
 .workspace-modern .home-stage {
-  border-radius: 17px;
+  border-radius: 3px;
 }
 .workspace-modern .home-stage[aria-pressed="true"] {
-  background: #ffffffdf;
-  box-shadow: 0 6px 20px #206bc418;
-  border-color: #fff;
+  background: #ffffff;
+  box-shadow: none;
+  border-color: var(--green, #1b5aa6);
 }
 .workspace-modern .home-stage-icon {
-  border-radius: 14px;
+  border-radius: 3px;
 }
 .workspace-modern .home-section {
-  background: #ffffffdb;
-  border-radius: 26px;
-  padding: 30px;
+  background: #ffffff;
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
+  padding: 28px;
   margin-bottom: 24px;
 }
 .campus-workspace {
@@ -420,11 +403,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  border-radius: 26px;
-  background: linear-gradient(120deg, #174a80, #2479c6);
+  border: 1px solid #133b66;
+  border-top: 3px solid #d69c3c;
+  border-radius: 3px;
+  background: #174373;
   color: #fff;
-  padding: 28px 32px;
-  box-shadow: 0 14px 35px #206bc425;
+  padding: 24px 28px;
+  box-shadow: 0 1px 3px rgb(22 24 31 / 12%);
 }
 .campus-overview h2 {
   color: #fff;
@@ -467,44 +452,45 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 20px;
-  border-radius: 20px;
-  background: #ffffffbd;
-  border: 1px solid #fff;
+  padding: 18px;
+  border-radius: 3px;
+  background: #ffffff;
+  border: 1px solid #d8d4cd;
 }
 .campus-metric > svg {
-  color: #206bc4;
+  color: #1b5aa6;
   flex-shrink: 0;
 }
 .campus-metric span {
-  color: #526174;
+  color: #505766;
   font-size: 12px;
 }
 .campus-metric strong {
   display: block;
-  color: #182433;
+  color: #16181f;
   font-size: 28px;
   margin-top: 3px;
 }
 .campus-tabs {
   display: flex;
   gap: 4px;
-  background: #edf2f8;
+  background: #edeae3;
+  border: 1px solid #d8d4cd;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: 3px;
 }
 .campus-tabs button {
   background: transparent;
   border: 0;
-  border-radius: 10px;
+  border-radius: 2px;
   padding: 9px 12px;
-  color: #526174;
+  color: #505766;
   font-size: 13px;
 }
 .campus-tabs button[aria-pressed="true"] {
   background: #fff;
   color: #18549a;
-  box-shadow: 0 2px 7px #224a7914;
+  box-shadow: 0 1px 2px rgb(22 24 31 / 8%);
 }
 .campus-filters {
   display: flex;
@@ -574,16 +560,16 @@
   align-items: center;
   width: 100%;
   gap: 16px;
-  padding: 16px 12px;
+  padding: 15px 12px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 3px;
   background: transparent;
   text-align: left;
-  color: #182433;
+  color: #16181f;
   transition: background 180ms;
 }
 .campus-asset-row:hover {
-  background: #edf5ff;
+  background: #f4f2ed;
 }
 .campus-photo {
   position: relative;
@@ -604,7 +590,7 @@
 .campus-asset-row .campus-photo {
   width: 58px;
   height: 46px;
-  border-radius: 8px;
+  border-radius: 2px;
 }
 .campus-asset-name {
   display: flex;
@@ -630,23 +616,27 @@
 }
 .asset-state {
   font-size: 11px;
-  padding: 5px 10px;
-  border-radius: 30px;
-  background: #edf2f7;
+  padding: 4px 9px;
+  border-radius: 2px;
+  border: 1px solid #d8d4cd;
+  background: #f4f2ed;
   white-space: nowrap;
 }
 .asset-state.operational {
-  background: #e4f4ed;
-  color: #226347;
+  background: #ecf6f0;
+  border-color: #c5dfd0;
+  color: #1b6340;
 }
 .asset-state.maintenance,
 .asset-state.limited {
-  background: #fff0d6;
+  background: #fdf5e6;
+  border-color: #ebd6b0;
   color: #815300;
 }
 .asset-state.retired {
-  background: #f1e8eb;
-  color: #82404f;
+  background: #f5ecee;
+  border-color: #e0c9cf;
+  color: #7c3847;
 }
 .campus-register > .pagination {
   padding: 20px 24px;
@@ -666,21 +656,21 @@
   padding: 4px 24px 24px;
 }
 .campus-room-grid article {
-  border: 1px solid #dce5f0;
-  border-radius: 18px;
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
   overflow: hidden;
-  background: #f9fbfe;
+  background: #ffffff;
 }
 .campus-room-grid .campus-photo {
   aspect-ratio: 2.45;
 }
 .campus-photo-label {
   position: absolute;
-  right: 10px;
-  bottom: 10px;
+  right: 8px;
+  bottom: 8px;
   padding: 3px 7px;
-  border-radius: 4px;
-  background: #17212de8;
+  border-radius: 2px;
+  background: #16181fe8;
   color: #fff;
   font-size: 11px;
 }
@@ -731,7 +721,7 @@
 .campus-detail header .campus-photo {
   width: clamp(80px, 18vw, 144px);
   aspect-ratio: 4 / 3;
-  border-radius: 10px;
+  border-radius: 3px;
 }
 .campus-detail header .campus-photo img {
   object-fit: contain;
@@ -786,10 +776,10 @@
   text-align: right;
 }
 .campus-service-card {
-  border-radius: 20px;
-  background: #f0f6fe;
-  border: 1px solid #d7e6f6;
-  padding: 24px;
+  border-radius: 3px;
+  background: #faf9f6;
+  border: 1px solid #d8d4cd;
+  padding: 22px;
 }
 .campus-service-card h3 {
   display: flex;
@@ -839,13 +829,13 @@
     margin: 8px;
     top: 8px;
     height: auto;
-    border-radius: 20px;
+    border-radius: 3px;
     padding: 12px;
   }
   .workspace-modern .topbar {
     margin: 4px 10px 0;
     top: 8px;
-    border-radius: 18px;
+    border-radius: 3px;
     min-height: 52px;
   }
   .workspace-modern .page-heading h1 {
@@ -865,7 +855,7 @@
   }
   .workflow-journey {
     padding: 16px 10px;
-    border-radius: 18px;
+    border-radius: 3px;
   }
   .journey-heading {
     padding: 0 6px;
@@ -893,8 +883,8 @@
   .workspace-modern .workflow-journey .progress-marker {
     width: 32px;
     height: 32px;
-    border-radius: 11px;
-    box-shadow: 0 0 0 3px #f4f8fe;
+    border-radius: 3px;
+    box-shadow: 0 0 0 3px #faf9f6;
   }
   .workspace-modern .workflow-journey .progress-marker svg {
     width: 17px;
@@ -917,7 +907,7 @@
     letter-spacing: -1.6px;
   }
   .workspace-modern .home-flow {
-    border-radius: 24px;
+    border-radius: 3px;
     padding: 20px;
   }
   .workspace-modern .home-section {
@@ -1059,57 +1049,57 @@
   align-items: center;
   gap: 14px;
   text-align: left;
-  border: 1px solid #fff;
-  border-radius: 20px;
-  background: linear-gradient(135deg, #ffffffed, #ffffffab);
-  box-shadow: 0 8px 24px #224a7910;
-  padding: 18px;
-  color: #526174;
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(22 24 31 / 4%);
+  padding: 16px;
+  color: #505766;
   font-size: 12px;
 }
 .queue-pulse button:hover {
-  background: #fff;
-  box-shadow: 0 8px 24px #206bc420;
+  background: #faf9f6;
+  box-shadow: none;
 }
 .queue-pulse button > svg {
   margin-left: auto;
-  color: #525e70;
+  color: #505766;
 }
 .queue-pulse strong {
   display: block;
   font-size: 30px;
   line-height: 1.2;
   margin-top: 5px;
-  color: #182433;
+  color: #16181f;
 }
 .queue-pulse-icon {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  background: #e6f0ff;
-  color: #206bc4;
-  border-radius: 14px;
+  width: 40px;
+  height: 40px;
+  background: #edf3f9;
+  color: #1b5aa6;
+  border-radius: 2px;
   flex-shrink: 0;
 }
 .queue-pulse-icon.overdue {
-  background: #fde9e8;
-  color: #ab392f;
+  background: #fcf0f2;
+  color: #991e33;
 }
 .queue-pulse-icon.waiting {
-  background: #fff0d6;
-  color: #875500;
+  background: #fdf5e6;
+  color: #854f08;
 }
 .queue-pulse-icon.completed {
-  background: #e4f4ed;
-  color: #226347;
+  background: #ecf6f0;
+  color: #1b6340;
 }
 @media (min-width: 1100px) {
   .workspace-modern .g01-redesign .filters {
-    padding: 20px;
-    border: 1px solid #fff;
-    border-radius: 20px;
-    box-shadow: 0 8px 24px #224a790b;
+    padding: 18px;
+    border: 1px solid #d8d4cd;
+    border-radius: 3px;
+    box-shadow: none;
     gap: 14px;
   }
   .workspace-modern .g01-redesign .filter-options {
@@ -1144,9 +1134,9 @@
     font-size: 24px;
   }
   .queue-pulse-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 12px;
+    width: 34px;
+    height: 34px;
+    border-radius: 2px;
   }
   .queue-pulse button > svg {
     display: none;
@@ -1198,9 +1188,9 @@
     margin-top: 2px;
   }
   .queue-pulse-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 11px;
+    width: 30px;
+    height: 30px;
+    border-radius: 2px;
   }
   .queue-pulse button > span:nth-child(2) {
     white-space: nowrap;
@@ -1214,7 +1204,7 @@
   }
   .workspace-modern .g01-redesign .filters {
     padding: 14px 16px 10px;
-    border-radius: 18px 18px 0 0;
+    border-radius: 3px 3px 0 0;
   }
   .workspace-modern .g01-redesign .filter-summary {
     padding: 0 16px 8px;

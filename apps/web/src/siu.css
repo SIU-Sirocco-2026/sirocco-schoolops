@@ -6,24 +6,19 @@
   display: contents;
 }
 .workspace-modern[data-institution="siu"] {
-  --green: #8c1738;
-  --green-dark: #71102b;
-  --siu-red: #8c1738;
-  --siu-gold: #f8b13c;
-  background:
-    radial-gradient(ellipse at 0 5%, #e9d8df, transparent 42%),
-    radial-gradient(ellipse at 100% 25%, #dce7f1, transparent 45%), #f2f4f8;
-  background-attachment: fixed;
+  --green: #831837;
+  --green-dark: #651029;
+  --siu-red: #831837;
+  --siu-gold: #d69c3c;
+  background: #f3f5f8;
 }
 .workspace-modern[data-institution="siu"] .button.primary {
-  background: linear-gradient(125deg, #982342, #71102b);
+  background: #831837;
   color: #fff;
-  box-shadow:
-    0 5px 15px #71102b25,
-    inset 0 1px 0 #ffffff50;
+  box-shadow: none;
 }
 .workspace-modern[data-institution="siu"] .button.primary:hover {
-  background: #71102b;
+  background: #651029;
 }
 .workspace-modern[data-institution="siu"] .brand-mark {
   width: 44px;
@@ -38,20 +33,23 @@
   gap: 10px;
 }
 .workspace-modern[data-institution="siu"] .workspace-label .school-icon {
-  background: #f8eaf0;
-  color: #8c1738;
+  background: #f7eef1;
+  color: #831837;
 }
 .workspace-modern[data-institution="siu"] .env-badge {
-  color: #6b2036;
-  background: #ffffffb3;
+  color: #651029;
+  background: #f7f5f0;
+  border: 1px solid #d8d4cd;
+  border-radius: 2px;
 }
 .workspace-modern[data-institution="siu"] .env-badge .small-dot {
   display: none;
 }
 .workspace-modern[data-institution="siu"] .campus-overview {
-  background: linear-gradient(120deg, #78132e, #a82d4c);
-  border: 1px solid #ffffffa1;
-  box-shadow: 0 14px 35px #71102b19;
+  background: #6a102a;
+  border: 1px solid #4d0a1d;
+  border-top: 3px solid #d69c3c;
+  box-shadow: 0 1px 3px rgb(40 10 20 / 12%);
 }
 .campus-institution-seal {
   display: block;
@@ -64,14 +62,16 @@
   line-height: 1.3;
 }
 .workspace-modern[data-institution="siu"] .campus-overview :is(p, dt) {
-  color: #ffebf1;
+  color: #f6dde5;
 }
 .siu-wordmark {
-  padding: 15px 24px;
-  border-radius: 20px;
-  background: linear-gradient(110deg, #73112e, #9a2948);
+  padding: 14px 20px;
+  border: 1px solid #4d0a1d;
+  border-top: 3px solid #d69c3c;
+  border-radius: 0;
+  background: #6a102a;
   display: flex;
-  gap: 26px;
+  gap: 24px;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
@@ -117,24 +117,25 @@
 }
 .siu-campus-photo {
   margin: 0;
-  padding: 10px;
-  border: 1px solid #fff;
-  border-radius: 26px;
-  background: #ffffff96;
-  box-shadow: 0 18px 45px #482a351c;
+  padding: 0;
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(22 24 31 / 6%);
 }
 .siu-campus-photo img {
   width: 100%;
   height: auto;
   aspect-ratio: 531/394;
   object-fit: cover;
-  border-radius: 18px;
+  border-radius: 2px 2px 0 0;
   display: block;
 }
 .siu-campus-photo figcaption {
-  padding: 12px 8px 4px;
+  padding: 12px 14px;
+  border-top: 1px solid #eae6df;
   font-size: 12px;
-  color: #526174;
+  color: #505766;
 }
 .workspace-modern[data-institution="siu"] .home .institution-strip {
   padding: 7px 0 4px;
@@ -175,14 +176,14 @@
   flex-direction: column;
   min-width: 0;
   padding: 18px 16px;
-  border: 1px solid #ffffffed;
-  border-radius: 20px;
-  background: linear-gradient(145deg, #ffffffed, #ffffffc2);
-  box-shadow: 0 5px 22px #4838440b;
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(22 24 31 / 4%);
 }
 .hall-card.is-selected {
-  border-color: #a83b58;
-  box-shadow: 0 0 0 2px #8c17381a;
+  border-color: #831837;
+  box-shadow: 0 0 0 1px #831837;
   background: #fff;
 }
 .hall-card-top {
@@ -348,11 +349,11 @@
     font-size: 12px;
   }
   .siu-campus-photo {
-    border-radius: 22px;
-    padding: 8px;
+    border-radius: 3px;
+    padding: 0;
   }
   .siu-campus-photo img {
-    border-radius: 15px;
+    border-radius: 2px 2px 0 0;
   }
   .hall-directory-heading {
     align-items: flex-start;
@@ -413,12 +414,12 @@
 }
 .hall-card {
   grid-column: span 2;
-  padding: 8px;
+  padding: 0;
   overflow: hidden;
-  background: linear-gradient(145deg, #ffffffed, #ffffffb8);
-  box-shadow:
-    0 10px 30px #48384410,
-    inset 0 1px 0 #fff;
+  border: 1px solid #d6dae0;
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(22 24 31 / 4%);
 }
 .hall-card:nth-last-child(-n + 2) {
   grid-column: span 3;
@@ -427,7 +428,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: 18px 14px 14px;
+  padding: 16px 18px 16px;
   min-width: 0;
 }
 .hall-card-top {
@@ -456,11 +457,12 @@
   width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-bottom: 1px solid #eae6df;
+  border-radius: 0;
   overflow: hidden;
   text-align: left;
-  color: #5c2032;
-  background: #edf0f5;
+  color: #651029;
+  background: #edeae3;
   cursor: pointer;
 }
 .hall-cover-image {
@@ -528,20 +530,17 @@
   padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 1px solid #fff;
-  border-radius: 26px;
-  color: #182433;
-  background: #f7f8fbef;
-  -webkit-backdrop-filter: blur(24px) saturate(130%);
-  backdrop-filter: blur(24px) saturate(130%);
-  box-shadow:
-    0 28px 100px #29141f42,
-    inset 0 1px 0 #fff;
+  border: 1px solid #d8d4cd;
+  border-top: 3px solid #831837;
+  border-radius: 3px;
+  color: #16181f;
+  background: #ffffff;
+  box-shadow: 0 24px 64px rgb(22 24 31 / 28%);
 }
 .hall-explorer::backdrop {
-  background: #18243389;
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
+  background: rgb(22 24 31 / 54%);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }
 .hall-explorer-header {
   position: sticky;
@@ -550,26 +549,27 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 20px 8px 24px;
-  background: #f7f8fbf2;
+  padding: 12px 20px 10px 24px;
+  border-bottom: 1px solid #eae6df;
+  background: #ffffff;
 }
 .hall-explorer-header > span {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #71102b;
+  color: #651029;
   font-size: 13px;
   font-weight: 600;
 }
 .hall-explorer-close {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid #dce0e8;
-  border-radius: 50%;
-  background: #fff;
-  color: #435269;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
+  background: #f7f5f0;
+  color: #313642;
   cursor: pointer;
 }
 .hall-explorer-layout {
@@ -577,7 +577,7 @@
   grid-template-columns: 1.25fr 1fr;
   align-items: start;
   gap: 30px;
-  padding: 12px 24px 28px;
+  padding: 18px 24px 28px;
 }
 .hall-gallery,
 .hall-explorer-copy {
@@ -591,9 +591,9 @@
   place-items: center;
   height: 420px;
   padding: 8px;
-  border: 1px solid #ffffffc9;
-  border-radius: 18px;
-  background: linear-gradient(145deg, #e7eaf1, #f0f2f6);
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
+  background: #f4f2ed;
   overflow: hidden;
 }
 .hall-gallery-stage img {
@@ -602,7 +602,7 @@
   height: 100%;
   max-height: 402px;
   object-fit: contain;
-  border-radius: 10px;
+  border-radius: 2px;
 }
 .hall-gallery-frame {
   width: 100%;
@@ -631,21 +631,21 @@
   width: 90px;
   height: 66px;
   padding: 3px;
-  border: 1px solid #d7dee8;
-  border-radius: 12px;
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
   background: #fff;
   overflow: hidden;
   cursor: pointer;
 }
 .hall-gallery-thumbs button[aria-pressed="true"] {
-  border-color: #8c1738;
-  box-shadow: 0 0 0 2px #8c17382e;
+  border-color: #831837;
+  box-shadow: 0 0 0 1px #831837;
 }
 .hall-gallery-thumbs img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: 2px;
 }
 .hall-gallery-thumbs .hall-photo-fallback {
   min-height: 0;
@@ -683,8 +683,10 @@
 }
 .hall-render-note {
   color: #75501e;
-  background: #fff4e3;
-  border-radius: 10px;
+  background: #fdf5e6;
+  border: 1px solid #ebd7b3;
+  border-left: 3px solid #9e681c;
+  border-radius: 3px;
   padding: 12px;
   font-size: 12px;
   line-height: 1.65;
@@ -732,10 +734,10 @@
   gap: 12px;
   min-height: 42px;
   padding: 8px 12px;
-  border: 1px solid #dce1e9;
-  border-radius: 9px;
-  background: #ffffffbf;
-  color: #435269;
+  border: 1px solid #d8d4cd;
+  border-radius: 3px;
+  background: #faf9f6;
+  color: #313642;
   font-size: 12px;
   text-align: left;
 }
@@ -752,7 +754,7 @@
   min-height: 44px;
 }
 .hall-floor-stack > button:hover {
-  background: #f5e9ee;
+  background: #f7eef1;
   border-color: #c893a4;
 }
 .hall-explorer-rooms {
@@ -762,16 +764,16 @@
   width: 100%;
   margin-top: 16px;
   padding: 13px 16px;
-  border: 1px solid #71102b;
-  border-radius: 12px;
+  border: 1px solid #651029;
+  border-radius: 3px;
   color: #fff;
-  background: #8c1738;
+  background: #831837;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 .hall-explorer-rooms:hover {
-  background: #71102b;
+  background: #651029;
 }
 .hall-explorer-signin,
 .hall-explorer-address-note {
