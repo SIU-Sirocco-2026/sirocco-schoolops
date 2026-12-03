@@ -6,7 +6,7 @@
   "distribution": "github-release",
   "sourceArchive": {
     "name": "sirocco-core-0.2.4-source.tar.gz",
-    "sha256": "b567e0b70f6a083f1956236abfd457c7f8ae283bd4308bbda45ed7d299ed1e11"
+    "sha256": "fd4cd07807a0ff01e8308febc223f28b43cdf78536decde903034e0764cca59e"
   },
   "package": {
     "name": "sirocco-core-0.2.4.tgz",
