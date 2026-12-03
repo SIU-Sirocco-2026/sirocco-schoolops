@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.2.4](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.4) - 2026-12-03
+
+### Fixed
+
+- Khắc phục lỗi chữ đen trên nền đỏ ở tiêu đề khối `.campus-overview` trong mục **Cơ sở & danh mục** (`/admin.html?view=admin-catalog`), đặt chữ trắng `#ffffff` đạt tương phản cao và bổ sung kiểm thử E2E (`tests/e2e/admin-entry.spec.ts`).
+- Đặt nền đỏ đậm SIU cho logo chữ vàng tại màn hình đăng nhập quản trị (`.adm-login-logo`), sửa lỗi co hẹp khung tải `.adm-auth-screen > .adm-loading` và nâng độ tương phản chữ phụ (`#66758a` → `#525e70`) theo WCAG AA.
+
+### Changed
+
+- Định hình lại giao diện toàn hệ thống SchoolOps (Cổng quản trị `/admin.html`, không gian tác nghiệp G01/G03, danh mục cơ sở SIU, trang chủ và hộp thoại **Email của tôi**) sang phong cách góc vuông kiểu sổ bộ kỹ thuật: bỏ nền gradient pastel và bo tròn viên thuốc (`14px–30px`), dùng nền phẳng `#f3f5f8`, khung vuông `0px` (nút/ô nhập `2px`), khối `.campus-overview` nền phẳng đỏ đậm SIU `#6a102a` kèm đường kẻ vàng SIU `#d69c3c` trên đỉnh và vạch dọc chia cột số liệu `tabular-nums`.
+- Chuyển thanh tab `.campus-tabs` trong panel sang dạng gạch chân phẳng để loại bỏ lồng thẻ, giữ nguyên kính mờ có kiểm soát trên `.sidebar`/`.topbar` và tương thích `prefers-reduced-transparency` / `forced-colors`.
+- Ghim [Sirocco Core `v0.2.4`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.4) trong `infra/core-dependency.json` và đồng bộ `README.md`, `README.en.md`, `docs/openapi.yaml`.
+
 ## [v0.2.3](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.3) - 2026-12-03
 
 ### Fixed

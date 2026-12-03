@@ -12,8 +12,8 @@
 
 <p>
   <a href="https://schoolops.salgo.io.vn"><img src="https://img.shields.io/badge/Live_Demo-schoolops.salgo.io.vn-8A1538?style=flat-square" alt="Live Demo" /></a>
-  <a href="https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.3"><img src="https://img.shields.io/badge/Release-v0.2.3-6A142D?style=flat-square" alt="Release v0.2.3" /></a>
-  <a href="https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.3"><img src="https://img.shields.io/badge/Sirocco_Core-v0.2.3-0B556B?style=flat-square" alt="Sirocco Core v0.2.3" /></a>
+  <a href="https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.4"><img src="https://img.shields.io/badge/Release-v0.2.4-6A142D?style=flat-square" alt="Release v0.2.4" /></a>
+  <a href="https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.4"><img src="https://img.shields.io/badge/Sirocco_Core-v0.2.4-0B556B?style=flat-square" alt="Sirocco Core v0.2.4" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-1F6FEB?style=flat-square" alt="Apache-2.0" /></a>
   <img src="https://img.shields.io/badge/Playwright_E2E-55%2F55_passed-1F883D?style=flat-square" alt="Playwright E2E 55/55" />
   <img src="https://img.shields.io/badge/Stack-React_19_%2B_Express_%2B_PostgreSQL-334155?style=flat-square" alt="Stack" />
@@ -64,7 +64,7 @@
 
 ## Two-Repository Architecture
 
-SchoolOps pins [Sirocco Core `v0.2.3`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.3) by SHA-256 digest in [`infra/core-dependency.json`](infra/core-dependency.json) instead of vendoring Core source code. Both repositories can be built, audited, backed up (AES-256-GCM pair backup), and upgraded independently.
+SchoolOps pins [Sirocco Core `v0.2.4`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.4) by SHA-256 digest in [`infra/core-dependency.json`](infra/core-dependency.json) instead of vendoring Core source code. Both repositories can be built, audited, backed up (AES-256-GCM pair backup), and upgraded independently.
 
 <div align="center">
   <img src="docs/media/schoolops-architecture.svg" alt="Two-repository architecture separating SchoolOps and Sirocco Core" width="100%" />
@@ -76,7 +76,7 @@ Requires **Node.js 22.16.0** (pinned in [`.nvmrc`](.nvmrc)), **pnpm 11.25.0**, *
 
 ### From Official Release Pair
 
-1. Download `sirocco-schoolops-0.2.3-source.tar.gz` from SchoolOps releases together with `sirocco-core-0.2.3-source.tar.gz` and `sirocco-core-0.2.3.tgz` from Core releases, then verify `SHA256SUMS`.
+1. Download `sirocco-schoolops-0.2.4-source.tar.gz` from SchoolOps releases together with `sirocco-core-0.2.4-source.tar.gz` and `sirocco-core-0.2.4.tgz` from Core releases, then verify `SHA256SUMS`.
 2. Extract SchoolOps, place the two Core files in `/path/to/core-assets`, and run:
 
 ```bash

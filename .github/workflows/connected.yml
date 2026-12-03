@@ -30,7 +30,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p .local/core-assets
-          gh release download core-integration-0.2.3 --pattern "sirocco-core-*" --dir .local/core-assets
+          gh release download core-integration-0.2.4 --pattern "sirocco-core-*" --dir .local/core-assets
           node scripts/prepare-core-dependency.mjs --assets-dir .local/core-assets
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck && pnpm test && pnpm build

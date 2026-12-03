@@ -12,8 +12,8 @@
 
 <p>
   <a href="https://schoolops.salgo.io.vn"><img src="https://img.shields.io/badge/Live_Demo-schoolops.salgo.io.vn-8A1538?style=flat-square" alt="Live Demo" /></a>
-  <a href="https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.3"><img src="https://img.shields.io/badge/Release-v0.2.3-6A142D?style=flat-square" alt="Release v0.2.3" /></a>
-  <a href="https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.3"><img src="https://img.shields.io/badge/Sirocco_Core-v0.2.3-0B556B?style=flat-square" alt="Sirocco Core v0.2.3" /></a>
+  <a href="https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.4"><img src="https://img.shields.io/badge/Release-v0.2.4-6A142D?style=flat-square" alt="Release v0.2.4" /></a>
+  <a href="https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.4"><img src="https://img.shields.io/badge/Sirocco_Core-v0.2.4-0B556B?style=flat-square" alt="Sirocco Core v0.2.4" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-1F6FEB?style=flat-square" alt="Apache-2.0" /></a>
   <img src="https://img.shields.io/badge/Playwright_E2E-55%2F55_passed-1F883D?style=flat-square" alt="Playwright E2E 55/55" />
   <img src="https://img.shields.io/badge/Stack-React_19_%2B_Express_%2B_PostgreSQL-334155?style=flat-square" alt="Stack" />
@@ -71,7 +71,7 @@ Xem chi tiết: [Kiến trúc hệ thống](docs/ARCHITECTURE.md) · [Quản lý
 
 ## Kiến trúc hai kho mã nguồn
 
-SchoolOps ghim [Sirocco Core `v0.2.3`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.3) bằng SHA-256 trong [`infra/core-dependency.json`](infra/core-dependency.json) thay vì gộp mã nguồn Core vào repo ứng dụng. Hai hệ thống chạy trên các container, cơ sở dữ liệu và quy trình nâng cấp độc lập.
+SchoolOps ghim [Sirocco Core `v0.2.4`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.4) bằng SHA-256 trong [`infra/core-dependency.json`](infra/core-dependency.json) thay vì gộp mã nguồn Core vào repo ứng dụng. Hai hệ thống chạy trên các container, cơ sở dữ liệu và quy trình nâng cấp độc lập.
 
 <div align="center">
   <img src="docs/media/schoolops-architecture.svg" alt="Kiến trúc tách lớp hai kho SchoolOps và Sirocco Core" width="100%" />
@@ -120,9 +120,9 @@ flowchart TB
 
 ### 1. Chạy từ bản phát hành chính thức (khuyến nghị)
 
-Cặp tương thích hiện hành: [SchoolOps `v0.2.3`](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.3) + [Sirocco Core `v0.2.3`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.3).
+Cặp tương thích hiện hành: [SchoolOps `v0.2.4`](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.4) + [Sirocco Core `v0.2.4`](https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.4).
 
-1. Tải `sirocco-schoolops-0.2.3-source.tar.gz` từ trang phát hành SchoolOps cùng 2 tệp của Core (`sirocco-core-0.2.3-source.tar.gz` và `sirocco-core-0.2.3.tgz`), sau đó kiểm tra `SHA256SUMS`.
+1. Tải `sirocco-schoolops-0.2.4-source.tar.gz` từ trang phát hành SchoolOps cùng 2 tệp của Core (`sirocco-core-0.2.4-source.tar.gz` và `sirocco-core-0.2.4.tgz`), sau đó kiểm tra `SHA256SUMS`.
 2. Giải nén SchoolOps, đặt 2 tệp Core vào `/path/to/core-assets`, rồi chạy từ thư mục SchoolOps:
 
 ```bash
@@ -186,9 +186,9 @@ sirocco-schoolops/
 
 ## Bảo đảm kỹ thuật và Kiểm chứng
 
-| Tiêu chí | Hiện thực trên SchoolOps `v0.2.3` | Bằng chứng |
+| Tiêu chí | Hiện thực trên SchoolOps `v0.2.4` | Bằng chứng |
 | --- | --- | --- |
-| **Tách lớp Core — App** | Giữ UI React 19, Express API và PostgreSQL riêng; ghim Core `v0.2.3` qua SHA-256 trong `infra/core-dependency.json` | [CONNECTED-CORE.md](docs/CONNECTED-CORE.md) · [`infra/core-dependency.json`](infra/core-dependency.json) |
+| **Tách lớp Core — App** | Giữ UI React 19, Express API và PostgreSQL riêng; ghim Core `v0.2.4` qua SHA-256 trong `infra/core-dependency.json` | [CONNECTED-CORE.md](docs/CONNECTED-CORE.md) · [`infra/core-dependency.json`](infra/core-dependency.json) |
 | **Phân quyền hai tầng** | Tách quyền `admin` SchoolOps khỏi quyền quản trị danh tính Core; chuẩn HTTP `403`/`404`/`503`; hoàn tác khi Core từ chối trước side-effect | [ACCOUNT-ADMIN.md](docs/ACCOUNT-ADMIN.md) · [`scripts/test-accounts.mjs`](scripts/test-accounts.mjs) |
 | **Quy trình & Kiểm dịch** | G01 6 bước (có trả bổ sung / trả xử lý), khóa `X-Task-Id` theo vòng và chặn nghiệm thu khi chưa qua ClamAV | [G01-V4.md](docs/G01-V4.md) · [OPERATIONS-V4-QR-SMTP.md](docs/OPERATIONS-V4-QR-SMTP.md) |
 | **An toàn dữ liệu & ACL** | G03 cô lập từng hồ sơ khỏi cả G01 lẫn `admin`, ghi nhật ký truy cập `access log` | [ACCESS-MATRIX.md](docs/verification/ACCESS-MATRIX.md) · [`tests/e2e/safety.spec.ts`](tests/e2e/safety.spec.ts) |
