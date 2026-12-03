@@ -15,7 +15,7 @@ let contacts = [{ id: "11111111-1111-4111-8111-111111111111", name: "Nguyễn An
 const packs = { items: [{ id: "g01-current", packId: "g01", version: "4.0.0", active: true, checksum: "test-checksum", definitionId: "test-definition" }, { id: "g01-old", packId: "g01", version: "3.0.0", active: false, checksum: "test-old-checksum", definitionId: "test-old-definition" }, { id: "g03-current", packId: "g03", version: "3.0.0", active: true, checksum: "test-safety-checksum", definitionId: "test-safety-definition" }], events: [{ id: "1", packId: "g01", version: "4.0.0", action: "activated", errors: [], createdAt: status.asOf }] };
 const accountData = { items: [], existingMembers: [], pending: [], events: [], roles: ["reporter", "coordinator", "technician", "approver", "admin", "safety_reporter", "safety_officer"], teams: [{ id: "facilities", name: "Tổ cơ sở vật chất" }], connection: { provider: "sirocco-core", issuer: "http://identity.test/realms/sirocco", verified: true } };
 let deny = false, offline = false, stale = false, empty = false, coreOffline = false;
-let coreAccountDenied = false;
+let coreAccountDenied = false, coreMembershipDenied = false, coreAccountUnavailable = false;
 const writes = [], calls = [], errors = [], checks = [];
 const page = await browser.newPage({ viewport: { width: 1440, height: 1050 } });
 page.on("pageerror", e => errors.push(e.message));
@@ -25,9 +25,15 @@ await page.route("**/api/**", async route => {
   const json = (body, code = 200) => route.fulfill({ status: code, contentType: "application/json", body: JSON.stringify(body) });
   if (deny) return json({ error: { message: "Quyền quản trị đã bị thu hồi" } }, 403);
   if (path === "/api/operations/runtime") return json({ schoolops: { version: "0.2.0-rc.7", sourceRevision: "schoolops-sha" }, core: coreOffline ? { status: "unavailable" } : { status: "connected", version: "0.1.0-rc.99", sourceRevision: "core-sha" } });
-  if (path === "/api/admin/accounts") {
+  if (path === "/api/admin/accounts" || path === "/api/admin/accounts/retry") {
     if (coreAccountDenied) {
-      return json({ error: { code: "IDENTITY_ADMIN_REQUIRED", message: "Mục này cần quyền quản trị Core. Hãy liên hệ người vận hành để được cấp quyền Core, sau đó thử lại." } }, 503);
+      return json({ error: { code: "IDENTITY_ADMIN_REQUIRED", message: "Mục này cần quyền quản trị Core. Hãy liên hệ người vận hành để được cấp quyền Core, sau đó thử lại." } }, 403);
+    }
+    if (coreMembershipDenied) {
+      return json({ error: { code: "CORE_MEMBERSHIP_REQUIRED", message: "Tài khoản chưa được cấp hoặc đã bị thu hồi quyền quản trị Core. Hãy liên hệ người vận hành để được cấp quyền Core, sau đó thử lại." } }, 403);
+    }
+    if (coreAccountUnavailable) {
+      return json({ error: { code: "ACCOUNT_CORE_UNAVAILABLE", message: "Chưa xác nhận được kết quả tại Core. Tài khoản đang đồng bộ được giữ khóa; dùng Đồng bộ lại để tiếp tục." } }, 503);
     }
     if (req.method() === "GET") return json(accountData);
     const body = req.postDataJSON(); writes.push({ path, body });
@@ -130,10 +136,14 @@ try {
   await page.keyboard.press("Escape"); await editAccount.waitFor({ state: "hidden" });
   checks.push("Account creation requires team assignment, protects unsaved credentials, works at 360px and edits roles without exposing passwords");
   coreAccountDenied = true;
+  await page.setViewportSize({ width: 1440, height: 1050 });
   await page.getByRole("button", { name: "Làm mới dữ liệu" }).click();
   await expect(page.getByRole("alert")).toContainText("Mục này cần quyền quản trị Core");
   await expect(page.getByRole("button", { name: "Tạo tài khoản", exact: true })).toHaveCount(0);
   await expect(page.getByText("new-ui-user", { exact: true })).toHaveCount(0);
+  await fits();
+  await page.screenshot({ path: fileURLToPath(new URL("accounts-core-permission-desktop.png", output)), fullPage: true });
+  await page.setViewportSize({ width: 360, height: 800 });
   await fits();
   await page.screenshot({ path: fileURLToPath(new URL("accounts-core-permission-mobile.png", output)), fullPage: true });
   await nav("Vận hành");
@@ -143,7 +153,69 @@ try {
   coreAccountDenied = false;
   await page.getByRole("button", { name: "Thử lại" }).click();
   await expect(page.getByRole("button", { name: "Tạo tài khoản", exact: true })).toBeVisible();
-  checks.push("Core account denial hides the account list and leaves the rest of the admin portal accessible");
+  checks.push("Core 403 account denial hides the account list and leaves the rest of the admin portal accessible");
+  // T3.2 (Q4 tạo mới): mở dialog tạo tài khoản rồi thu hồi quyền Core trước khi lưu.
+  await page.getByRole("button", { name: "Tạo tài khoản", exact: true }).click();
+  const revokedCreate = page.getByRole("dialog", { name: "Tạo tài khoản mới" });
+  await revokedCreate.getByLabel("Tên đăng nhập", { exact: true }).fill("revoked-mid-dialog");
+  await revokedCreate.getByLabel("Họ tên", { exact: true }).fill("Kiểm thử thu hồi");
+  await revokedCreate.getByLabel("Email", { exact: true }).fill("revoked-mid-dialog@example.org");
+  await revokedCreate.getByLabel(/^Mật khẩu ban đầu/).fill("Strong-Unique-Password!2026");
+  await revokedCreate.getByLabel("Lý do cấp / thay đổi quyền").fill("Kiểm thử thu hồi quyền Core lúc đang mở biểu mẫu");
+  coreAccountDenied = true;
+  page.once("dialog", d => d.accept());
+  await revokedCreate.getByRole("button", { name: "Tạo và liên kết Core" }).click();
+  await expect(revokedCreate.getByRole("alert")).toContainText("Mục này cần quyền quản trị Core");
+  assert.equal(await revokedCreate.getByText(/Yêu cầu đang chờ đồng bộ/).count(), 0);
+  assert.equal(await revokedCreate.getByRole("button", { name: "Tạo và liên kết Core" }).isDisabled(), true);
+  await revokedCreate.getByRole("button", { name: "Đóng", exact: true }).click();
+  await revokedCreate.waitFor({ state: "hidden" });
+  await expect(page.getByRole("alert")).toContainText("Mục này cần quyền quản trị Core");
+  await expect(page.getByRole("button", { name: "Tạo tài khoản", exact: true })).toHaveCount(0);
+  await expect(page.getByText("new-ui-user", { exact: true })).toHaveCount(0);
+  await nav("Vận hành");
+  await expect(page.getByRole("heading", { name: "Vận hành", exact: true })).toBeVisible();
+  await nav("Tài khoản & phân quyền");
+  coreAccountDenied = false;
+  await page.getByRole("button", { name: "Thử lại" }).click();
+  await expect(page.getByRole("button", { name: "Phân quyền new-ui-user" })).toBeVisible();
+  // T3.3 (Q4 sửa tài khoản): thu hồi membership Core (403 CORE_MEMBERSHIP_REQUIRED) lúc đang mở biểu mẫu phân quyền.
+  await page.getByRole("button", { name: "Phân quyền new-ui-user" }).click();
+  const revokedEdit = page.getByRole("dialog", { name: "Phân quyền tài khoản" });
+  await revokedEdit.getByLabel("Lý do cấp / thay đổi quyền").fill("Kiểm thử thu hồi membership Core khi lưu phân quyền");
+  coreMembershipDenied = true;
+  page.once("dialog", d => d.accept());
+  await revokedEdit.getByRole("button", { name: "Lưu phân quyền" }).click();
+  await expect(revokedEdit.getByRole("alert")).toContainText("Tài khoản chưa được cấp hoặc đã bị thu hồi quyền quản trị Core");
+  assert.equal(await revokedEdit.getByText(/Yêu cầu đang chờ đồng bộ/).count(), 0);
+  await revokedEdit.getByRole("button", { name: "Đóng", exact: true }).click();
+  await revokedEdit.waitFor({ state: "hidden" });
+  await expect(page.getByRole("alert")).toContainText("Tài khoản chưa được cấp hoặc đã bị thu hồi quyền quản trị Core");
+  await expect(page.getByRole("button", { name: "Tạo tài khoản", exact: true })).toHaveCount(0);
+  await expect(page.getByText("new-ui-user", { exact: true })).toHaveCount(0);
+  coreMembershipDenied = false;
+  await page.getByRole("button", { name: "Thử lại" }).click();
+  await expect(page.getByRole("button", { name: "Tạo tài khoản", exact: true })).toBeVisible();
+  // T3.4: Mất kết nối Core thật sự (503 ACCOUNT_CORE_UNAVAILABLE) vẫn giữ form và bật chế độ Đồng bộ lại.
+  await page.getByRole("button", { name: "Tạo tài khoản", exact: true }).click();
+  const offlineCreate = page.getByRole("dialog", { name: "Tạo tài khoản mới" });
+  await offlineCreate.getByLabel("Tên đăng nhập", { exact: true }).fill("offline-retry-user");
+  await offlineCreate.getByLabel("Họ tên", { exact: true }).fill("Kiểm thử mất mạng");
+  await offlineCreate.getByLabel("Email", { exact: true }).fill("offline-retry-user@example.org");
+  await offlineCreate.getByLabel(/^Mật khẩu ban đầu/).fill("Strong-Unique-Password!2026");
+  await offlineCreate.getByLabel("Lý do cấp / thay đổi quyền").fill("Kiểm thử giữ requestId khi Core mất kết nối");
+  coreAccountUnavailable = true;
+  page.once("dialog", d => d.accept());
+  await offlineCreate.getByRole("button", { name: "Tạo và liên kết Core" }).click();
+  const retryDialog = page.getByRole("dialog", { name: "Tiếp tục đồng bộ tài khoản" });
+  await expect(retryDialog.getByRole("alert")).toContainText("Chưa xác nhận được kết quả tại Core");
+  await expect(retryDialog.getByText(/Yêu cầu đang chờ đồng bộ/)).toBeVisible();
+  await expect(retryDialog.getByRole("button", { name: "Đồng bộ lại" })).toBeVisible();
+  coreAccountUnavailable = false;
+  page.once("dialog", d => d.accept());
+  await retryDialog.getByRole("button", { name: "Đóng", exact: true }).click();
+  await retryDialog.waitFor({ state: "hidden" });
+  checks.push("Mid-dialog Core revocation clears stale list and controls without false retry mode, while true network outage preserves retry state");
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.setViewportSize({ width: 360, height: 800 });
   for (const label of ["Tổng quan", "Vận hành", "Người nhận email", "Gói nghiệp vụ", "Cơ sở & danh mục"]) {

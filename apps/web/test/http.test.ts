@@ -2,7 +2,14 @@
 // See LICENSE and NOTICE in the repository root.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ApiError, authenticatedRequest, decodeResponse, isVerifiedAccessDenial } from "../src/http.js";
+import {
+  ApiError,
+  authenticatedRequest,
+  decodeResponse,
+  isAdminPortalAccessDenial,
+  isCoreAccountAccessDenial,
+  isVerifiedAccessDenial,
+} from "../src/http.js";
 
 test("refresh failure gives sign-in guidance and never dispatches a mutation", async () => {
   let calls = 0;
@@ -52,6 +59,50 @@ test("only access denials received from HTTP are classified as verified permissi
   );
   for (const error of [new Error("Network failed"), new ApiError("server", 503), new ApiError("refresh failed", 401, 0, "session")])
     assert.equal(isVerifiedAccessDenial(error), false);
+});
+
+test("Core account permission denials stay local to account management instead of closing the admin portal", async () => {
+  for (const code of ["IDENTITY_ADMIN_REQUIRED", "CORE_MEMBERSHIP_REQUIRED"]) {
+    await assert.rejects(
+      decodeResponse(Response.json({ error: { code, message: "Thiếu quyền Core" } }, { status: 403 })),
+      error =>
+        isVerifiedAccessDenial(error) &&
+        isCoreAccountAccessDenial(error) &&
+        !isAdminPortalAccessDenial(error),
+    );
+  }
+  for (const code of ["ACCOUNT_NOT_MANAGED", "ACCOUNT_REQUEST_NOT_FOUND"]) {
+    await assert.rejects(
+      decodeResponse(Response.json({ error: { code, message: "Không tìm thấy" } }, { status: 404 })),
+      error =>
+        isVerifiedAccessDenial(error) &&
+        !isCoreAccountAccessDenial(error) &&
+        !isAdminPortalAccessDenial(error),
+    );
+  }
+  for (const [status, code] of [
+    [403, "ACCOUNT_ADMIN_REQUIRED"],
+    [403, "MEMBERSHIP_DISABLED"],
+    [401, "INVALID_TOKEN"],
+    [403, undefined],
+  ] as const) {
+    await assert.rejects(
+      decodeResponse(Response.json({ error: { ...(code ? { code } : {}), message: "Mất quyền SchoolOps" } }, { status })),
+      error => isAdminPortalAccessDenial(error) && !isCoreAccountAccessDenial(error),
+    );
+  }
+  for (const code of ["CONNECTOR_SCOPE_DENIED", "INVALID_CONNECTOR", "IDENTITY_NOT_CONFIGURED", "ACCOUNT_CORE_AUTH_MISMATCH"]) {
+    await assert.rejects(
+      decodeResponse(Response.json({ error: { code, message: "Lỗi cấu hình Core" } }, { status: 503 })),
+      error => isCoreAccountAccessDenial(error) && !isAdminPortalAccessDenial(error),
+    );
+  }
+  await assert.rejects(
+    decodeResponse(Response.json({ error: { code: "ACCOUNT_CORE_UNAVAILABLE", message: "Mất kết nối Core" } }, { status: 503 })),
+    error => !isCoreAccountAccessDenial(error) && !isAdminPortalAccessDenial(error),
+  );
+  assert.equal(isCoreAccountAccessDenial(new Error("Network failed")), false);
+  assert.equal(isAdminPortalAccessDenial(new Error("Network failed")), false);
 });
 
 test("one valid request preserves body, idempotency key and file content type without automatic replay", async () => {

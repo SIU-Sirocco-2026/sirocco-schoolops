@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { useEffect, useRef, useState } from "react";
+import { IconMail, IconX } from "@tabler/icons-react";
 import type { WorkspaceRequest } from "./FacilityFacts.js";
 import { isVerifiedAccessDenial } from "./http.js";
 import "./email-preferences.css";
@@ -59,21 +60,24 @@ export function EmailPreferences({ request }: { request: WorkspaceRequest }) {
     } finally { setBusy(false); }
   }
   return <>
-    <button type="button" className="email-preferences-trigger" onClick={() => setOpen(true)}>Email của tôi</button>
+    <button type="button" className="email-preferences-trigger" onClick={() => setOpen(true)}><IconMail size={16} stroke={1.75} aria-hidden="true" />Email của tôi</button>
     <dialog ref={dialog} className="email-preferences-dialog" aria-labelledby="email-preferences-title" onCancel={event => { event.preventDefault(); close(); }}>
       <form onSubmit={save}>
-        <h2 id="email-preferences-title">Email nhận thông báo</h2>
-        <p>Đặt địa chỉ nhận thư cho tài khoản đang đăng nhập. Thay đổi này không đổi email đăng nhập.</p>
+        <div className="email-preferences-head">
+          <h2 id="email-preferences-title">Email nhận thông báo</h2>
+          <button type="button" className="email-preferences-close" aria-label="Đóng" onClick={close} disabled={busy}><IconX size={18} aria-hidden="true" /></button>
+        </div>
+        <p className="email-preferences-lead">Đặt địa chỉ nhận thư cho tài khoản đang đăng nhập. Thay đổi này không đổi email đăng nhập.</p>
         {saved && !denied && <>
-          {!saved.emailSupported && <p>Vai trò hiện tại chưa có sự kiện gửi email. Bạn vẫn có thể lưu địa chỉ; thư chỉ gửi khi có sự kiện và quyền phù hợp.</p>}
-          <label htmlFor="personal-notification-email">Email của bạn</label>
+          {!saved.emailSupported && <p className="email-preferences-note">Vai trò hiện tại chưa có sự kiện gửi email. Bạn vẫn có thể lưu địa chỉ; thư chỉ gửi khi có sự kiện và quyền phù hợp.</p>}
+          <label className="email-preferences-label" htmlFor="personal-notification-email">Email của bạn</label>
           <input id="personal-notification-email" type="email" autoComplete="email" maxLength={254} required value={email} disabled={busy || stale} onChange={event => { setEmail(event.target.value); setMessage(""); }} />
-          <label className="email-preferences-consent"><input type="checkbox" checked={optedIn} disabled={busy || stale} onChange={event => { setOptedIn(event.target.checked); setMessage(""); }} />Tôi đồng ý nhận thông báo SchoolOps tại địa chỉ này.</label>
-          <p>Bỏ chọn để ngừng nhận email. Việc lưu địa chỉ không tự gửi thư xác minh.</p>
+          <label className="email-preferences-consent"><input type="checkbox" checked={optedIn} disabled={busy || stale} onChange={event => { setOptedIn(event.target.checked); setMessage(""); }} /><span>Tôi đồng ý nhận thông báo SchoolOps tại địa chỉ này.</span></label>
+          <p className="email-preferences-hint">Bỏ chọn để ngừng nhận email. Việc lưu địa chỉ không tự gửi thư xác minh.</p>
         </>}
-        {error && <p role="alert">{error}</p>}
-        {message && <p role="status">{message}</p>}
-        {busy && <p role="status">Đang xử lý…</p>}
+        {error && <p className="email-preferences-alert" role="alert">{error}</p>}
+        {message && <p className="email-preferences-status" role="status">{message}</p>}
+        {busy && <p className="email-preferences-hint" role="status">Đang xử lý…</p>}
         <div className="email-preferences-actions">
           <button type="button" onClick={close} disabled={busy}>Đóng</button>
           <button type="button" onClick={() => void load()} disabled={busy || denied}>Tải lại</button>

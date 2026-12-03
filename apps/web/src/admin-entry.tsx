@@ -48,7 +48,7 @@ function AdminEntry() {
   }, []);
   if (loading) return <div className="admin-app adm-auth-screen"><LoadingState /></div>;
   if (error) return <div className="admin-app adm-auth-screen"><ErrorState error={error} retry={() => window.location.reload()} /></div>;
-  if (!user) return <div className="admin-app adm-auth-screen"><div className="adm-auth-card">{institution?.branding?.logoUrl && <img className="adm-login-logo" src={institution.branding.logoUrl} alt={institution.shortName} />}<p className="adm-eyebrow">QUẢN TRỊ SCHOOLOPS</p><h1>Không gian quản trị</h1><p>Quản lý tài khoản, phân quyền, theo dõi vận hành và cấu hình hệ thống.</p><button className="adm-button adm-primary" onClick={() => void session.login({ redirectUri: window.location.href })}>Đăng nhập quản trị</button><a href="/">Về trang chủ</a></div></div>;
+  if (!user) return <div className="admin-app adm-auth-screen"><div className="adm-auth-card">{institution?.branding?.logoUrl && <img className="adm-login-logo" src={institution.branding.logoUrl} alt={institution.shortName} />}<h1>Cổng quản trị SchoolOps</h1><p>Quản lý tài khoản, phân quyền, theo dõi vận hành và cấu hình hệ thống.</p><button className="adm-button adm-primary" onClick={() => void session.login({ redirectUri: window.location.href })}>Đăng nhập quản trị</button><a href="/">Về trang chủ</a></div></div>;
   return <AdminWorkspace request={request} user={user} institution={institution} enabledPacks={enabledPacks} logout={() => void session.logout({ redirectUri: window.location.origin + "/admin.html" })} />;
 }
 createRoot(document.getElementById("root")!).render(<AdminEntry />);

@@ -29,16 +29,40 @@ export class AccountCoreClient implements AccountCore {
       const messages: Record<string, string> = {
         IDENTITY_NOT_CONFIGURED: "Core chưa được cấu hình dịch vụ quản lý danh tính.",
         CONNECTOR_SCOPE_DENIED: "Kết nối SchoolOps chưa được Core cấp quyền quản lý tài khoản.",
+        INVALID_CONNECTOR: "Kết nối SchoolOps chưa được Core xác thực. Kiểm tra cấu hình connector.",
+        ACCOUNT_CORE_AUTH_MISMATCH: "Core chưa xác thực được phiên đăng nhập từ SchoolOps. Kiểm tra cấu hình issuer/audience hoặc đăng nhập lại.",
         IDENTITY_ADMIN_REQUIRED: "Mục này cần quyền quản trị Core. Hãy liên hệ người vận hành để được cấp quyền Core, sau đó thử lại.",
+        CORE_MEMBERSHIP_REQUIRED: "Tài khoản chưa được cấp hoặc đã bị thu hồi quyền quản trị Core. Hãy liên hệ người vận hành để được cấp quyền Core, sau đó thử lại.",
+        ACCOUNT_NOT_MANAGED: "Tài khoản chưa thuộc luồng quản lý Core này.",
+        ACCOUNT_CORE_UNAVAILABLE: "Core chưa hỗ trợ hoặc chưa sẵn sàng cho dịch vụ quản lý tài khoản.",
         IDENTITY_USERNAME_EXISTS: "Tên đăng nhập hoặc email đã tồn tại tại Core. Không tự liên kết vào tài khoản có sẵn.",
         INITIAL_PASSWORD_REQUIRED: "Danh tính chưa được tạo. Nhập mật khẩu ban đầu để đồng bộ tiếp.",
         STALE_ACCOUNT: "Tài khoản đã thay đổi hoặc đang đồng bộ. Tải lại trước khi lưu.",
         IDENTITY_BINDING_CONFLICT: "Không xác minh được liên kết danh tính. Tài khoản được giữ khóa để kiểm tra.",
         IDENTITY_INPUT_REJECTED: "Core từ chối dữ liệu. Kiểm tra thông tin và chính sách mật khẩu.",
       };
-      // Lỗi xác thực từ Core chỉ áp dụng cho thao tác quản lý tài khoản.
-      const status = [401, 403, 404].includes(response.status) ? 503 : response.status;
-      throw new HttpError(status, error.code && /^[A-Z_]{1,80}$/.test(error.code) ? error.code : "ACCOUNT_CORE_ERROR", messages[error.code || ""] || "Core chưa hoàn tất đồng bộ tài khoản. Giữ yêu cầu hiện tại và thử đồng bộ lại.");
+      // Giữ đúng ngữ nghĩa HTTP: 403 cho thiếu quyền Core của người dùng, 404 cho bản ghi không thuộc luồng quản lý,
+      // và 503 cho lỗi cấu hình/kết nối giữa SchoolOps và Core.
+      const rawCode = error.code && /^[A-Z_]{1,80}$/.test(error.code) ? error.code : undefined;
+      let code = rawCode || "ACCOUNT_CORE_ERROR";
+      let status = response.status;
+      if (response.status === 403 && rawCode === "MEMBERSHIP_DISABLED") {
+        code = "CORE_MEMBERSHIP_REQUIRED";
+        status = 403;
+      } else if (response.status === 403 && rawCode === "IDENTITY_ADMIN_REQUIRED") {
+        status = 403;
+      } else if (response.status === 404 && rawCode === "ACCOUNT_NOT_MANAGED") {
+        status = 404;
+      } else if (response.status === 401 && (rawCode === "INVALID_TOKEN" || rawCode === "UNAUTHENTICATED")) {
+        code = "ACCOUNT_CORE_AUTH_MISMATCH";
+        status = 503;
+      } else if (response.status === 401 || response.status === 403) {
+        status = 503;
+      } else if (response.status === 404) {
+        code = "ACCOUNT_CORE_UNAVAILABLE";
+        status = 503;
+      }
+      throw new HttpError(status, code, messages[code] || "Core chưa hoàn tất đồng bộ tài khoản. Giữ yêu cầu hiện tại và thử đồng bộ lại.");
     }
     return await response.json() as T;
   }
@@ -96,10 +120,28 @@ export function accountAdminRouter(pool: pg.Pool, core: AccountCore = new Accoun
     res.json({ items, existingMembers: members.rows.filter(m => !m.core_id).map(m => ({ id: m.id, username: m.username, name: m.name, roles: m.roles, enabled: m.enabled })), teams: teams.rows, roles: accountRoles, events: events.rows,
       pending: operations.rows.filter(o => !items.some(a => a.pendingRequestId === o.request_id)).map(o => ({ requestId: o.request_id, input: o.input })), connection: { provider: remote.provider, issuer: remote.issuer, verified: true } });
   });
+  const preEffectCoreDenials = new Set([
+    "IDENTITY_ADMIN_REQUIRED",
+    "CORE_MEMBERSHIP_REQUIRED",
+    "CONNECTOR_SCOPE_DENIED",
+    "INVALID_CONNECTOR",
+    "IDENTITY_NOT_CONFIGURED",
+    "ACCOUNT_CORE_AUTH_MISMATCH",
+    "ACCOUNT_CORE_REQUIRED",
+    "ACCOUNT_CORE_CONFIGURATION",
+    "ACCOUNT_NOT_MANAGED",
+    "ACCOUNT_SELF_CHANGE",
+    "STALE_ACCOUNT",
+    "ACCOUNT_IDENTITY_IMMUTABLE",
+  ]);
   async function apply(req: Request, actor: string, raw: unknown, retry = false) {
     const db = await pool.connect();
     let transaction = false;
     let currentRequest: string | undefined;
+    let createdOperation = false;
+    let lockedTargetSubjectId: string | undefined;
+    let restoreTargetEnabled = false;
+    let prepareSucceeded = false;
     try {
       await db.query("SELECT pg_advisory_lock(731049)");
       if (!(await db.query("SELECT 1 FROM memberships WHERE subject_id=$1 AND enabled AND 'admin'=ANY(roles)", [actor])).rowCount) throw new HttpError(403, "ACCOUNT_ADMIN_REQUIRED", "Quyền quản trị đã thay đổi.");
@@ -125,15 +167,19 @@ export function accountAdminRouter(pool: pg.Pool, core: AccountCore = new Accoun
         if (!operation && current.core_revision !== input.revision) throw new HttpError(409, "STALE_ACCOUNT", "Tài khoản đã thay đổi. Tải lại trước khi lưu.");
         if (!operation && (await db.query("SELECT 1 FROM account_provisioning WHERE account_id=$1 AND state='pending'", [input.accountId])).rowCount) throw new HttpError(409, "ACCOUNT_SYNC_PENDING", "Tài khoản có yêu cầu đang đồng bộ. Hoàn tất yêu cầu đó trước.");
         if (!operation && current.enabled && current.roles.includes("admin") && (!input.enabled || !input.roles.includes("admin")) && (await db.query("SELECT 1 FROM memberships WHERE enabled AND 'admin'=ANY(roles) AND subject_id<>$1 LIMIT 1", [current.subject_id])).rowCount === 0) throw new HttpError(409, "LAST_ADMIN", "Không thể thu hồi quản trị viên hoạt động cuối cùng.");
+        lockedTargetSubjectId = current.subject_id;
+        restoreTargetEnabled = Boolean(current.enabled);
       } else if (!operation && !password) throw new HttpError(400, "INITIAL_PASSWORD_REQUIRED", "Nhập mật khẩu ban đầu tối thiểu 12 ký tự.");
       await db.query("BEGIN"); transaction = true;
       if (!operation) {
         operation = (await db.query<Stored>("INSERT INTO account_provisioning(request_id,actor_id,input,request_hash,account_id) VALUES($1,$2,$3,$4,$5) RETURNING *", [input.requestId, actor, JSON.stringify(safe), fingerprint(safe), input.accountId || null])).rows[0]!;
+        createdOperation = true;
       }
       if (input.accountId) await db.query("UPDATE memberships SET enabled=false WHERE subject_id=(SELECT subject_id FROM managed_accounts WHERE core_id=$1)", [input.accountId]);
       await db.query("COMMIT"); transaction = false;
       const { teamIds, ...coreInput } = input;
       let account = await core.call<CoreAccount>(token(req), "/accounts/prepare", coreInput);
+      prepareSucceeded = true;
       if (account.issuer !== expectedIssuer || !account.subjectId || !z.uuid().safeParse(account.subjectId).success || account.requestId !== input.requestId || account.username !== input.username || JSON.stringify([...account.roles].sort()) !== JSON.stringify([...input.roles].sort())) throw new HttpError(503, "ACCOUNT_BINDING_INVALID", "Core trả về liên kết danh tính chưa hợp lệ. Không kích hoạt tài khoản.");
       await db.query("BEGIN"); transaction = true;
       await db.query("SELECT pg_advisory_xact_lock(731043)");
@@ -160,7 +206,15 @@ export function accountAdminRouter(pool: pg.Pool, core: AccountCore = new Accoun
       return result;
     } catch (e) {
       if (transaction) { await db.query("ROLLBACK"); transaction = false; }
-      if (currentRequest && e instanceof HttpError && e.code === "IDENTITY_USERNAME_EXISTS") await db.query("UPDATE account_provisioning SET state='failed' WHERE request_id=$1 AND state='pending'", [currentRequest]);
+      if (currentRequest && !prepareSucceeded && createdOperation && e instanceof HttpError && preEffectCoreDenials.has(e.code)) {
+        // Core từ chối trước mọi thay đổi danh tính: hoàn tác khóa tạm và xóa bản ghi pending mới chèn.
+        await db.query("BEGIN"); transaction = true;
+        if (lockedTargetSubjectId && restoreTargetEnabled) await db.query("UPDATE memberships SET enabled=true WHERE subject_id=$1", [lockedTargetSubjectId]);
+        await db.query("DELETE FROM account_provisioning WHERE request_id=$1 AND state='pending'", [currentRequest]);
+        await db.query("COMMIT"); transaction = false;
+      } else if (currentRequest && e instanceof HttpError && e.code === "IDENTITY_USERNAME_EXISTS") {
+        await db.query("UPDATE account_provisioning SET state='failed' WHERE request_id=$1 AND state='pending'", [currentRequest]);
+      }
       throw e;
     } finally {
       if (transaction) await db.query("ROLLBACK");

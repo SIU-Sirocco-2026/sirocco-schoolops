@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.2.3](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.3) - 2026-12-03
+
+### Fixed
+
+- Chuẩn hóa mã HTTP của `/api/admin/accounts`: trả đúng `403` (`IDENTITY_ADMIN_REQUIRED`, `CORE_MEMBERSHIP_REQUIRED`) khi quản trị viên SchoolOps thiếu hoặc bị thu hồi quyền quản trị Core, giữ `404` cho `ACCOUNT_NOT_MANAGED`, và chỉ dùng `503` cho lỗi cấu hình hoặc gián đoạn kết nối giữa hai dịch vụ (`CONNECTOR_SCOPE_DENIED`, `INVALID_CONNECTOR`, `ACCOUNT_CORE_AUTH_MISMATCH`, `ACCOUNT_CORE_UNAVAILABLE`).
+- Tách bộ lọc từ chối quyền cổng quản trị (`isAdminPortalAccessDenial`) khỏi `isVerifiedAccessDenial` ở frontend để lỗi thiếu quyền Core chỉ giới hạn trong mục **Tài khoản & phân quyền**, không làm đóng phiên quản trị SchoolOps.
+- Hoàn tác ngay trạng thái khóa tạm và bản ghi `account_provisioning` mới tạo nếu Core từ chối trước khi thay đổi danh tính, ngăn việc admin thiếu quyền Core làm khóa oan tài khoản đang hoạt động hoặc để lại bản ghi `pending` treo.
+- Sửa lỗi dữ liệu cũ và nút **Tạo tài khoản** còn hiển thị sau khi bị thu hồi quyền Core trong lúc mở biểu mẫu tạo/phân quyền (`AccountAdministration`); không bật nhầm trạng thái chờ đồng bộ khi bị từ chối quyền, đồng thời giữ nguyên chế độ đồng bộ lại khi thực sự mất kết nối mạng.
+- Chặn `scripts/backup-pair.mjs` nhận nhầm commit của repo cha SchoolOps khi thư mục Core là bản giải nén gói nguồn không có `.git` độc lập (`resolveCoreCheckout` dùng `GIT_CEILING_DIRECTORIES`, `--show-toplevel` và `--git-common-dir`).
+
+### Changed
+
+- Thiết kế lại Cổng quản trị (`/admin.html`) và hộp thoại **Email của tôi** theo ngôn ngữ **SIU Liquid Glass** thống nhất với không gian tác nghiệp: thanh bên và thanh công cụ kính mờ nổi, giữ logo SIU gốc trong suốt, mục đang chọn dùng chữ đậm màu thương hiệu, bỏ nhãn thừa/thẻ lồng nhau, gộp dải chỉ số vận hành 4 cột liền mạch (`tabular-nums`) và neo chân trang cố định ở đáy.
+- Cập nhật `README.md`, `README.en.md` và `docs/ACCOUNT-ADMIN.md` đồng bộ phiên bản `v0.2.3` kết nối Sirocco Core `v0.2.3`.
+
 ## [v0.2.2](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.2) - 2026-12-02
 
 - Tài khoản quản trị vào trang **Tổng quan** sau khi đăng nhập. Các liên kết quản trị cũ mở mục tương ứng trong cổng quản trị. Liên kết hồ sơ vẫn mở không gian tác nghiệp.

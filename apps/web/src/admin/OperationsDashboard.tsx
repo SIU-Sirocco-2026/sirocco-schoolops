@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { useState } from "react";
-import { IconActivity, IconDatabase, IconFileCheck, IconMail } from "@tabler/icons-react";
+import { IconActivity, IconAlertTriangle, IconCircleCheck, IconDatabase, IconFileCheck, IconMail } from "@tabler/icons-react";
 import { alertNames, attentionStates, dateTime, pendingCount, stateNames, waitingTime, type OperationsStatus, type Queue } from "./data.js";
 import { EmptyState, Panel, StatusBadge } from "./components.js";
 
@@ -11,11 +11,11 @@ export function OperationsFacts({ status }: { status: OperationsStatus }) {
     { title: "Quét tệp", value: `${pendingCount(status.scans)}`, detail: "Tệp chờ xử lý hoặc cần kiểm tra", Icon: IconFileCheck, good: !status.alerts.includes("SCAN_BACKLOG") },
     { title: "Gửi thông báo", value: `${pendingCount(status.notifications)}`, detail: status.smtpEnabled ? "Email đang bật" : "Email đang tắt", Icon: IconMail, good: !status.alerts.includes("NOTIFICATION_BACKLOG") },
   ];
-  return <div className="adm-metrics">{cards.map(({ title, value, detail, Icon, good }) => <section className="adm-metric" key={title}><div className="adm-metric-label"><span>{title}</span><Icon size={20} aria-hidden="true" /></div><strong>{value}</strong><div><StatusBadge tone={good ? "good" : "warn"}>{good ? "Ổn định" : "Cần chú ý"}</StatusBadge></div><p>{detail}</p></section>)}</div>;
+  return <div className="adm-metrics">{cards.map(({ title, value, detail, Icon, good }) => <section className={`adm-metric${good ? "" : " adm-metric-warn"}`} key={title}><div className="adm-metric-label"><span><span className={`adm-dot adm-dot-${good ? "good" : "warn"}`} aria-hidden="true" />{title}</span><Icon size={17} stroke={1.65} aria-hidden="true" /></div><div className="adm-metric-value"><strong>{value}</strong>{!good && <StatusBadge tone="warn">Cần chú ý</StatusBadge>}</div><p>{detail}</p></section>)}</div>;
 }
 export function AlertPanel({ status }: { status: OperationsStatus }) {
-  return <Panel title="Cảnh báo cần xử lý" aside={<StatusBadge tone={status.alerts.length ? "warn" : "good"}>{status.alerts.length ? `${status.alerts.length} cảnh báo` : "Không có cảnh báo"}</StatusBadge>}>
-    {status.alerts.length ? <ul className="adm-alert-list">{status.alerts.map(a => <li key={a}><span className="adm-alert-mark">!</span><div><strong>{alertNames[a] || "Hệ thống cần kiểm tra"}</strong><p>Mở trang Vận hành để xem trạng thái hàng đợi và thời gian chờ.</p></div></li>)}</ul> : <div className="adm-all-clear" role="status"><span className="adm-check-mark">✓</span><div><strong>Các dịch vụ đang trong ngưỡng theo dõi.</strong><p>Chưa phát hiện cảnh báo trong lần kiểm tra gần nhất.</p></div></div>}
+  return <Panel title="Cảnh báo cần xử lý" aside={<StatusBadge tone={status.alerts.length ? "warn" : "good"} dot>{status.alerts.length ? `${status.alerts.length} cảnh báo` : "Không có cảnh báo"}</StatusBadge>}>
+    {status.alerts.length ? <ul className="adm-alert-list">{status.alerts.map(a => <li key={a}><IconAlertTriangle size={18} stroke={1.8} className="adm-alert-icon" aria-hidden="true" /><div><strong>{alertNames[a] || "Hệ thống cần kiểm tra"}</strong><p>Mở trang Vận hành để xem trạng thái hàng đợi và thời gian chờ.</p></div></li>)}</ul> : <div className="adm-all-clear" role="status"><IconCircleCheck size={20} stroke={1.8} className="adm-check-icon" aria-hidden="true" /><div><strong>Các dịch vụ đang trong ngưỡng theo dõi.</strong><p>Chưa phát hiện cảnh báo trong lần kiểm tra gần nhất.</p></div></div>}
   </Panel>;
 }
 export function QueueSummary({ status }: { status: OperationsStatus }) {

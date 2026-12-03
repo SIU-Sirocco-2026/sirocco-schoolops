@@ -27,7 +27,7 @@ export function RuntimeVersion({
   );
   const runtime = resource.data;
   return (
-    <Panel title="Phiên bản hệ thống">
+    <section className="adm-runtime-strip" aria-label="Phiên bản hệ thống">
       {resource.error ? (
         <ErrorState
           error={resource.error}
@@ -37,37 +37,41 @@ export function RuntimeVersion({
         <LoadingState />
       ) : (
         <>
-          <div className="adm-two-columns">
-            <div>
-              <h3>Sirocco Core</h3>
-              <StatusBadge
-                tone={runtime.core.status === "connected" ? "good" : "warn"}
-              >
-                {runtime.core.status === "connected"
-                  ? runtime.core.version
-                  : runtime.core.status === "unconfigured"
-                    ? "Chưa cấu hình kết nối"
-                    : "Chưa đọc được phiên bản"}
-              </StatusBadge>
-              <p>Phiên bản do dịch vụ Core đang kết nối cung cấp.</p>
-            </div>
-            <div>
-              <h3>SchoolOps</h3>
-              <StatusBadge>{runtime.schoolops.version}</StatusBadge>
-              <p>Phiên bản ứng dụng đang phục vụ giao diện này.</p>
+          <div className="adm-runtime-row">
+            <span className="adm-runtime-title">Phiên bản hệ thống</span>
+            <div className="adm-runtime-items">
+              <div className="adm-runtime-item">
+                <span>Sirocco Core</span>
+                <StatusBadge
+                  tone={runtime.core.status === "connected" ? "good" : "warn"}
+                  dot
+                >
+                  {runtime.core.status === "connected"
+                    ? runtime.core.version
+                    : runtime.core.status === "unconfigured"
+                      ? "Chưa cấu hình kết nối"
+                      : "Chưa đọc được phiên bản"}
+                </StatusBadge>
+              </div>
+              <div className="adm-runtime-item">
+                <span>SchoolOps</span>
+                <StatusBadge>{runtime.schoolops.version}</StatusBadge>
+              </div>
             </div>
           </div>
-          <details className="adm-technical">
+          <details className="adm-technical adm-runtime-details">
             <summary>Mã nguồn đang chạy</summary>
-            <p>
-              Core: <code>{runtime.core.sourceRevision || "unknown"}</code>
-            </p>
-            <p>
-              SchoolOps: <code>{runtime.schoolops.sourceRevision}</code>
-            </p>
+            <div className="adm-runtime-revisions">
+              <p>
+                Core: <code>{runtime.core.sourceRevision || "unknown"}</code>
+              </p>
+              <p>
+                SchoolOps: <code>{runtime.schoolops.sourceRevision}</code>
+              </p>
+            </div>
           </details>
         </>
       )}
-    </Panel>
+    </section>
   );
 }

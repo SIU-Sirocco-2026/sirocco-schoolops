@@ -56,11 +56,48 @@ export function authenticatedRequest(
   };
 }
 
+const CORE_ACCOUNT_DENIAL_CODES = new Set([
+  "IDENTITY_ADMIN_REQUIRED",
+  "CORE_MEMBERSHIP_REQUIRED",
+  "CONNECTOR_SCOPE_DENIED",
+  "INVALID_CONNECTOR",
+  "IDENTITY_NOT_CONFIGURED",
+  "ACCOUNT_CORE_AUTH_MISMATCH",
+  "ACCOUNT_CORE_REQUIRED",
+  "ACCOUNT_CORE_CONFIGURATION",
+]);
+
+const ADMIN_PORTAL_LOCAL_DENIAL_CODES = new Set([
+  "IDENTITY_ADMIN_REQUIRED",
+  "CORE_MEMBERSHIP_REQUIRED",
+  "ACCOUNT_NOT_MANAGED",
+  "ACCOUNT_REQUEST_NOT_FOUND",
+]);
+
 export function isVerifiedAccessDenial(error: unknown) {
   return (
     error instanceof ApiError &&
     error.origin === "response" &&
     [401, 403, 404].includes(error.status)
+  );
+}
+
+export function isCoreAccountAccessDenial(error: unknown) {
+  return (
+    error instanceof ApiError &&
+    error.origin === "response" &&
+    Boolean(error.code && CORE_ACCOUNT_DENIAL_CODES.has(error.code))
+  );
+}
+
+export function isAdminPortalAccessDenial(error: unknown) {
+  return (
+    isVerifiedAccessDenial(error) &&
+    !(
+      error instanceof ApiError &&
+      error.code &&
+      ADMIN_PORTAL_LOCAL_DENIAL_CODES.has(error.code)
+    )
   );
 }
 
