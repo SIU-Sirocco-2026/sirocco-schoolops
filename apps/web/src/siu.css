@@ -203,9 +203,9 @@
 .hall-verified {
   display: flex;
   align-items: center;
-  gap: 3px;
-  font-size: 9px;
-  color: #53665c;
+  gap: 4px;
+  font-size: 12px;
+  color: #46574f;
 }
 .hall-card h3 {
   font-size: 18px;
@@ -237,7 +237,7 @@
   gap: 3px;
 }
 .hall-card dt {
-  color: #66758a;
+  color: #525e70;
   font-weight: 400;
 }
 .hall-card dd {
@@ -435,7 +435,7 @@
   justify-content: space-between;
 }
 .hall-verified {
-  font-size: 10px;
+  font-size: 12px;
 }
 .hall-card h3 {
   font-size: 23px;

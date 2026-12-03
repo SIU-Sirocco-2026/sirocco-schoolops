@@ -95,7 +95,7 @@
   place-items: center;
 }
 .workspace-modern .nav-label {
-  color: #66758a;
+  color: #525e70;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -310,7 +310,7 @@
   min-height: 40px;
 }
 .workspace-modern :is(input, textarea)::placeholder {
-  color: #66758a;
+  color: #525e70;
   opacity: 1;
 }
 .workspace-modern textarea {
@@ -628,7 +628,7 @@
   gap: 4px;
 }
 .workspace-modern .task-copy > small {
-  color: #66758a;
+  color: #525e70;
   font-size: 11px;
 }
 .workspace-modern .task-copy > strong {
@@ -652,7 +652,7 @@
   display: none;
 }
 .workspace-modern .row-arrow {
-  color: #66758a;
+  color: #525e70;
 }
 .workspace-modern .status {
   display: inline-flex;
@@ -757,7 +757,7 @@
   gap: 8px;
   align-items: flex-start;
   position: relative;
-  color: #66758a;
+  color: #525e70;
   font-size: 12px;
 }
 .workspace-modern .case-progress li:not(:last-child)::after {
@@ -926,7 +926,7 @@
   padding: 0;
 }
 .workspace-modern .case-facts dt {
-  color: #66758a;
+  color: #525e70;
   font-size: 11px;
   font-weight: 400;
   margin-bottom: 5px;
@@ -1217,7 +1217,7 @@
 }
 .distribution-percent {
   font-size: 12px;
-  color: #66758a;
+  color: #525e70;
   text-align: right;
 }
 .overdue-chip {
@@ -1234,7 +1234,7 @@
 }
 .distribution-breakdown > small {
   display: block;
-  color: #66758a;
+  color: #525e70;
   font-size: 11px;
   margin-top: 12px;
 }
@@ -1248,7 +1248,7 @@
 .workspace-modern .report-scope summary {
   font-size: 12px;
   padding: 0;
-  color: #66758a;
+  color: #525e70;
 }
 .workspace-modern .report-scope p {
   margin: 8px 0;
@@ -1348,7 +1348,7 @@
   border-color: var(--line);
   margin-top: 28px;
   font-size: 11px;
-  color: #66758a;
+  color: #525e70;
 }
 .workspace-modern .welcome {
   padding: 36px;

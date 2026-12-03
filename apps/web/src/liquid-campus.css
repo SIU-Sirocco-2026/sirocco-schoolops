@@ -235,7 +235,7 @@
   font-size: 13px;
 }
 .journey-position > span {
-  color: #66758a;
+  color: #525e70;
   font-weight: 400;
 }
 .journey-track {
@@ -533,7 +533,7 @@
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
-  color: #66758a;
+  color: #525e70;
 }
 :is(.workspace-modern, .admin-app) .campus-search input {
   padding-left: 38px;
@@ -706,7 +706,7 @@
   padding-top: 8px;
 }
 .campus-room-grid dt {
-  color: #66758a;
+  color: #525e70;
   font-weight: 400;
   flex-shrink: 0;
 }
@@ -1073,7 +1073,7 @@
 }
 .queue-pulse button > svg {
   margin-left: auto;
-  color: #66758a;
+  color: #525e70;
 }
 .queue-pulse strong {
   display: block;

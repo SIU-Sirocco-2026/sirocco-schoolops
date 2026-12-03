@@ -37,6 +37,12 @@ test("admin enters the official workspace, saves email and keeps access to opera
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("link", { name: /Cơ sở & danh mục/ }).click();
+  await expect(page).toHaveURL(/\/admin\.html\?view=admin-catalog/);
+  await expect(page.locator(".adm-campus .campus-overview h2")).toHaveCSS(
+    "color",
+    "rgb(255, 255, 255)",
+  );
   await page.goto("/?view=packs");
   await expect(page).toHaveURL(/\/admin\.html\?view=admin-packs/);
   await page.getByRole("link", { name: "Không gian tác nghiệp" }).click();

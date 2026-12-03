@@ -540,6 +540,25 @@
   color: var(--ops-brand);
 }
 
+.workspace-modern[data-institution="siu"] .home-space-tabs button[aria-selected="true"] {
+  color: var(--ops-brand-deep);
+  border-color: var(--ops-brand);
+  background: var(--ops-brand-wash);
+  box-shadow: inset 0 -2px var(--ops-brand);
+}
+
+.workspace-modern[data-institution="siu"] .home-module-icon,
+.workspace-modern[data-institution="siu"] .home-principles svg,
+.workspace-modern[data-institution="siu"] .home-access-content svg {
+  color: var(--ops-brand);
+}
+
+.workspace-modern[data-institution="siu"] .home-capabilities li > span {
+  border-color: #e4cad3;
+  color: var(--ops-brand-deep);
+  background: #fcf6f8;
+}
+
 @media (max-width: 1024px) {
   .workspace-modern[data-institution="siu"] .queue-pulse button > svg {
     display: none;
@@ -691,12 +710,44 @@
 }
 
 .workspace-modern[data-institution="siu"] .campus-overview h2 {
+  color: #ffffff;
   font-size: var(--ops-type-section);
   margin: 0;
 }
 
+.workspace-modern[data-institution="siu"] .campus-overview dd {
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
 .workspace-modern[data-institution="siu"] .campus-overview p {
   margin: 0;
+}
+
+.workspace-modern[data-institution="siu"] .campus-metric > svg {
+  color: var(--ops-brand);
+}
+
+.workspace-modern[data-institution="siu"] .campus-tabs {
+  background: #efecf3;
+}
+
+.workspace-modern[data-institution="siu"] .campus-tabs button[aria-pressed="true"] {
+  color: var(--ops-brand-deep);
+}
+
+.workspace-modern[data-institution="siu"] .campus-photo {
+  color: var(--ops-brand);
+  background: var(--ops-brand-wash);
+}
+
+.workspace-modern[data-institution="siu"] .campus-asset-row:hover {
+  background: var(--ops-brand-wash);
+}
+
+.workspace-modern[data-institution="siu"] .campus-service-card {
+  background: #faf6f8;
+  border-color: #e7d9df;
 }
 
 .workspace-modern[data-institution="siu"] :is(.environment, .safety, .packs) {

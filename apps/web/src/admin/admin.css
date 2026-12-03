@@ -27,6 +27,14 @@
   --ops-warn-bg: #fff5e3;
   --ops-bad: #9f2035;
   --ops-bad-bg: #fdf1f3;
+  --ink: var(--ops-ink);
+  --muted: var(--ops-muted);
+  --line: var(--ops-line);
+  --soft: var(--ops-recess);
+  --green: var(--ops-brand);
+  --green-dark: var(--ops-brand-deep);
+  --accent: var(--ops-brand);
+  --control-border: #cfc9d6;
 
   color: var(--ops-ink);
   background:
@@ -1276,22 +1284,181 @@
 }
 .admin-app .adm-campus .campus-overview {
   background: linear-gradient(120deg, #78132e, #a82d4c);
-  box-shadow: 0 14px 35px rgb(113 16 43 / 10%);
+  color: #ffffff;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 18px;
+  padding: clamp(18px, 2.2vw, 26px) clamp(20px, 2.6vw, 30px);
+  box-shadow: 0 14px 35px rgb(113 16 43 / 14%);
+}
+.admin-app .adm-campus .campus-overview > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 14px;
+  align-items: center;
+}
+.admin-app .adm-campus .campus-institution-seal {
+  grid-row: span 2;
+  width: 52px;
+  height: 52px;
+  margin: 0;
+}
+.admin-app .adm-campus .campus-overview h2 {
+  color: #ffffff;
+  font-size: clamp(1.1875rem, 1.55vw, 1.4375rem);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin: 0;
+  max-width: 34ch;
 }
 .admin-app .adm-campus .campus-overview :is(p, dt) {
-  color: #ffebf1;
+  color: #ffeef3;
 }
-.admin-app .adm-campus .button.primary {
+.admin-app .adm-campus .campus-overview p {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  margin: 0;
+}
+.admin-app .adm-campus .campus-overview dd {
+  color: #ffffff;
+  font-size: clamp(1.5rem, 2.1vw, 1.875rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.admin-app .adm-campus .hall-directory-heading h2 {
+  color: var(--ops-ink);
+  font-size: 1.3125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+.admin-app .adm-campus .hall-card h3 {
+  color: var(--ops-ink);
+  font-size: 1.3125rem;
+  font-weight: 700;
+  line-height: 1.28;
+  margin-bottom: 8px;
+}
+.admin-app .adm-campus .hall-explorer-copy h2 {
+  color: var(--ops-ink);
+  font-size: clamp(1.5rem, 2.2vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.22;
+  margin: 4px 0 12px;
+}
+.admin-app .adm-campus .hall-floor-preview h3 {
+  color: var(--ops-ink);
+  font-size: 1rem;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.admin-app .adm-campus .campus-survey-intro h3,
+.admin-app .adm-campus .campus-survey-detail > div > h3 {
+  color: var(--ops-ink);
+  font-size: 1.3125rem;
+  font-weight: 700;
+  line-height: 1.28;
+  margin: 4px 0 8px;
+}
+.admin-app .adm-campus .campus-metric {
+  background: var(--ops-paper);
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius);
+  box-shadow: var(--ops-surface-shadow);
+}
+.admin-app .adm-campus .campus-metric > svg {
+  color: var(--ops-brand);
+}
+.admin-app .adm-campus .campus-metric strong {
+  color: var(--ops-ink);
+  font-variant-numeric: tabular-nums;
+}
+.admin-app .adm-campus .panel {
+  background: var(--ops-paper);
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius);
+  box-shadow: var(--ops-surface-shadow);
+}
+.admin-app .adm-campus .campus-register .section-heading h2 {
+  color: var(--ops-ink);
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+.admin-app .adm-campus .campus-tabs {
+  background: #efecf3;
+}
+.admin-app .adm-campus .campus-tabs button {
+  color: var(--ops-muted);
+}
+.admin-app .adm-campus .campus-tabs button[aria-pressed="true"] {
+  background: var(--ops-paper);
+  color: var(--ops-brand-deep);
+  font-weight: 650;
+  box-shadow: 0 2px 7px rgb(24 27 34 / 8%);
+}
+.admin-app .adm-campus .campus-photo {
+  color: var(--ops-brand);
+  background: var(--ops-brand-wash);
+}
+.admin-app .adm-campus .campus-asset-row:hover {
+  background: var(--ops-brand-wash);
+}
+.admin-app .adm-campus .campus-room-grid article {
+  background: #fcfbfd;
+  border-color: var(--ops-line);
+}
+.admin-app .adm-campus .campus-room-grid h3,
+.admin-app .adm-campus .campus-detail h3 {
+  color: var(--ops-ink);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.admin-app .adm-campus .campus-detail header h2 {
+  color: var(--ops-ink);
+  font-size: 1.45rem;
+  font-weight: 700;
+  margin: 4px 0 8px;
+}
+.admin-app .adm-campus .campus-service-card {
+  background: #faf6f8;
+  border-color: #e7d9df;
+}
+.admin-app :is(.adm-campus, .adm-intake) .button.primary {
   background: var(--ops-brand);
   border-color: var(--ops-brand);
   color: #ffffff;
 }
-.admin-app .adm-campus .button.primary:hover:not(:disabled) {
+.admin-app :is(.adm-campus, .adm-intake) .button.primary:hover:not(:disabled) {
   background: var(--ops-brand-deep);
   border-color: var(--ops-brand-deep);
 }
+.admin-app :is(.adm-campus, .adm-intake) .button.secondary {
+  background: var(--ops-paper);
+  color: var(--ops-ink-secondary);
+  border-color: #ddd9e2;
+}
+.admin-app :is(.adm-campus, .adm-intake) .button.secondary:hover:not(:disabled) {
+  background: var(--ops-recess);
+  border-color: #cbc5d2;
+  color: var(--ops-ink);
+}
 .admin-app .adm-campus .campus-filters label {
   flex: 1 1 170px;
+}
+.admin-app .adm-campus .campus-filters input {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #ddd9e2;
+  border-radius: var(--ops-control-radius);
+  background: var(--ops-paper);
+  color: var(--ops-ink);
+}
+.admin-app .adm-campus .campus-search input {
+  padding-left: 38px;
 }
 .admin-app .adm-campus .campus-filters select {
   padding: 10px 26px 10px 10px;
@@ -1402,6 +1569,9 @@
   align-items: center;
   padding: 24px;
   gap: 18px;
+}
+.adm-auth-screen > .adm-loading {
+  width: min(460px, 100%);
 }
 .adm-auth-card {
   width: min(460px, 100%);
@@ -1911,11 +2081,15 @@
   .adm-panel,
   .adm-metrics,
   .adm-runtime-strip,
-  .adm-error {
+  .adm-error,
+  .admin-app .adm-campus .campus-overview {
     background: Canvas;
     color: CanvasText;
     border-color: ButtonText;
     box-shadow: none;
+  }
+  .admin-app .adm-campus .campus-overview :is(h2, p, dt, dd) {
+    color: CanvasText;
   }
   .admin-app .adm-nav a[aria-current="page"] {
     outline: 2px solid Highlight;
