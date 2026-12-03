@@ -27,6 +27,7 @@
 
 ## Live Demo
 
+- Sirocco Core Landing Page: [core.salgo.io.vn](https://core.salgo.io.vn)
 - SchoolOps Web Portal: [schoolops.salgo.io.vn](https://schoolops.salgo.io.vn)
 - SchoolOps Admin Portal: [schoolops.salgo.io.vn/admin.html](https://schoolops.salgo.io.vn/admin.html)
 - Companion App sharing the same Core ([Eco-Track](https://github.com/SIU-Sirocco-2025/Eco-Track)): [ecotrack.salgo.io.vn](https://ecotrack.salgo.io.vn)

@@ -65,7 +65,7 @@ export function EmailPreferences({ request }: { request: WorkspaceRequest }) {
       <form onSubmit={save}>
         <div className="email-preferences-head">
           <h2 id="email-preferences-title">Email nhận thông báo</h2>
-          <button type="button" className="email-preferences-close" aria-label="Đóng" onClick={close} disabled={busy}><IconX size={18} aria-hidden="true" /></button>
+          <button type="button" className="email-preferences-close" aria-label="Đóng hộp thoại email" onClick={close} disabled={busy}><IconX size={18} aria-hidden="true" /></button>
         </div>
         <p className="email-preferences-lead">Đặt địa chỉ nhận thư cho tài khoản đang đăng nhập. Thay đổi này không đổi email đăng nhập.</p>
         {saved && !denied && <>

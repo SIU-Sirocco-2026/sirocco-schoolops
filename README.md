@@ -22,6 +22,7 @@
 <p>
   <a href="https://schoolops.salgo.io.vn">Bản thử trực tuyến</a> ·
   <a href="https://schoolops.salgo.io.vn/admin.html">Cổng quản trị</a> ·
+  <a href="https://core.salgo.io.vn">Giới thiệu Sirocco Core</a> ·
   <a href="https://ecotrack.salgo.io.vn">Eco-Track cùng Core</a> ·
   <a href="#phân-hệ-chính">Phân hệ chính</a> ·
   <a href="#kiến-trúc-hai-kho-mã-nguồn">Kiến trúc</a> ·
