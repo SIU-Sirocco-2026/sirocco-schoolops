@@ -1,7 +1,7 @@
 {
   "name": "sirocco-schoolops",
   "private": true,
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Ứng dụng vận hành cơ sở vật chất (G01) và an toàn hạn chế (G03) trên nền tảng Sirocco Core.",
   "author": "SIU Sirocco",
   "repository": {
