@@ -41,6 +41,15 @@ admin, safety_reporter và safety_officer. Core lưu các vai trò này để đ
 Quyền quản trị Core do operator cấp riêng. Người đang đăng nhập không thể tự đổi
 vai trò hoặc khóa tài khoản của mình.
 
+Khi tài khoản có quyền `admin` SchoolOps nhưng thiếu hoặc bị thu hồi quyền quản trị Core,
+SchoolOps trả đúng HTTP `403` với mã `IDENTITY_ADMIN_REQUIRED` (hoặc `CORE_MEMBERSHIP_REQUIRED`
+nếu membership Core bị khóa). Lỗi này chỉ giới hạn trong mục **Tài khoản & phân quyền**,
+xóa ngay danh sách tài khoản đã tải trước đó và không đóng phiên quản trị SchoolOps.
+HTTP `503` chỉ dùng cho lỗi cấu hình hoặc gián đoạn kết nối giữa hai dịch vụ
+(`CONNECTOR_SCOPE_DENIED`, `INVALID_CONNECTOR`, `IDENTITY_NOT_CONFIGURED`,
+`ACCOUNT_CORE_AUTH_MISMATCH`, `ACCOUNT_CORE_UNAVAILABLE`). Nếu Core từ chối trước khi có
+thay đổi danh tính, SchoolOps hoàn tác trạng thái khóa tạm và không để lại yêu cầu `pending`.
+
 SchoolOps kiểm tra quản trị viên hoạt động cuối cùng trước thu hồi.
 
 Mỗi yêu cầu có UUID và intent bền vững; bản ghi không chứa mật khẩu.

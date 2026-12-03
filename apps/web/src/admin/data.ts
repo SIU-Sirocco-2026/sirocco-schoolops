@@ -44,11 +44,15 @@ export function useAdminResource<T>(request: WorkspaceRequest, path: string, rev
       if (mounted.current && ticket === generation.current) { setData(null); setError((e as Error).message); }
     } finally { if (mounted.current && ticket === generation.current) setLoading(false); }
   }, [request, path]);
+  const fail = useCallback((message: string) => {
+    generation.current++;
+    if (mounted.current) { setData(null); setError(message); setLoading(false); }
+  }, []);
   useEffect(() => {
     mounted.current = true;
     void refresh();
     const timer = poll ? window.setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, 15000) : null;
     return () => { mounted.current = false; generation.current++; if (timer !== null) window.clearInterval(timer); };
   }, [refresh, revision, poll]);
-  return { data, error, loading, refresh, setData };
+  return { data, error, loading, refresh, setData, fail };
 }

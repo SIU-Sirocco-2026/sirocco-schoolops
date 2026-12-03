@@ -31,7 +31,7 @@ export function PackAdministration({ request, revision, facilityEnabled, actor }
   function packCard(p: PackRevision) {
     return <article className="adm-pack-card" key={p.id}><div className="adm-pack-card-top"><ModuleEmblem view={p.packId === "g01" ? "g01" : "safety"} small /><StatusBadge tone={p.active ? "good" : "neutral"}>{p.active ? "Đang kích hoạt" : "Đã nạp"}</StatusBadge></div><h3>{p.packId === "g01" ? "Sự cố cơ sở vật chất" : "An toàn hạn chế"}</h3><p><strong>{p.packId.toUpperCase()}</strong> · Phiên bản {p.version}</p><details className="adm-technical"><summary>Chi tiết kỹ thuật</summary><p>Checksum: <code>{p.checksum}</code></p><p>Định nghĩa: <code>{p.definitionId}</code></p></details>{!p.active && <button className="adm-button adm-secondary" onClick={() => { returnFocus.current = document.activeElement as HTMLElement; setError(""); setPending(p); }}>Kích hoạt {p.packId.toUpperCase()} {p.version}</button>}</article>;
   }
-  return <><p className="adm-intro">Theo dõi phiên bản đang dùng, các bản đã nạp và lịch sử kiểm tra.</p>{notice && <p className="adm-success" role="status">{notice}</p>}
+  return <>{notice && <p className="adm-success" role="status">{notice}</p>}
     {resource.error ? <ErrorState error={resource.error} retry={() => void resource.refresh()} /> : resource.loading && !resource.data ? <LoadingState /> : <>
       <Panel title="Phiên bản đang kích hoạt" aside={<StatusBadge>{items.filter(p => p.active).length} gói</StatusBadge>}>{items.some(p => p.active) ? <div className="adm-pack-grid">{items.filter(p => p.active).map(packCard)}</div> : <EmptyState>Chưa có phiên bản đang kích hoạt.</EmptyState>}</Panel>
     </>}

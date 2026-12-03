@@ -10,6 +10,51 @@ import { generateKeyPair, SignJWT } from "jose";
 import { pool, migrate } from "../src/db.js";
 import { AccountCoreClient, accountAdminRouter, type AccountCore } from "../src/account-admin.js";
 import { createApp } from "../src/app.js";
+import { HttpError } from "../src/errors.js";
+
+test("AccountCoreClient maps Core HTTP statuses cleanly without masking user authorization as 503", async (t) => {
+  let nextResponse = { status: 200, body: { ok: true } as unknown };
+  const stubCore = express();
+  stubCore.use((_req, res) => {
+    res.status(nextResponse.status).json(nextResponse.body);
+  });
+  const server = stubCore.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(async () => {
+    server.closeAllConnections();
+    await new Promise<void>((r) => server.close(() => r()));
+  });
+  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const client = new AccountCoreClient({
+    CORE_API_URL: origin + "/api/core/connector",
+    CORE_CONTRACT_VERSION: "2.0",
+    CORE_CONNECTOR_TOKEN: "c".repeat(64),
+  });
+  const cases: Array<[number, string | undefined, number, string]> = [
+    [403, "IDENTITY_ADMIN_REQUIRED", 403, "IDENTITY_ADMIN_REQUIRED"],
+    [403, "MEMBERSHIP_DISABLED", 403, "CORE_MEMBERSHIP_REQUIRED"],
+    [403, "CONNECTOR_SCOPE_DENIED", 503, "CONNECTOR_SCOPE_DENIED"],
+    [401, "INVALID_CONNECTOR", 503, "INVALID_CONNECTOR"],
+    [401, "INVALID_TOKEN", 503, "ACCOUNT_CORE_AUTH_MISMATCH"],
+    [401, "UNAUTHENTICATED", 503, "ACCOUNT_CORE_AUTH_MISMATCH"],
+    [404, "ACCOUNT_NOT_MANAGED", 404, "ACCOUNT_NOT_MANAGED"],
+    [404, undefined, 503, "ACCOUNT_CORE_UNAVAILABLE"],
+    [503, "IDENTITY_NOT_CONFIGURED", 503, "IDENTITY_NOT_CONFIGURED"],
+  ];
+  for (const [upstreamStatus, upstreamCode, expectedStatus, expectedCode] of cases) {
+    nextResponse = {
+      status: upstreamStatus,
+      body: { error: { ...(upstreamCode ? { code: upstreamCode } : {}), message: "Upstream test error" } },
+    };
+    await assert.rejects(
+      client.call("Bearer synthetic-token", "/accounts"),
+      (err: unknown) =>
+        err instanceof HttpError &&
+        err.status === expectedStatus &&
+        err.code === expectedCode,
+    );
+  }
+});
 
 const url = process.env.ACCOUNT_TEST_DATABASE_URL;
 test("account provisioning: signed JWTs, Core and SchoolOps databases, idempotency, failure recovery and revoked access", { skip: !url }, async t => {
@@ -83,24 +128,64 @@ test("account provisioning: signed JWTs, Core and SchoolOps databases, idempoten
   const directAdmin = await call(undefined, { ...create("direct-admin"), roles: ["admin"] });
   assert.equal(directAdmin.status, 200);
   const directAdminAccounts = await call(undefined, undefined, await jwt(directAdmin.data.subjectId));
-  assert.equal(directAdminAccounts.status, 503);
+  assert.equal(directAdminAccounts.status, 403);
   assert.equal(directAdminAccounts.data.error.code, "IDENTITY_ADMIN_REQUIRED");
   const unsynced = await call(undefined, undefined, promotedToken);
-  assert.equal(unsynced.status, 503);
+  assert.equal(unsynced.status, 403);
   assert.equal(unsynced.data.error.code, "IDENTITY_ADMIN_REQUIRED");
   const appSession = await call("/me", undefined, promotedToken);
   assert.equal(appSession.status, 200);
   assert.deepEqual(appSession.data.user.roles, ["admin"]);
   const blockedWrite = await call(undefined, create("unsynced-admin-denied"), promotedToken);
-  assert.equal(blockedWrite.status, 503);
+  assert.equal(blockedWrite.status, 403);
   assert.equal(blockedWrite.data.error.code, "IDENTITY_ADMIN_REQUIRED");
   assert.equal(await provider.find("unsynced-admin-denied"), undefined);
-  await coreDb.pool.query("UPDATE memberships SET roles=ARRAY['admin'] WHERE subject_id=$1", [promoted.data.subjectId]);
+  assert.equal((await pool.query("SELECT 1 FROM account_provisioning WHERE state='pending'")).rowCount, 0);
+  // T2.2: Admin SchoolOps thiếu quyền Core không được khóa oan tài khoản đang hoạt động hay để lại pending treo.
+  const deniedEdit = await call(undefined, {
+    requestId: randomUUID(),
+    accountId: account.id,
+    revision: account.revision,
+    username: initial.username,
+    displayName: initial.displayName,
+    email: initial.email,
+    roles: ["reporter"],
+    teamIds: [],
+    enabled: false,
+    reason: "Thử chỉnh sửa khi chưa có quyền Core",
+  }, promotedToken);
+  assert.equal(deniedEdit.status, 403);
+  assert.equal(deniedEdit.data.error.code, "IDENTITY_ADMIN_REQUIRED");
+  assert.equal((await pool.query("SELECT enabled FROM memberships WHERE subject_id=$1", [account.subjectId])).rows[0].enabled, true);
+  assert.equal((await call("/me", undefined, await jwt(account.subjectId))).status, 200);
+  assert.equal((await pool.query("SELECT 1 FROM account_provisioning WHERE state='pending'")).rowCount, 0);
+  // T2.3: Membership bị khóa tại Core nhưng còn hiệu lực tại SchoolOps trả 403 CORE_MEMBERSHIP_REQUIRED.
+  await coreDb.pool.query("UPDATE memberships SET enabled=false WHERE subject_id=$1", [promoted.data.subjectId]);
+  const disabledAtCore = await call(undefined, undefined, promotedToken);
+  assert.equal(disabledAtCore.status, 403);
+  assert.equal(disabledAtCore.data.error.code, "CORE_MEMBERSHIP_REQUIRED");
+  assert.equal((await call("/me", undefined, promotedToken)).status, 200);
+  await coreDb.pool.query("UPDATE memberships SET enabled=true, roles=ARRAY['admin'] WHERE subject_id=$1", [promoted.data.subjectId]);
   assert.equal((await call(undefined, undefined, promotedToken)).status, 200);
   assert.equal((await call(undefined, create("admin-created-reporter"), promotedToken)).status, 200);
   await coreDb.pool.query("UPDATE memberships SET roles='{}' WHERE subject_id=$1", [promoted.data.subjectId]);
-  assert.equal((await call(undefined, undefined, promotedToken)).status, 503);
+  assert.equal((await call(undefined, undefined, promotedToken)).status, 403);
   assert.equal((await call("/me", undefined, promotedToken)).status, 200);
+  // T2.6: Tài khoản không thuộc luồng quản lý trả 404 ACCOUNT_NOT_MANAGED (không biến thành 503).
+  const unmanaged = await call(undefined, {
+    requestId: randomUUID(),
+    accountId: randomUUID(),
+    revision: 1,
+    username: "unknown-user",
+    displayName: "Không tồn tại",
+    email: "unknown-user@example.org",
+    roles: ["reporter"],
+    teamIds: [],
+    enabled: true,
+    reason: "Kiểm tra mã 404 cho tài khoản không thuộc luồng Core",
+  });
+  assert.equal(unmanaged.status, 404);
+  assert.equal(unmanaged.data.error.code, "ACCOUNT_NOT_MANAGED");
   assert.equal((await call(undefined, { ...initial, displayName: "Different request" })).status, 409);
   assert.equal((await call(undefined, create("new-reporter"))).status, 409);
   assert.equal((await call(undefined, { ...create("invalid-role"), roles: ["realm-admin"] })).status, 400);
@@ -135,8 +220,34 @@ test("account provisioning: signed JWTs, Core and SchoolOps databases, idempoten
   await provisionConnectorClient(coreDb.pool, { id: "other", credentialHash: credentialHash(secondSecret), scopes: ["identity.manage"] });
   const cross = await fetch(coreOrigin + "/api/identity-admin/accounts/prepare", { method: "POST", headers: { Authorization: "Bearer " + tokens.admin, "X-Core-Connector": secondSecret, "Content-Type": "application/json" }, body: JSON.stringify({ ...edit, requestId: randomUUID(), revision: 3, teamIds: undefined }) }); assert.equal(cross.status, 404);
   await coreDb.pool.query("UPDATE connector_clients SET scopes='{}' WHERE id='schoolops'");
-  const count = createCount; assert.equal((await call(undefined, create("scope-denied"))).status, 503); assert.equal(createCount, count);
+  const count = createCount;
+  const scopeDeniedCreate = await call(undefined, create("scope-denied"));
+  assert.equal(scopeDeniedCreate.status, 503);
+  assert.equal(scopeDeniedCreate.data.error.code, "CONNECTOR_SCOPE_DENIED");
+  assert.equal(createCount, count);
+  assert.equal((await pool.query("SELECT 1 FROM account_provisioning WHERE state='pending'")).rowCount, 0);
+  // T2.4: Thu hồi scope connector cũng không được khóa oan tài khoản đang hoạt động khi thử sửa.
+  const scopeDeniedEdit = await call(undefined, {
+    requestId: randomUUID(),
+    accountId: appAdmin.data.id,
+    revision: appAdmin.data.revision,
+    username: appAdmin.data.username,
+    displayName: appAdmin.data.displayName,
+    email: appAdmin.data.email,
+    roles: ["reporter"],
+    teamIds: [],
+    enabled: true,
+    reason: "Thử sửa khi connector bị thu hồi scope",
+  });
+  assert.equal(scopeDeniedEdit.status, 503);
+  assert.equal(scopeDeniedEdit.data.error.code, "CONNECTOR_SCOPE_DENIED");
+  assert.equal((await pool.query("SELECT enabled FROM memberships WHERE subject_id=$1", [appAdmin.data.subjectId])).rows[0].enabled, true);
+  assert.equal((await pool.query("SELECT 1 FROM account_provisioning WHERE state='pending'")).rowCount, 0);
+  // T2.5: Connector bị thu hồi (401 INVALID_CONNECTOR từ Core) ánh xạ thành 503 INVALID_CONNECTOR.
   await coreDb.pool.query("UPDATE connector_clients SET enabled=false WHERE id='schoolops'");
+  const invalidConnector = await call();
+  assert.equal(invalidConnector.status, 503);
+  assert.equal(invalidConnector.data.error.code, "INVALID_CONNECTOR");
   await assert.rejects(changeConnectorClientScopes(coreDb.pool, { ...connector, scopes: ["identity.manage"] }, "grant"), /thu hồi/);
   t.diagnostic("PASS: JWT issuer verification; dual admin + connector scope; direct Core identity binding; roles/teams; no plaintext persistence; retries after creation and completion; cross-client isolation; existing-token revocation.");
 });

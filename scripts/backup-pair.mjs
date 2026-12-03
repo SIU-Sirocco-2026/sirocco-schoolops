@@ -7,6 +7,7 @@ import {
   mkdir,
   mkdtemp,
   stat,
+  realpath,
   copyFile,
   chmod,
 } from "node:fs/promises";
@@ -225,6 +226,68 @@ export async function startPair(
   await waitReady(urls.app);
 }
 
+export async function resolveCoreCheckout(coreDirectory, appRoot = root) {
+  assert.ok(coreDirectory, "Set SIROCCO_CORE_DIRECTORY to the Core checkout");
+  const resolvedCore = await realpath(resolve(coreDirectory));
+  const resolvedApp = await realpath(resolve(appRoot));
+  assert.notEqual(
+    resolvedCore,
+    resolvedApp,
+    "Backup uses separate Core and SchoolOps checkouts",
+  );
+  // Ngăn Git tự leo ngược sang thư mục cha khi Core được giải nén từ gói nguồn bên trong checkout SchoolOps.
+  const gitEnv = {
+    ...process.env,
+    GIT_CEILING_DIRECTORIES: dirname(resolvedCore),
+  };
+  let topLevel;
+  try {
+    topLevel = await realpath(
+      run("git", ["rev-parse", "--show-toplevel"], {
+        cwd: resolvedCore,
+        env: gitEnv,
+      }).trim(),
+    );
+  } catch (error) {
+    throw new Error(
+      "SIROCCO_CORE_DIRECTORY must be a standalone Git checkout of Sirocco Core (not an extracted source archive).",
+      { cause: error },
+    );
+  }
+  assert.equal(
+    topLevel,
+    resolvedCore,
+    "SIROCCO_CORE_DIRECTORY must be the root of a standalone Sirocco Core Git checkout",
+  );
+  const coreCommon = await realpath(
+    resolve(
+      resolvedCore,
+      run("git", ["rev-parse", "--git-common-dir"], {
+        cwd: resolvedCore,
+        env: gitEnv,
+      }).trim(),
+    ),
+  );
+  const appCommon = await realpath(
+    resolve(
+      resolvedApp,
+      run("git", ["rev-parse", "--git-common-dir"], {
+        cwd: resolvedApp,
+      }).trim(),
+    ),
+  );
+  assert.notEqual(
+    coreCommon,
+    appCommon,
+    "SIROCCO_CORE_DIRECTORY cannot point to the SchoolOps Git repository",
+  );
+  const coreSource = run("git", ["rev-parse", "HEAD"], {
+    cwd: resolvedCore,
+    env: gitEnv,
+  }).trim();
+  return { coreDirectory: resolvedCore, coreSource, gitEnv };
+}
+
 export async function backupPair(
   output,
   coreProject,
@@ -245,15 +308,14 @@ export async function backupPair(
     "Commit source changes before taking a versioned backup",
   );
   const source = sourceRevision();
-  assert.ok(coreDirectory, "Set SIROCCO_CORE_DIRECTORY to the Core checkout");
-  coreDirectory = resolve(coreDirectory);
-  assert.notEqual(
-    coreDirectory,
-    root,
-    "Backup uses separate Core and SchoolOps checkouts",
-  );
-  const coreOptions = { project: coreProject, cwd: coreDirectory };
-  const coreSource = run("git", ["rev-parse", "HEAD"], coreOptions).trim();
+  const resolvedCore = await resolveCoreCheckout(coreDirectory, root);
+  coreDirectory = resolvedCore.coreDirectory;
+  const coreOptions = {
+    project: coreProject,
+    cwd: coreDirectory,
+    env: resolvedCore.gitEnv,
+  };
+  const coreSource = resolvedCore.coreSource;
   assert.equal(
     run("git", ["status", "--porcelain"], coreOptions).trim(),
     "",
