@@ -30,4 +30,14 @@ Photo vs. perspective classification is based on visual inspection of the publis
 
 ## Ảnh bản đồ do người dùng cung cấp
 
-- siu-thao-dien-map.png: ảnh người dùng gửi ngày 06/11/2026, lưu nguyên bản. Nguồn chưa ghi ngày phát hành. Giao diện hiển thị toàn bộ ảnh, gồm chú giải và logo, có xem lớn 100–300%. Các địa chỉ và chú thích trên ảnh được phân biệt với bảng khảo sát bổ sung cùng ngày.
+- `siu-thao-dien-map.png` (kèm bản xem nhanh `siu-thao-dien-map-preview.webp`): ảnh người dùng gửi ngày 06/11/2026, lưu nguyên bản. Nguồn chưa ghi ngày phát hành. Giao diện hiển thị toàn bộ ảnh, gồm chú giải và logo, có xem lớn 100–300%. Các địa chỉ và chú thích trên ảnh được phân biệt với bảng khảo sát bổ sung cùng ngày.
+
+## Ảnh minh họa phòng học mẫu trong danh mục
+
+- `catalog/siu-classroom.jpg` và `catalog/siu-classroom-design.jpg`: ảnh minh họa nhóm phòng học mẫu từ bài viết công khai trên `siu.edu.vn` về Trung tâm mô phỏng kế toán SIU; vẫn thuộc quyền sở hữu của SIU và bị loại trừ khỏi giấy phép `Apache-2.0`. Chi tiết nguồn cùng 8 ảnh nhóm thiết bị nguồn mở Wikimedia Commons được ghi tách bạch tại [catalog/CREDITS.md](catalog/CREDITS.md).
+
+## Xác nhận sử dụng học thuật từ Khoa Kỹ thuật & Khoa học Máy tính (SIU)
+
+- Ngày `02/12/2026`, Khoa Kỹ thuật & Khoa học Máy tính — Trường Đại học Tư thục Quốc tế Sài Gòn (SIU), đại diện ký bởi **GS. TS Trần Công Hùng**, đã ký **Giấy xác nhận sử dụng hình ảnh và dữ liệu tham chiếu** chấp thuận cho đội **SIU Sirocco** hiển thị các tư liệu công khai của SIU liệt kê ở trên (cùng danh mục phòng tham chiếu đã chuẩn hóa tại `data/institutions/` và `data/surveys/room.txt`) cho mục đích học thuật, trình diễn bài thi **OLP Phần mềm nguồn mở 2026** và lưu trữ minh họa phi thương mại.
+- Toàn bộ quyền sở hữu trí tuệ đối với biểu trưng, hình ảnh và thương hiệu SIU vẫn thuộc nguyên vẹn về SIU và được loại trừ khỏi giấy phép `Apache-2.0` theo Điều 6 (Trademarks) trong [NOTICE](../../../../NOTICE). Mọi bên thứ ba sao chép, phân phối lại hoặc xây dựng bản dẫn xuất từ mã nguồn SchoolOps bắt buộc phải gỡ bỏ toàn bộ biểu trưng, hình ảnh và nhận diện của SIU.
+- Các bản ghi tài khoản, 536 thiết bị, hồ sơ G01 và ca G03 trong môi trường trình diễn là dữ liệu mô phỏng, không phải hồ sơ kiểm kê hay dữ liệu nội bộ thật của Nhà trường.
