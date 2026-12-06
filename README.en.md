@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="docs/media/sirocco-schoolops-v0.2.1-banner.png" alt="Sirocco SchoolOps Banner" width="100%" />
+<img src="docs/media/sirocco-schoolops-v0.2.4-banner.png" alt="Sirocco SchoolOps Banner" width="100%" />
 
 <h3>Open-source campus facility operations (G01), ACL-isolated safety case handling (G03), and SIU administration portal built on Sirocco Core.</h3>
 
@@ -42,7 +42,7 @@
 <summary>Desktop &amp; Mobile (390×844) operational UI showcase</summary>
 
 <div align="center">
-  <img src="docs/media/sirocco-schoolops-v0.2.1-showcase.png" alt="Sirocco SchoolOps Desktop and Mobile 390x844 showcase" width="100%" />
+  <img src="docs/media/sirocco-schoolops-v0.2.4-showcase.png" alt="Sirocco SchoolOps Desktop and Mobile 390x844 showcase" width="100%" />
 </div>
 
 </details>

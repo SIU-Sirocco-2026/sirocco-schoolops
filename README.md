@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="docs/media/sirocco-schoolops-v0.2.1-banner.png" alt="Sirocco SchoolOps Banner" width="100%" />
+<img src="docs/media/sirocco-schoolops-v0.2.4-banner.png" alt="Sirocco SchoolOps Banner" width="100%" />
 
 <h3>Ứng dụng nguồn mở vận hành sự cố cơ sở vật chất (G01), hồ sơ an toàn hạn chế (G03) và cổng quản trị danh mục trường học trên nền tảng Sirocco Core.</h3>
 
@@ -47,7 +47,7 @@
 <summary>Xem tổng hợp màn hình vận hành trên Desktop &amp; Mobile (390×844)</summary>
 
 <div align="center">
-  <img src="docs/media/sirocco-schoolops-v0.2.1-showcase.png" alt="Giao diện G01, G03, danh mục 67 phòng SIU và Mobile 390x844 của SchoolOps" width="100%" />
+  <img src="docs/media/sirocco-schoolops-v0.2.4-showcase.png" alt="Giao diện G01, G03, danh mục 67 phòng SIU và Mobile 390x844 của SchoolOps" width="100%" />
 </div>
 
 </details>
