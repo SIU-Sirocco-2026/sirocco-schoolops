@@ -28,10 +28,7 @@ jobs:
       - name: Kiểm gói nguồn và cài SDK đã ghim
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p .local/core-assets
-          gh release download core-integration-0.2.4 --pattern "sirocco-core-*" --dir .local/core-assets
-          node scripts/prepare-core-dependency.mjs --assets-dir .local/core-assets
+        run: node scripts/prepare-core-dependency.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck && pnpm test && pnpm build
       - run: pnpm source:verify && pnpm security:audit && pnpm legal:audit
