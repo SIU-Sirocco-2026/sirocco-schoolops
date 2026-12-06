@@ -1,0 +1,28 @@
+SIU Institutional Identity and Academic Reference Data Notice
+=============================================================
+
+Copyright (c) The Saigon International University (SIU). All rights reserved.
+
+This notice applies to SIU institutional brand assets and reference campus
+catalog data stored in this repository for the academic showcase and OLP
+Open-Source Software 2026 competition entry of team SIU Sirocco:
+
+- Institutional brand marks, seals, photographs, architectural perspectives,
+  and campus map under apps/web/public/brand/ (listed in
+  apps/web/public/brand/SIU-ASSETS.md)
+- Reference building and 67-room campus catalog files under
+  data/institutions/, data/surveys/, and apps/web/public/data/room.txt
+
+Terms:
+1. Ownership of all SIU trademarks, logos, photography, and institutional
+   identity remains exclusively with The Saigon International University (SIU).
+   These assets are excluded from the repository's Apache-2.0 software license
+   under Section 6 (Trademarks) of Apache-2.0 and NOTICE.
+2. Academic and non-commercial demonstration display for OLP Open-Source
+   Software 2026 was confirmed on 2026-12-02 by the Faculty of Engineering and
+   Computer Science, SIU (see apps/web/public/brand/SIU-ASSETS.md).
+3. Simulated accounts, 536 equipment items, G01 facility tickets, and G03
+   safety cases are synthetic application data and not official SIU records.
+4. Any third party copying, redistributing, or building derivative deployments
+   from Sirocco SchoolOps must remove all SIU brand marks and photography and
+   replace the SIU campus reference catalog with their own institutional data.

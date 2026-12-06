@@ -12,3 +12,7 @@ to upstream names do not imply endorsement by their authors or foundations.
 SIU identity assets retain their original ownership and are excluded from the
 project's Apache-2.0 grant. See apps/web/public/brand/SIU-ASSETS.md for sources
 and the distinction between institutional identity and simulated operational data.
+
+Simulated datasets, SIU reference campus data and media asset licenses are
+documented in DATA_LICENSE.md and mapped per path in REUSE.toml (with full
+license texts under LICENSES/).

@@ -15,6 +15,7 @@
   <a href="https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases/tag/v0.2.4"><img src="https://img.shields.io/badge/Release-v0.2.4-6A142D?style=flat-square" alt="Release v0.2.4" /></a>
   <a href="https://github.com/SIU-Sirocco-2026/sirocco-core/releases/tag/v0.2.4"><img src="https://img.shields.io/badge/Sirocco_Core-v0.2.4-0B556B?style=flat-square" alt="Sirocco Core v0.2.4" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-1F6FEB?style=flat-square" alt="Apache-2.0" /></a>
+  <a href="DATA_LICENSE.md"><img src="https://img.shields.io/badge/Data_License-CC_BY_4.0-0E7490?style=flat-square" alt="Data License CC BY 4.0" /></a>
   <img src="https://img.shields.io/badge/Playwright_E2E-55%2F55_passed-1F883D?style=flat-square" alt="Playwright E2E 55/55" />
   <img src="https://img.shields.io/badge/Stack-React_19_%2B_Express_%2B_PostgreSQL-334155?style=flat-square" alt="Stack" />
 </p>
@@ -201,4 +202,4 @@ sirocco-schoolops/
 | **Kiến trúc &amp; Tích hợp** | [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [CONNECTED-CORE.md](docs/CONNECTED-CORE.md) · [ACCOUNT-ADMIN.md](docs/ACCOUNT-ADMIN.md) · [openapi.yaml](docs/openapi.yaml) |
 | **Vận hành &amp; Quy trình** | [INSTALL.md](docs/INSTALL.md) · [USER-GUIDE.md](docs/USER-GUIDE.md) · [G01-V4.md](docs/G01-V4.md) · [OPERATIONS-V4-QR-SMTP.md](docs/OPERATIONS-V4-QR-SMTP.md) · [BACKUP-RESTORE.md](docs/BACKUP-RESTORE.md) |
 | **Kiểm thử &amp; Phát hành** | [Bằng chứng kiểm thử](docs/verification/EVIDENCE.md) · [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md) · [Các bản phát hành](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/releases) |
-| **Cộng đồng &amp; Giấy phép** | [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [SECURITY.md](SECURITY.md) · [Báo lỗi](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/issues) · [LICENSE (Apache-2.0)](LICENSE) · [NOTICE](NOTICE) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [PROVENANCE.md](docs/PROVENANCE.md) · [CITATION.cff](CITATION.cff) |
+| **Cộng đồng &amp; Giấy phép** | [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [SECURITY.md](SECURITY.md) · [Báo lỗi](https://github.com/SIU-Sirocco-2026/sirocco-schoolops/issues) · [LICENSE (Apache-2.0)](LICENSE) · [DATA_LICENSE.md (CC BY 4.0)](DATA_LICENSE.md) · [NOTICE](NOTICE) · [REUSE.toml](REUSE.toml) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [PROVENANCE.md](docs/PROVENANCE.md) · [CITATION.cff](CITATION.cff) |

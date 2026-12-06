@@ -1,6 +1,124 @@
 version = 1
 
 [[annotations]]
-path = ["packs/**/workflow.bpmn20.xml", "packs/foundation/task.bpmn20.xml", "apps/api/test/fixtures/retired-g02/workflow.bpmn20.xml", "pnpm-lock.yaml"]
+path = [
+  "packs/**/workflow.bpmn20.xml",
+  "packs/foundation/task.bpmn20.xml",
+  "apps/api/test/fixtures/retired-g02/workflow.bpmn20.xml",
+  "pnpm-lock.yaml",
+  "package.json",
+  "apps/api/package.json",
+  "apps/web/package.json",
+  "tsconfig.base.json",
+  "apps/api/tsconfig.json",
+  "apps/web/tsconfig.json",
+  ".dockerignore",
+  ".editorconfig",
+  ".env.example",
+  ".gitattributes",
+  ".gitignore",
+  ".gitmessage",
+  ".nvmrc",
+  ".github/PULL_REQUEST_TEMPLATE.md",
+  "CHANGELOG.md",
+  "CITATION.cff",
+  "CODE_OF_CONDUCT.md",
+  "CONTRIBUTING.md",
+  "SECURITY.md",
+  "THIRD_PARTY_NOTICES.md",
+  "infra/core-dependency.json",
+  "infra/images.lock.json",
+  "infra/nginx/default.conf",
+  "third-party/license-sources.json",
+  "examples/headless-client/README.md",
+  "apps/web/public/brand/SIU-ASSETS.md",
+  "apps/web/public/brand/catalog/CREDITS.md",
+  "apps/web/public/brand/schoolops-mark.png",
+  "infra/keycloak/themes/schoolops/login/resources/img/schoolops-mark.png",
+  "docs/**/*.md",
+  "docs/**/*.json",
+  "docs/**/*.mmd",
+  "docs/**/*.docx",
+  "docs/media/**"
+]
 SPDX-FileCopyrightText = "2026 Sirocco SchoolOps contributors"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = [
+  "packs/demo/university-scenarios.json",
+  "packs/g01/**/*.json",
+  "packs/g03/**/*.json",
+  "connectors/environment/replay.json",
+  "apps/api/test/fixtures/retired-g02/*.json",
+  "scripts/test/fixtures/g02-empty-archive.json"
+]
+SPDX-FileCopyrightText = "2026 Sirocco SchoolOps contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = [
+  "data/institutions/siu.json",
+  "data/institutions/siu-rooms.import.csv",
+  "data/institutions/siu-rooms.import.json",
+  "data/institutions/siu-rooms.quality.json",
+  "data/institutions/siu-rooms.source.json",
+  "data/surveys/room.txt",
+  "data/surveys/siu-campus-2026-11-06.csv",
+  "apps/web/public/data/room.txt",
+  "apps/web/public/brand/siu-logo.png",
+  "apps/web/public/brand/siu-seal.png",
+  "apps/web/public/brand/siu-lewis-hall.jpg",
+  "apps/web/public/brand/siu-thao-dien-map.png",
+  "apps/web/public/brand/siu-thao-dien-map-preview.webp",
+  "apps/web/public/brand/halls/**",
+  "apps/web/public/brand/catalog/siu-classroom.jpg",
+  "apps/web/public/brand/catalog/siu-classroom-design.jpg"
+]
+SPDX-FileCopyrightText = "The Saigon International University (SIU)"
+SPDX-License-Identifier = "LicenseRef-SIU-Academic-Reference"
+
+[[annotations]]
+path = ["apps/web/public/brand/catalog/ac.jpg"]
+SPDX-FileCopyrightText = "Dinkun Chen (Wikimedia Commons)"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+[[annotations]]
+path = ["apps/web/public/brand/catalog/projector.jpg"]
+SPDX-FileCopyrightText = "Raimond Spekking (Wikimedia Commons)"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+[[annotations]]
+path = ["apps/web/public/brand/catalog/pc.jpg"]
+SPDX-FileCopyrightText = "Sateto (Wikimedia Commons)"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+[[annotations]]
+path = ["apps/web/public/brand/catalog/light.jpg"]
+SPDX-FileCopyrightText = "Rintojiang (Wikimedia Commons)"
+SPDX-License-Identifier = "CC-BY-3.0"
+
+[[annotations]]
+path = ["apps/web/public/brand/catalog/audio.jpg"]
+SPDX-FileCopyrightText = "Jacques (Wikimedia Commons)"
+SPDX-License-Identifier = "CC-BY-2.0"
+
+[[annotations]]
+path = ["apps/web/public/brand/catalog/bench.jpg"]
+SPDX-FileCopyrightText = "James Bastow (Wikimedia Commons)"
+SPDX-License-Identifier = "CC-BY-SA-2.0"
+
+[[annotations]]
+path = ["apps/web/public/brand/catalog/safety.jpg"]
+SPDX-FileCopyrightText = "Kurtkaiser (Wikimedia Commons)"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = ["apps/web/public/brand/catalog/network.jpg"]
+SPDX-FileCopyrightText = "L3u (Wikimedia Commons)"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = ["third-party/licenses/*.txt"]
+SPDX-FileCopyrightText = "Upstream third-party authors (see third-party/license-sources.json)"
+SPDX-License-Identifier = "MIT"
